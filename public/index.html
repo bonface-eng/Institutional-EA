@@ -1337,6 +1337,24 @@
         };
 
         var AUTH_ROUTES = ["/sign-in", "/sign-up", "/get-started", "/forgot-password", "/reset-password", "/auth/callback"];
+        var ROUTE_ALIASES = {
+          "/home": "/",
+          "/index": "/",
+          "/index.html": "/",
+          "/login": "/sign-in",
+          "/signin": "/sign-in",
+          "/auth/sign-in": "/sign-in",
+          "/auth/login": "/sign-in",
+          "/register": "/sign-up",
+          "/signup": "/sign-up",
+          "/auth/sign-up": "/sign-up",
+          "/auth/register": "/sign-up",
+          "/forgot": "/forgot-password",
+          "/recover-password": "/forgot-password",
+          "/auth/forgot-password": "/forgot-password",
+          "/auth/reset-password": "/reset-password",
+          "/docs": "/platform"
+        };
         var client = null;
         var currentSession = null;
         var isSubmitting = false;
@@ -1368,8 +1386,15 @@
           return Object.prototype.hasOwnProperty.call(PUBLIC_MARKETING_ROUTES, normalizePath(path));
         }
 
+        function resolveAlias(path) {
+          var normalized = normalizePath(path);
+          return Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, normalized)
+            ? ROUTE_ALIASES[normalized]
+            : normalized;
+        }
+
         function isAuthPath(path) {
-          return AUTH_ROUTES.indexOf(normalizePath(path)) !== -1;
+          return AUTH_ROUTES.indexOf(resolveAlias(path)) !== -1;
         }
 
         function escapeHtml(str) {
@@ -2200,7 +2225,12 @@
         }
 
         function routeCurrentUrl() {
-          var path = normalizePath(window.location.pathname);
+          var originalPath = window.location.pathname || "/";
+          var rawPath = normalizePath(originalPath);
+          var path = resolveAlias(rawPath);
+          if (path !== originalPath) {
+            window.history.replaceState({}, document.title, path + window.location.search + window.location.hash);
+          }
 
           if (path === "/") {
             renderLandingPage();

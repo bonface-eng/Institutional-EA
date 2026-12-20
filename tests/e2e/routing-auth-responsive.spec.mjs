@@ -195,6 +195,55 @@ test.describe("Public routes, refresh, and nested assets", () => {
     const assetResp = await request.get("/assets/does-not-exist.js");
     expect(assetResp.status()).toBe(404);
   });
+
+  test("legacy aliases and trailing slashes redirect cleanly without 404s or loops", async ({ page }) => {
+    await installMockSupabase(page);
+    const aliasChecks = [
+      ["/home", "/", /Institutional-Grade Trading Control/i],
+      ["/index.html", "/", /Institutional-Grade Trading Control/i],
+      ["/login", "/sign-in", /Welcome back/i],
+      ["/signin", "/sign-in", /Welcome back/i],
+      ["/auth/sign-in", "/sign-in", /Welcome back/i],
+      ["/signup", "/sign-up", /Create your account/i],
+      ["/register", "/sign-up", /Create your account/i],
+      ["/auth/sign-up", "/sign-up", /Create your account/i],
+      ["/forgot", "/forgot-password", /Reset your password/i],
+      ["/docs", "/platform", /One connected algorithmic trading platform/i],
+      ["/sign-in/", "/sign-in", /Welcome back/i],
+      ["/features/", "/features", /Institutional-grade trading features/i],
+    ];
+    for (const [from, expected, heading] of aliasChecks) {
+      const resp = await page.goto(from, { waitUntil: "domcontentloaded" });
+      expect(resp?.status(), `status for ${from}`).toBe(200);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      expect(new URL(page.url()).pathname, `normalized pathname for ${from}`).toBe(expected);
+    }
+  });
+
+  test("all protected sub-routes redirect unauthenticated visitors to /sign-in", async ({ page }) => {
+    await installMockSupabase(page);
+    for (const p of [
+      "/dashboard",
+      "/positions",
+      "/orders",
+      "/signals",
+      "/alerts",
+      "/history",
+      "/analytics",
+      "/control",
+      "/diagnose",
+      "/settings",
+      "/billing",
+      "/account",
+      "/account/subscription",
+    ]) {
+      const resp = await page.goto(p, { waitUntil: "domcontentloaded" });
+      expect(resp?.status(), `status for ${p}`).toBe(200);
+      const u = new URL(page.url());
+      expect(u.pathname, `redirect path for ${p}`).toBe("/sign-in");
+      expect(u.searchParams.get("redirectTo"), `redirectTo for ${p}`).toBe(p);
+    }
+  });
 });
 
 test.describe("Authentication lifecycle and protected dashboard", () => {

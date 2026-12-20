@@ -114,4 +114,7 @@ test("all public marketing and legal routes define real content", () => {
   }
   assert.match(html, /function isMarketingPath\(path\)/);
   assert.match(html, /function renderMarketingPage\(path\)/);
+  for (const alias of ["/home", "/index.html", "/login", "/signin", "/signup", "/register", "/auth/sign-in", "/auth/sign-up", "/docs"]) {
+    assert.ok(html.includes('"' + alias + '":'), "missing route alias " + alias);
+  }
 });
