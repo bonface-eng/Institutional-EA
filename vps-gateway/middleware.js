@@ -23,11 +23,19 @@ function createRateLimiter(limit, windowMs) {
   });
 }
 
-/// CORS middleware — strict allowlist only
-function createCorsMiddleware(allowlist) {
-  const originAllowlist = allowlist.map((o) => o.trim()).filter(Boolean);
+/// CORS middleware — strict allowlist only (with Private Network Access preflight support)
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://institutionalea.com",
+  "https://www.institutionalea.com",
+  "http://localhost:5173",
+  "http://localhost:3000",
+];
 
-  return cors({
+function createCorsMiddleware(allowlist) {
+  const configured = (allowlist || []).map((o) => o.trim()).filter(Boolean);
+  const originAllowlist = Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]));
+
+  const corsHandler = cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       if (originAllowlist.includes(origin)) {
@@ -37,8 +45,15 @@ function createCorsMiddleware(allowlist) {
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "X-XSRF-Token"],
   });
+
+  return (req, res, next) => {
+    if (req.headers["access-control-request-private-network"] === "true") {
+      res.setHeader("Access-Control-Allow-Private-Network", "true");
+    }
+    return corsHandler(req, res, next);
+  };
 }
 
 /// Helmet security headers middleware
