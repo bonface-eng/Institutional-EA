@@ -23,6 +23,8 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".wav": "audio/wav",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
 
 async function resolveFile(urlPath) {
