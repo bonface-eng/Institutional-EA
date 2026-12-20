@@ -78,6 +78,10 @@
       #iea-header nav { align-items:center; flex-wrap:wrap; }
       #iea-public-landing { box-sizing:border-box; min-height:100vh; width:100%; padding:clamp(7rem,14vh,10rem) clamp(1.25rem,5vw,4rem) 4rem; display:flex; align-items:center; justify-content:center; text-align:center; background:radial-gradient(ellipse at 50% 0%,rgba(59,130,246,.16),transparent 48%),linear-gradient(135deg,#0a0a0c 0%,#161b22 100%); color:#f3f4f6; }
       #iea-public-landing .iea-landing-inner { width:min(100%,900px); margin:0 auto; }
+      #iea-public-landing .iea-content-list { display:grid; gap:.8rem; max-width:680px; margin:0 auto 2rem; padding:0; list-style:none; text-align:left; }
+      #iea-public-landing .iea-content-list li { padding:1rem 1.1rem; border:1px solid rgba(148,163,184,.2); border-radius:.75rem; background:rgba(255,255,255,.035); color:#d1d5db; line-height:1.5; }
+      #iea-public-landing .iea-content-back { margin:1.5rem auto 0; font-size:.95rem; }
+      #iea-public-landing .iea-content-back a { color:#93c5fd; text-decoration:none; }
       #iea-public-landing h1 { margin:0 0 1.25rem; font-size:clamp(2.4rem,6vw,4.5rem); line-height:1.08; font-weight:750; letter-spacing:-.045em; }
       #iea-public-landing p { max-width:700px; margin:0 auto 2rem; color:#aab3c2; font-size:clamp(1rem,2vw,1.25rem); line-height:1.7; }
       .iea-landing-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:1rem; }
@@ -93,7 +97,8 @@
       #iea-auth-form-container form { display:flex; flex-direction:column; gap:1rem; }
       #iea-auth-form-container label { display:block; margin-bottom:.45rem; }
       #iea-auth-form-container input:not([type=checkbox]) { box-sizing:border-box; display:block; width:100%; min-height:44px; }
-      #iea-auth-form-container button[type=submit] { min-height:46px; }\n      #iea-auth-submit { display:none !important; }
+      #iea-auth-form-container button[type=submit] { min-height:46px; }
+      #iea-auth-submit { display:none !important; }
       #iea-auth-page [id^="iea-switch-to-"] { color:#60a5fa; cursor:pointer; text-decoration:underline; }
       #iea-boot-splash { min-height:100vh; }
       #root { width:100%; min-width:0; }
