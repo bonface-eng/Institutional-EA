@@ -8,7 +8,7 @@ const build = await readFile(new URL("../scripts/build-static.mjs", import.meta.
 
 test("public landing page is present and links to both auth routes", () => {
   assert.match(html, /landing\.id = "iea-public-landing"/);
-  assert.match(html, /href="\/sign-up"/);
+  assert.match(html, /href="\/get-started"/);
   assert.match(html, /href="\/sign-in"/);
 });
 
@@ -45,4 +45,21 @@ test("Vercel builds runtime config and permits the required Supabase SDK and API
   assert.match(csp, /https:\/\/\*\.supabase\.co/);
   assert.match(build, /VITE_SUPABASE_URL/);
   assert.match(build, /VITE_SUPABASE_ANON_KEY/);
+});
+
+test("all public navigation destinations are defined as public routes and render content", () => {
+  for (const route of ["/features", "/platform", "/pricing", "/about", "/contact", "/terms", "/privacy"]) {
+    assert.ok(html.includes('"'+route+'"'), "missing route "+route);
+  }
+  assert.match(html, /function isMarketingPath\(path\)/);
+  assert.match(html, /function renderMarketingPage\(path\)/);
+  assert.match(html, /renderMarketingPage\(window\.location\.pathname\)/);
+  assert.match(html, /window\.location\.pathname === "\/get-started"/);
+});
+
+test("Vercel explicitly rewrites every public, authentication and dashboard route to the app shell", () => {
+  const routes = ["/sign-in", "/sign-up", "/get-started", "/forgot-password", "/reset-password", "/auth/callback", "/dashboard", "/features", "/platform", "/pricing", "/about", "/contact", "/terms", "/privacy"];
+  for (const route of routes) {
+    assert.ok(vercel.rewrites.some((rule) => rule.source === route && rule.destination === "/index.html"), "missing rewrite "+route);
+  }
 });
