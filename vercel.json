@@ -4,7 +4,8 @@
   "buildCommand": "npm run build",
   "installCommand": null,
   "outputDirectory": "public",
-  "cleanUrls": true,
+  "cleanUrls": false,
+  "trailingSlash": false,
   "rewrites": [
     {
       "source": "/sign-in",
@@ -63,7 +64,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!assets/|.*\\\\..*).*)",
+      "source": "/((?!api/|assets/|.*\\.[A-Za-z0-9]+$).*)",
       "destination": "/index.html"
     }
   ],
@@ -79,6 +80,33 @@
     },
     {
       "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/runtime-config.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/electron-api-web.js",
       "headers": [
         {
           "key": "Cache-Control",

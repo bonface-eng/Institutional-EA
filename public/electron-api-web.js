@@ -22,9 +22,7 @@
     return;
   }
 
-  const apiBase = String(window.__IEA_CONFIG__.apiBase);
-  // Ensure no trailing slash
-  apiBase.replace(/\/+$/, "");
+  const apiBase = String(window.__IEA_CONFIG__.apiBase).replace(/\/+$/, "");
   const gatewayBase = apiBase + "/api"; // All gateway routes are under /api
 
   // Helper: build full URL for a gateway endpoint
@@ -654,7 +652,7 @@
         entitlement: {status: "no_subscription", isActive: false, isGraceActive: false, requiresSubscriptionAction: true, expiresAtUtc: null, daysRemaining: null, connectivity: "offline", reason: "Cloud auth not configured in web mode"},
         connectivity: "offline",
         deviceName: navigator.hostname,
-        deviceFingerprintShort: (crypto.subtle ? await crypto.subtle.digest("SHA-25", new TextEncoder().encode(navigator.hostname)) : null).toString().slice(0, 12),
+        deviceFingerprintShort: (crypto.subtle ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(navigator.hostname || "web")))).map((b) => b.toString(16).padStart(2, "0")).join("") : "").slice(0, 12),
       };
     },
 
@@ -741,14 +739,15 @@
   window.fetch = async (input, init) => {
     let url = input;
 
+    init = init || {};
     // If input is a Request object, extract the URL
     if (input instanceof Request) {
       url = input.url;
       init = {
         ...init,
-        headers: {...(input.headers || {}), ...init.headers},
-        method: input.method,
-        body: input.body,
+        headers: { ...Object.fromEntries(input.headers.entries()), ...(init.headers || {}) },
+        method: init.method || input.method,
+        body: init.body !== undefined ? init.body : input.body,
       };
     }
 
@@ -801,8 +800,7 @@
     ) {
       // Rewrite the URL to the gateway base
       // The gateway SSE endpoint is /api/events?token=...
-      let base = window.__IEA_CONFIG__.apiBase || "http://127.0.0.1:8765";
-      base.replace(/\/+$/, "");
+      let base = String(window.__IEA_CONFIG__.apiBase || "http://127.0.0.1:8765").replace(/\/+$/, "");
 
       // Extract token from init if provided
       let token = "";

@@ -12,7 +12,8 @@
     "start": "node server.mjs",
     "preview": "node server.mjs",
     "build": "node scripts/build-static.mjs",
-    "test": "node --test tests/public-shell.test.mjs"
+    "test": "node --test tests/public-shell.test.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"

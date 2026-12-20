@@ -1,1331 +1,2392 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="./favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" href="./institutional-ea-logo.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/institutional-ea-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Institutional EA</title>
+    <meta name="description" content="Institutional EA — Institutional-grade algorithmic trading platform with multi-timeframe SMC analysis, quantitative risk guardrails, and secure MT5 execution controls." />
+    <title>Institutional EA — Algorithmic Trading Platform</title>
     <script>
-      // Theme handling (unchanged)
-      (function() {
+      (function () {
         try {
-          var saved = localStorage.getItem('institutional_ea_theme');
+          var saved = localStorage.getItem("institutional_ea_theme");
           var theme = null;
           if (saved) {
             try {
               var parsed = JSON.parse(saved);
-              var data = parsed && typeof parsed === 'object' && 'data' in parsed ? parsed.data : parsed;
-              if (data === 'light' || data === 'dark') {
-                theme = data;
-              }
-            } catch (e) {
-              if (saved === 'light' || saved === 'dark') {
-                theme = saved;
-              }
+              var data = parsed && typeof parsed === "object" && "data" in parsed ? parsed.data : parsed;
+              if (data === "light" || data === "dark") theme = data;
+            } catch (_) {
+              if (saved === "light" || saved === "dark") theme = saved;
             }
           }
-          if (!theme) {
-            theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
-          }
+          if (!theme) theme = "dark";
           var root = document.documentElement;
-          if (theme === 'light') {
-            root.classList.remove('dark');
-            root.classList.add('light');
-            root.setAttribute('data-theme', 'light');
-            root.style.colorScheme = 'light';
-          } else {
-            root.classList.remove('light');
-            root.classList.add('dark');
-            root.setAttribute('data-theme', 'dark');
-            root.style.colorScheme = 'dark';
-          }
-        } catch (e) {}
+          root.classList.remove("light", "dark");
+          root.classList.add(theme);
+          root.setAttribute("data-theme", theme);
+          root.style.colorScheme = theme;
+        } catch (_) {}
       })();
     </script>
 
-    <!-- Runtime config -- MUST be loaded before the minified bundle -->
-    <script src="./runtime-config.js"></script>
-
-    <!-- Supabase SDK -- initialized after runtime-config; credentials from Vercel env vars -->
+    <!-- Runtime config (root-relative so nested routes like /auth/callback work) -->
+    <script src="/runtime-config.js"></script>
     <script>
-      // Public Supabase settings are generated at deploy time from Vercel environment variables.
-      // Never ship a placeholder or expired key as a production fallback.
-      window.__IEA_SUPABASE_CONFIG = window.__IEA_CONFIG__ && window.__IEA_CONFIG__.supabase
-        ? window.__IEA_CONFIG__.supabase
-        : null;
+      window.__IEA_SUPABASE_CONFIG =
+        window.__IEA_CONFIG__ && window.__IEA_CONFIG__.supabase
+          ? window.__IEA_CONFIG__.supabase
+          : null;
     </script>
 
-    <!-- Supabase SDK -->
-    <script type="module">
-      // Supabase client is initialized by the public auth bootstrap below.
-    </script>
+    <!-- Electron API web adapter (forwards to VPS gateway when configured) -->
+    <script src="/electron-api-web.js"></script>
 
-    <!-- Electron API web adapter -- forwards to VPS gateway, falls back to mock mode -->
-    <script src="./electron-api-web.js"></script>
-
-    <!-- Supabase Auth SDK -- loaded before the app bundle -->
+    <!-- Supabase Auth JS SDK v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <script type="module" crossorigin src="./assets/index-ZucdWRb2.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CDnS1tZn.css">
+    <!-- Existing Institutional EA React dashboard bundle (root-relative paths) -->
+    <script type="module" crossorigin src="/assets/index-ZucdWRb2.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CDnS1tZn.css" />
 
     <style id="iea-shell-layout-fixes">
-      :root { color-scheme: dark; }
-      html, body { min-height:100%; width:100%; margin:0; }
-      body { overflow-x:hidden !important; overflow-y:auto !important; }
-      #iea-header { left:0 !important; right:0 !important; width:100% !important; box-sizing:border-box; min-height:72px; }
-      #iea-header nav { align-items:center; flex-wrap:wrap; }
-      #iea-public-landing { box-sizing:border-box; min-height:100vh; width:100%; padding:clamp(7rem,14vh,10rem) clamp(1.25rem,5vw,4rem) 4rem; display:flex; align-items:center; justify-content:center; text-align:center; background:radial-gradient(ellipse at 50% 0%,rgba(59,130,246,.16),transparent 48%),linear-gradient(135deg,#0a0a0c 0%,#161b22 100%); color:#f3f4f6; }
-      #iea-public-landing .iea-landing-inner { width:min(100%,900px); margin:0 auto; }
-      #iea-public-landing .iea-content-list { display:grid; gap:.8rem; max-width:680px; margin:0 auto 2rem; padding:0; list-style:none; text-align:left; }
-      #iea-public-landing .iea-content-list li { padding:1rem 1.1rem; border:1px solid rgba(148,163,184,.2); border-radius:.75rem; background:rgba(255,255,255,.035); color:#d1d5db; line-height:1.5; }
-      #iea-public-landing .iea-content-back { margin:1.5rem auto 0; font-size:.95rem; }
-      #iea-public-landing .iea-content-back a { color:#93c5fd; text-decoration:none; }
-      #iea-public-landing h1 { margin:0 0 1.25rem; font-size:clamp(2.4rem,6vw,4.5rem); line-height:1.08; font-weight:750; letter-spacing:-.045em; }
-      #iea-public-landing p { max-width:700px; margin:0 auto 2rem; color:#aab3c2; font-size:clamp(1rem,2vw,1.25rem); line-height:1.7; }
-      .iea-landing-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:1rem; }
-      .iea-landing-actions a { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:.8rem 1.6rem; border-radius:.65rem; text-decoration:none; font-weight:650; border:1px solid #3b82f6; transition:transform .18s ease,background .18s ease; }
-      .iea-landing-primary { color:#fff; background:#3b82f6; }
-      .iea-landing-secondary { color:#e5e7eb; background:rgba(255,255,255,.04); border-color:#394150 !important; }
-      .iea-landing-actions a:hover { transform:translateY(-2px); }
-      #iea-auth-page { box-sizing:border-box; min-height:100vh; overflow-y:auto; padding:6.5rem 1rem 2rem; }
-      #iea-auth-page > div { box-sizing:border-box; position:relative !important; top:auto !important; left:auto !important; transform:none !important; margin:0 auto; width:min(100%,460px) !important; max-height:calc(100vh - 8.5rem); overflow-y:auto; }
-      #iea-auth-tabs { margin:0 0 1.5rem !important; padding:0 !important; gap:.5rem; }
-      .iea-auth-tab { flex:1; border:0; border-bottom:2px solid transparent; background:transparent; color:#9ca3af; padding:.85rem .5rem; cursor:pointer; font-weight:600; }
-      .iea-auth-tab.active { color:#f3f4f6; border-bottom-color:#3b82f6; }
-      #iea-auth-form-container form { display:flex; flex-direction:column; gap:1rem; }
-      #iea-auth-form-container label { display:block; margin-bottom:.45rem; }
-      #iea-auth-form-container input:not([type=checkbox]) { box-sizing:border-box; display:block; width:100%; min-height:44px; }
-      #iea-auth-form-container button[type=submit] { min-height:46px; }
-      #iea-auth-submit { display:none !important; }
-      #iea-auth-page [id^="iea-switch-to-"] { color:#60a5fa; cursor:pointer; text-decoration:underline; }
-      #iea-boot-splash { min-height:100vh; }
-      #root { width:100%; min-width:0; }
-      @media (max-width:760px) {
-        #iea-header { padding:.75rem 1rem !important; min-height:64px; gap:.75rem; }
-        #iea-header nav { display:none !important; }
-        #iea-header > div:first-child span { font-size:1rem !important; }
-        #iea-auth-page { padding:5.5rem .75rem 1rem; }
-        #iea-auth-page > div { padding:1.5rem !important; max-height:calc(100vh - 6.5rem); }
-        #iea-public-landing { padding-top:6rem; }
+      :root {
+        --iea-shell-bg: #0a0a0c;
+        --iea-shell-surface: #11151c;
+        --iea-shell-card: #161b22;
+        --iea-shell-card-hover: #1c222d;
+        --iea-shell-border: rgba(148, 163, 184, 0.16);
+        --iea-shell-border-strong: rgba(148, 163, 184, 0.28);
+        --iea-shell-text: #f3f4f6;
+        --iea-shell-muted: #9ca3af;
+        --iea-shell-subtle: #6b7280;
+        --iea-shell-accent: #3b82f6;
+        --iea-shell-accent-hover: #2563eb;
+        --iea-shell-accent-soft: rgba(59, 130, 246, 0.14);
+        --iea-shell-success: #34d399;
+        --iea-shell-danger: #f87171;
+        --iea-shell-warning: #fbbf24;
+        --iea-shell-header-h: 72px;
+        color-scheme: dark;
       }
-      @media (prefers-reduced-motion:reduce) { .iea-landing-actions a { transition:none; } }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+      }
+
+      body.iea-mode-public,
+      body.iea-mode-auth {
+        background: var(--iea-shell-bg);
+        color: var(--iea-shell-text);
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        user-select: text !important;
+        -webkit-user-select: text !important;
+      }
+
+      body.iea-mode-dashboard {
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+      }
+
+      body.iea-mode-dashboard #iea-header,
+      body.iea-mode-dashboard #iea-mobile-menu,
+      body.iea-mode-dashboard #iea-public-landing,
+      body.iea-mode-dashboard #iea-public-footer,
+      body.iea-mode-dashboard #iea-auth-page {
+        display: none !important;
+      }
+
+      body.iea-mode-public #root,
+      body.iea-mode-auth #root {
+        display: none !important;
+      }
+
+      /* ── Header ─────────────────────────────────────────────── */
+      #iea-header { left:0 !important; right:0 !important; width:100% !important;
+        position: fixed;
+        top: 0;
+        z-index: 1000;
+        height: var(--iea-shell-header-h);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0 clamp(1rem, 4vw, 2.5rem);
+        background: rgba(10, 10, 12, 0.88);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--iea-shell-border);
+        font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+
+      .iea-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        text-decoration: none;
+        color: var(--iea-shell-text);
+        font-weight: 700;
+        font-size: 1.05rem;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .iea-brand img {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        background: #000;
+        object-fit: contain;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        flex-shrink: 0;
+      }
+
+      #iea-desktop-nav {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-width: 0;
+      }
+
+      #iea-desktop-nav a {
+        color: var(--iea-shell-muted);
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 0.45rem 0.75rem;
+        border-radius: 0.5rem;
+        white-space: nowrap;
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+
+      #iea-desktop-nav a:hover,
+      #iea-desktop-nav a[aria-current="page"] {
+        color: var(--iea-shell-text);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      #iea-desktop-nav a[aria-current="page"] {
+        color: #93c5fd;
+      }
+
+      .iea-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-shrink: 0;
+      }
+
+      .iea-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 40px;
+        padding: 0.55rem 1rem;
+        border-radius: 0.55rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+        font-family: inherit;
+      }
+
+      .iea-btn:focus-visible {
+        outline: 2px solid #60a5fa;
+        outline-offset: 2px;
+      }
+
+      .iea-btn-primary {
+        background: var(--iea-shell-accent);
+        color: #fff;
+        border-color: var(--iea-shell-accent);
+      }
+
+      .iea-btn-primary:hover {
+        background: var(--iea-shell-accent-hover);
+        border-color: var(--iea-shell-accent-hover);
+      }
+
+      .iea-btn-secondary {
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--iea-shell-text);
+        border-color: var(--iea-shell-border-strong);
+      }
+
+      .iea-btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.09);
+      }
+
+      .iea-btn-ghost {
+        background: transparent;
+        color: var(--iea-shell-muted);
+        border-color: transparent;
+      }
+
+      .iea-btn-ghost:hover {
+        color: var(--iea-shell-text);
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .iea-btn-lg {
+        min-height: 48px;
+        padding: 0.78rem 1.65rem;
+        font-size: 0.95rem;
+        border-radius: 0.65rem;
+      }
+
+      #iea-menu-toggle {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--iea-shell-border-strong);
+        border-radius: 0.55rem;
+        color: var(--iea-shell-text);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      #iea-menu-toggle:focus-visible {
+        outline: 2px solid #60a5fa;
+        outline-offset: 2px;
+      }
+
+      #iea-mobile-menu {
+        display: none;
+        position: fixed;
+        top: var(--iea-shell-header-h);
+        left: 0;
+        right: 0;
+        z-index: 999;
+        background: #0d1117;
+        border-bottom: 1px solid var(--iea-shell-border-strong);
+        padding: 1rem clamp(1rem, 4vw, 2rem) 1.5rem;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+        font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+
+      #iea-mobile-menu.open {
+        display: block;
+      }
+
+      #iea-mobile-menu nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        margin-bottom: 1rem;
+      }
+
+      #iea-mobile-menu nav a {
+        color: #d1d5db;
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 500;
+        padding: 0.7rem 0.85rem;
+        border-radius: 0.5rem;
+      }
+
+      #iea-mobile-menu nav a:hover,
+      #iea-mobile-menu nav a[aria-current="page"] {
+        background: rgba(59, 130, 246, 0.14);
+        color: #fff;
+      }
+
+      .iea-mobile-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--iea-shell-border);
+      }
+
+      /* ── Public Landing & Marketing Pages ───────────────────── */
+      #iea-public-landing {
+        display: none;
+        flex-direction: column;
+        width: 100%;
+        min-height: calc(100vh - 140px);
+        padding-top: var(--iea-shell-header-h);
+        background:
+          radial-gradient(ellipse 75% 45% at 50% 0%, rgba(59, 130, 246, 0.16), transparent 65%),
+          linear-gradient(180deg, #0a0a0c 0%, #0d1117 60%, #0a0a0c 100%);
+        color: var(--iea-shell-text);
+        font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+
+      .iea-container {
+        width: 100%;
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 clamp(1.1rem, 4vw, 2.5rem);
+      }
+
+      .iea-hero {
+        padding: clamp(3.5rem, 9vh, 6.5rem) 0 clamp(3rem, 7vh, 5rem);
+        text-align: center;
+      }
+
+      .iea-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.38rem 0.9rem;
+        margin-bottom: 1.5rem;
+        border-radius: 999px;
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        background: rgba(59, 130, 246, 0.1);
+        color: #93c5fd;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .iea-badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #34d399;
+        box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+      }
+
+      .iea-hero h1 {
+        margin: 0 auto 1.25rem;
+        max-width: 820px;
+        font-size: clamp(2.1rem, 5.2vw, 4.1rem);
+        font-weight: 800;
+        line-height: 1.08;
+        letter-spacing: -0.04em;
+        color: #f9fafb;
+      }
+
+      .iea-hero-subtitle {
+        margin: 0 auto 2.25rem;
+        max-width: 680px;
+        font-size: clamp(1rem, 1.8vw, 1.2rem);
+        line-height: 1.65;
+        color: #a1a9b8;
+      }
+
+      .iea-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.85rem;
+      }
+
+      .iea-stats-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1rem;
+        margin: 0 auto clamp(3rem, 6vh, 4.5rem);
+      }
+
+      .iea-stat-card {
+        padding: 1.25rem;
+        border-radius: 0.85rem;
+        border: 1px solid var(--iea-shell-border);
+        background: rgba(22, 27, 34, 0.72);
+        text-align: center;
+      }
+
+      .iea-stat-value {
+        font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+        font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+        font-weight: 700;
+        color: #f9fafb;
+        margin-bottom: 0.3rem;
+      }
+
+      .iea-stat-label {
+        font-size: 0.8rem;
+        color: var(--iea-shell-muted);
+      }
+
+      .iea-section {
+        padding: clamp(2.5rem, 5vh, 4rem) 0;
+      }
+
+      .iea-section-head {
+        text-align: center;
+        max-width: 720px;
+        margin: 0 auto 2.5rem;
+      }
+
+      .iea-section-head h2 {
+        margin: 0 0 0.75rem;
+        font-size: clamp(1.65rem, 3.2vw, 2.4rem);
+        font-weight: 750;
+        letter-spacing: -0.03em;
+        color: #f9fafb;
+      }
+
+      .iea-section-head p {
+        margin: 0;
+        color: var(--iea-shell-muted);
+        font-size: 1rem;
+        line-height: 1.65;
+      }
+
+      .iea-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+      }
+
+      .iea-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.25rem;
+      }
+
+      .iea-card {
+        padding: 1.6rem;
+        border-radius: 0.9rem;
+        border: 1px solid var(--iea-shell-border);
+        background: var(--iea-shell-card);
+        min-width: 0;
+      }
+
+      .iea-card-icon {
+        width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.65rem;
+        background: var(--iea-shell-accent-soft);
+        border: 1px solid rgba(59, 130, 246, 0.25);
+        color: #60a5fa;
+        margin-bottom: 1rem;
+      }
+
+      .iea-card h3 {
+        margin: 0 0 0.55rem;
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: #f9fafb;
+      }
+
+      .iea-card p {
+        margin: 0;
+        font-size: 0.92rem;
+        line-height: 1.6;
+        color: var(--iea-shell-muted);
+      }
+
+      .iea-arch-flow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+        margin: 1.75rem 0 0;
+      }
+
+      .iea-arch-node {
+        padding: 0.75rem 1.15rem;
+        border-radius: 0.65rem;
+        border: 1px solid var(--iea-shell-border-strong);
+        background: var(--iea-shell-surface);
+        font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.82rem;
+        color: #e5e7eb;
+        white-space: nowrap;
+      }
+
+      .iea-arch-arrow {
+        color: #60a5fa;
+        font-weight: 700;
+      }
+
+      .iea-cta-panel {
+        margin: clamp(2.5rem, 5vh, 4rem) 0;
+        padding: clamp(2rem, 5vw, 3.25rem);
+        border-radius: 1rem;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.14) 0%, rgba(22, 27, 34, 0.92) 100%);
+        text-align: center;
+      }
+
+      .iea-cta-panel h2 {
+        margin: 0 0 0.75rem;
+        font-size: clamp(1.5rem, 3vw, 2.2rem);
+        font-weight: 750;
+        letter-spacing: -0.025em;
+      }
+
+      .iea-cta-panel p {
+        margin: 0 auto 1.75rem;
+        max-width: 600px;
+        color: #b5becc;
+        line-height: 1.65;
+      }
+
+      .iea-checklist {
+        list-style: none;
+        padding: 0;
+        margin: 1.25rem 0 0;
+        display: grid;
+        gap: 0.7rem;
+      }
+
+      .iea-checklist li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        color: #d1d5db;
+        font-size: 0.94rem;
+        line-height: 1.5;
+      }
+
+      .iea-checklist-check {
+        color: var(--iea-shell-success);
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+
+      .iea-price-card {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: clamp(1.75rem, 4vw, 2.5rem);
+        border-radius: 1rem;
+        border: 1px solid rgba(59, 130, 246, 0.38);
+        background: var(--iea-shell-card);
+      }
+
+      .iea-price-value {
+        display: flex;
+        align-items: baseline;
+        gap: 0.4rem;
+        margin: 0.5rem 0 1rem;
+      }
+
+      .iea-price-amount {
+        font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+        font-size: clamp(2.2rem, 5vw, 3rem);
+        font-weight: 800;
+        color: #fff;
+      }
+
+      .iea-price-period {
+        color: var(--iea-shell-muted);
+        font-size: 1rem;
+      }
+
+      .iea-page-header {
+        padding: clamp(2.75rem, 7vh, 4.5rem) 0 1.5rem;
+        text-align: center;
+      }
+
+      .iea-page-header h1 {
+        margin: 0 auto 0.9rem;
+        max-width: 780px;
+        font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        color: #f9fafb;
+      }
+
+      .iea-page-header p {
+        margin: 0 auto;
+        max-width: 680px;
+        color: #a1a9b8;
+        font-size: clamp(0.98rem, 1.8vw, 1.12rem);
+        line-height: 1.65;
+      }
+
+      .iea-prose {
+        max-width: 780px;
+        margin: 1.5rem auto 3rem;
+        display: grid;
+        gap: 1.25rem;
+      }
+
+      .iea-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: #93c5fd;
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-top: 1.5rem;
+      }
+
+      .iea-back-link:hover {
+        text-decoration: underline;
+      }
+
+      /* ── Footer ─────────────────────────────────────────────── */
+      #iea-public-footer {
+        display: none;
+        width: 100%;
+        border-top: 1px solid var(--iea-shell-border);
+        background: #08090b;
+        color: var(--iea-shell-muted);
+        padding: 2rem 0;
+        font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+
+      .iea-footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem 2rem;
+      }
+
+      .iea-footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+      }
+
+      .iea-footer-links a {
+        color: var(--iea-shell-muted);
+        text-decoration: none;
+        font-size: 0.85rem;
+      }
+
+      .iea-footer-links a:hover {
+        color: var(--iea-shell-text);
+      }
+
+      /* ── Auth Page ──────────────────────────────────────────── */
+      #iea-auth-page {
+        display: none;
+        min-height: 100vh;
+        width: 100%;
+        padding: calc(var(--iea-shell-header-h) + 2rem) 1rem 3rem;
+        background:
+          radial-gradient(ellipse 60% 40% at 50% 0%, rgba(59, 130, 246, 0.14), transparent 65%),
+          var(--iea-shell-bg);
+        font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+
+      .iea-auth-card {
+        width: 100%;
+        max-width: 460px;
+        margin: 0 auto;
+        padding: clamp(1.4rem, 4vw, 2.25rem);
+        border-radius: 1rem;
+        border: 1px solid var(--iea-shell-border-strong);
+        background: var(--iea-shell-card);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+      }
+
+      .iea-auth-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .iea-auth-head-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+
+      .iea-auth-head-brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: #000;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .iea-auth-head-brand span {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #f9fafb;
+      }
+
+      #iea-auth-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 0.5rem;
+        border: 1px solid var(--iea-shell-border);
+        background: transparent;
+        color: var(--iea-shell-muted);
+        font-size: 1.25rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      #iea-auth-close:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      #iea-auth-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4rem;
+        padding: 0.25rem;
+        margin-bottom: 1.35rem;
+        border-radius: 0.6rem;
+        background: #0d1117;
+        border: 1px solid var(--iea-shell-border);
+      }
+
+      .iea-auth-tab {
+        padding: 0.6rem 0.75rem;
+        border: none;
+        border-radius: 0.45rem;
+        background: transparent;
+        color: var(--iea-shell-muted);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .iea-auth-tab.active {
+        background: var(--iea-shell-accent);
+        color: #fff;
+      }
+
+      .iea-auth-title {
+        margin: 0 0 0.35rem;
+        font-size: 1.35rem;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        color: #f9fafb;
+      }
+
+      .iea-auth-subtitle {
+        margin: 0 0 1.25rem;
+        font-size: 0.9rem;
+        color: var(--iea-shell-muted);
+        line-height: 1.5;
+      }
+
+      #iea-auth-form-container form { display:flex; flex-direction:column;
+        gap: 1rem;
+      }
+
+      .iea-name-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+      }
+
+      .iea-field label {
+        display: block;
+        margin-bottom: 0.4rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #d1d5db;
+      }
+
+      .iea-input {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.65rem 0.85rem;
+        border-radius: 0.55rem;
+        border: 1px solid var(--iea-shell-border-strong);
+        background: #0d1117;
+        color: #f9fafb;
+        font-size: 0.95rem;
+        font-family: inherit;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .iea-input::placeholder {
+        color: #6b7280;
+      }
+
+      .iea-input:focus {
+        border-color: var(--iea-shell-accent);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+      }
+
+      .iea-password-wrap {
+        position: relative;
+        width: 100%;
+      }
+
+      .iea-password-wrap .iea-input {
+        padding-right: 3.75rem;
+      }
+
+      .iea-password-toggle {
+        position: absolute;
+        top: 50%;
+        right: 0.55rem;
+        transform: translateY(-50%);
+        border: 0;
+        background: transparent;
+        color: #93c5fd;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.3rem 0.45rem;
+        cursor: pointer;
+        border-radius: 0.35rem;
+        font-family: inherit;
+      }
+
+      .iea-password-toggle:hover {
+        background: rgba(59, 130, 246, 0.14);
+      }
+
+      .iea-checkbox-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: var(--iea-shell-muted);
+      }
+
+      .iea-checkbox-row input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        accent-color: var(--iea-shell-accent);
+        flex-shrink: 0;
+      }
+
+      .iea-checkbox-row a,
+      .iea-inline-link {
+        color: #60a5fa;
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .iea-checkbox-row a:hover,
+      .iea-inline-link:hover {
+        text-decoration: underline;
+      }
+
+      .iea-form-row-between {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        font-size: 0.84rem;
+      }
+
+      .iea-alert {
+        margin-top: 1rem;
+        padding: 0.75rem 0.9rem;
+        border-radius: 0.55rem;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        display: none;
+      }
+
+      .iea-alert-error {
+        background: rgba(248, 113, 113, 0.12);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        color: #fca5a5;
+      }
+
+      .iea-alert-success {
+        background: rgba(52, 211, 153, 0.12);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: #6ee7b7;
+      }
+
+      .iea-alert-warning {
+        margin-top: 0;
+        margin-bottom: 1rem;
+        background: rgba(251, 191, 36, 0.1);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #fde68a;
+        display: block;
+      }
+
+      .iea-auth-footer {
+        margin-top: 1.25rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--iea-shell-border);
+        text-align: center;
+        font-size: 0.85rem;
+        color: var(--iea-shell-muted);
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .iea-spinner {
+        width: 28px;
+        height: 28px;
+        margin: 0 auto 1rem;
+        border-radius: 9999px;
+        border: 2.5px solid rgba(59, 130, 246, 0.24);
+        border-top-color: var(--iea-shell-accent);
+        animation: iea-spin 0.8s linear infinite;
+      }
+
+      @keyframes iea-spin {
+        to { transform: rotate(360deg); }
+      }
+
+      #root {
+        width: 100%;
+        min-width: 0;
+      }
+
+      #iea-boot-splash {
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #0a0a0c;
+        color: #f3f4f6;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+
+      /* ── Responsive Breakpoints ─────────────────────────────── */
+      @media (max-width: 960px) {
+        #iea-desktop-nav {
+          display: none;
+        }
+        #iea-menu-toggle {
+          display: inline-flex;
+        }
+        .iea-stats-strip {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .iea-grid-3 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        #iea-header {
+          height: 64px;
+          padding: 0 1rem;
+        }
+        :root {
+          --iea-shell-header-h: 64px;
+        }
+        .iea-header-actions .iea-hide-mobile {
+          display: none;
+        }
+        .iea-grid-2,
+        .iea-grid-3 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .iea-name-row {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .iea-hero-actions .iea-btn-lg {
+          width: 100%;
+        }
+        .iea-arch-node {
+          width: 100%;
+          text-align: center;
+        }
+        .iea-arch-arrow {
+          display: none;
+        }
+        #iea-auth-page {
+          padding: calc(var(--iea-shell-header-h) + 1rem) 0.75rem 2rem;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .iea-brand span {
+          font-size: 0.95rem;
+        }
+        .iea-stats-strip {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .iea-mobile-actions {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .iea-btn,
+        .iea-input,
+        #iea-desktop-nav a {
+          transition: none;
+        }
+      }
     </style>
   </head>
-  <body class="bg-institutional-ea-bg text-institutional-ea-text select-none antialiased overflow-hidden font-sans">
-    <!-- Professional Navigation Header -->
-    <header id="iea-header" style="position:fixed;top:0;left:0;width:100%;z-index:100;background:var(--iea-bg-canvas,#0A0A0C);border-bottom:1px solid var(--iea-border-subtle,#30363d);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;">
-      <div style="display:flex;align-items:center;gap:1rem;">
-        <img
-          src="./institutional-ea-logo.png"
-          alt="Institutional EA"
-          style="width:40px;height:40px;border-radius:8px;background:#000000;object-fit:contain;"
-        />
-        <span style="color:var(--iea-text-primary,#F3F4F6);font-size:1.25rem;font-weight:600;">Institutional EA</span>
-      </div>
-      <nav style="display:flex;gap:2rem;">
-        <a href="/" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Home</a>
-        <a href="/features" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Features</a>
-        <a href="/platform" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Platform</a>
-        <a href="/pricing" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Pricing</a>
-        <a href="/about" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">About</a>
-        <a href="/contact" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Contact</a>
+  <body class="bg-institutional-ea-bg text-institutional-ea-text antialiased font-sans iea-mode-public">
+    <!-- Persistent Responsive Public Navigation Header -->
+    <header id="iea-header" role="banner">
+      <a class="iea-brand" href="/" data-iea-nav>
+        <img src="/institutional-ea-logo.png" alt="Institutional EA logo" width="36" height="36" />
+        <span>Institutional EA</span>
+      </a>
+
+      <nav id="iea-desktop-nav" aria-label="Primary navigation">
+        <a href="/" data-iea-nav>Home</a>
+        <a href="/features" data-iea-nav>Features</a>
+        <a href="/platform" data-iea-nav>Platform</a>
+        <a href="/pricing" data-iea-nav>Pricing</a>
+        <a href="/about" data-iea-nav>About</a>
+        <a href="/contact" data-iea-nav>Contact</a>
       </nav>
-      <div style="display:flex;align-items:center;gap:1rem;" id="iea-auth-buttons">
-        <!-- Auth buttons injected by JavaScript -->
+
+      <div class="iea-header-actions" id="iea-auth-buttons">
+        <a class="iea-btn iea-btn-ghost iea-hide-mobile" href="/sign-in" data-iea-nav>Sign In</a>
+        <a class="iea-btn iea-btn-primary iea-hide-mobile" href="/get-started" data-iea-nav>Get Started</a>
+        <button
+          type="button"
+          id="iea-menu-toggle"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="iea-mobile-menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
       </div>
     </header>
 
-    <!-- Login overlay container (initially hidden) -->
-    <div id="iea-login-overlay" style="display:none;position:fixed;inset:0;background:var(--iea-bg-canvas,#0A0A0C);z-index:1000;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);">
-      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--iea-card-bg,#161B22);padding:2rem 2.5rem;border-radius:0.75rem;border:1px solid var(--iea-border-subtle,#30363d);width:90%;max-width:420px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">
-          <span style="color:var(--iea-text-primary,#F3F4F6);font-size:1.25rem;">Institutional EA</span>
-          <button id="iea-login-close" style="background:none;border:none;color:var(--iea-text-muted,#6E7681);font-size:1.5rem;cursor:pointer;">×</button>
-        </div>
-        <h3 style="margin:0 0 1rem 0;color:var(--iea-text-primary,#F3F4F6);font-size:1.1rem;text-align:center;">Sign in to Institutional EA</h3>
-        <p style="margin:0 0 1.5rem 0;color:var(--iea-text-muted,#6E7681);font-size:0.875rem;text-align:center;">Enter your credentials to access trading controls.</p>
-
-        <form id="iea-login-form" style="display:flex;flex-direction:column;gap:1rem;">
-          <div>
-            <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Password</label>
-            <input
-              type="password"
-              id="iea-login-password"
-              required
-              style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
-            />
-          </div>
-
-          <div>
-            <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">2FA Code (TOTP)</label>
-            <input
-              type="number"
-              id="iea-login-totp"
-              min="0"
-              max="999999"
-              required
-              inputmode="numeric"
-              style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
-            />
-            <small style="color:var(--iea-text-muted);font-size:0.75rem;display:block;">6-digit code from your authenticator app</small>
-          </div>
-
-          <button
-            type="submit"
-            style="
-              width:100%;
-              padding:0.875rem 1rem;
-              background:var(--iea-accent,#3B82F6);
-              border:none;
-              border-radius:0.5rem;
-              font-size:1rem;
-              font-weight:600;
-              color:white;
-              cursor:pointer;
-            "
-          >
-            Sign in
-          </button>
-        </form>
-
-        <div id="iea-login-error" style="margin-top:1rem;text-align:center;color:#f87171;font-size:0.875rem;display:none;"></div>
-
-        <p style="margin-top:2rem;font-size:0.75rem;color:var(--iea-text-muted);text-align:center;">
-          <!-- If you don't have an account, use the desktop app -->
-        </p>
+    <!-- Mobile Navigation Drawer -->
+    <div id="iea-mobile-menu" aria-label="Mobile navigation">
+      <nav>
+        <a href="/" data-iea-nav>Home</a>
+        <a href="/features" data-iea-nav>Features</a>
+        <a href="/platform" data-iea-nav>Platform</a>
+        <a href="/pricing" data-iea-nav>Pricing</a>
+        <a href="/about" data-iea-nav>About</a>
+        <a href="/contact" data-iea-nav>Contact</a>
+      </nav>
+      <div class="iea-mobile-actions" id="iea-mobile-auth-buttons">
+        <a class="iea-btn iea-btn-secondary" href="/sign-in" data-iea-nav>Sign In</a>
+        <a class="iea-btn iea-btn-primary" href="/get-started" data-iea-nav>Get Started</a>
       </div>
     </div>
 
-    <!-- Auth pages -->
-    <div id="iea-auth-page" style="display:none;position:fixed;inset:0;background:var(--iea-bg-canvas,#0A0A0C);z-index:2000;">
-      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--iea-card-bg,#161B22);padding:2rem 2.5rem;border-radius:0.75rem;border:1px solid var(--iea-border-subtle,#30363d);width:90%;max-width:420px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
-        <div style="display:flex;align-items:center;justify-content-between;margin-bottom:1.5rem;">
-          <span style="color:var(--iea-text-primary,#F3F4F6);font-size:1.25rem;">Institutional EA</span>
-          <button id="iea-auth-close" style="background:none;border:none;color:var(--iea-text-muted,#6E7681);font-size:1.5rem;cursor:pointer;">×</button>
+    <!-- Public Landing & Marketing Content Container -->
+    <main id="iea-public-landing" aria-live="polite"></main>
+
+    <!-- Authentication Pages Container (/sign-in, /sign-up, /get-started, /forgot-password, /reset-password, /auth/callback) -->
+    <section id="iea-auth-page" aria-label="Authentication">
+      <div class="iea-auth-card">
+        <div class="iea-auth-head">
+          <div class="iea-auth-head-brand">
+            <img src="/institutional-ea-logo.png" alt="Institutional EA logo" width="34" height="34" />
+            <span>Institutional EA</span>
+          </div>
+          <button type="button" id="iea-auth-close" aria-label="Return to home">&times;</button>
         </div>
-        <div id="iea-auth-tabs" style="display:flex;border-bottom:1px solid var(--iea-border-subtle,#30363d);margin:-2.5rem -2.5rem 1.5rem;padding-bottom:1rem;">
-          <button class="iea-auth-tab active" data-tab="sign-in">Sign In</button>
-          <button class="iea-auth-tab" data-tab="sign-up">Sign Up</button>
+
+        <div id="iea-auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" role="tab" class="iea-auth-tab active" data-tab="sign-in" aria-selected="true">Sign In</button>
+          <button type="button" role="tab" class="iea-auth-tab" data-tab="sign-up" aria-selected="false">Create Account</button>
         </div>
+
+        <div id="iea-auth-config-warning" class="iea-alert iea-alert-warning" style="display:none">
+          Authentication service is currently being configured for this deployment. Please contact support or try again shortly.
+        </div>
+
         <div id="iea-auth-form-container"></div>
-        <div id="iea-auth-error" style="margin-top:1rem;text-align:center;color:#f87171;font-size:0.875rem;display:none;"></div>
-        <div id="iea-auth-success" style="margin-top:1rem;text-align:center;color:#34d399;font-size:0.875rem;display:none;"></div>
-        <button id="iea-auth-submit" style="width:100%;padding:0.875rem 1rem;margin-top:1rem;background:var(--iea-accent,#3B82F6);border:none;border-radius:0.5rem;font-size:1rem;font-weight:600;color:white;cursor:pointer;">Sign in</button>
-        <p style="margin-top:1rem;font-size:0.75rem;color:var(--iea-text-muted);text-align:center;">
-          Don't have an account? <span id="iea-switch-to-signup">Sign Up</span> | <span id="iea-switch-to-signin">Sign In</span>
-        </p>
+        <div id="iea-auth-error" class="iea-alert iea-alert-error" role="alert"></div>
+        <div id="iea-auth-success" class="iea-alert iea-alert-success" role="status"></div>
+        <div id="iea-auth-footer" class="iea-auth-footer"></div>
       </div>
-    </div>
+    </section>
 
-    <div id="root">
-      <!-- Landing Hero Section (visible during boot splash, then hidden by React app) -->
-      <section id="iea-hero" style="display:none;background:linear-gradient(135deg, #0a0a0c 0%, #161b22 100%);padding:8rem 2rem 4rem;text-align:center;">
-        <div style="max-width:800px;margin:0 auto;">
-          <h1 style="color:#f3f4f6;font-size:3rem;margin-bottom:1rem;font-weight:700;">
-            Institutional EA
-          </h1>
-          <p style="color:#9ca3af;font-size:1.25rem;margin-bottom:3rem;">
-            Algorithmic Trading Platform for Institutional-Grade Strategies
-          </p>
-          <div style="display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;">
-            <button
-              style="
-                background:var(--iea-accent,#3b82f6);
-                color:white;
-                border:none;
-                padding:0.875rem 2rem;
-                border-radius:0.5rem;
-                font-size:1rem;
-                font-weight:600;
-                cursor:pointer;
-                transition:background 0.2s;
-              "
-              onclick="window.location.href='/sign-in'"
-            >
-              Get Started
-            </button>
-            <button
-              style="
-                background:transparent;
-                color:#f3f4f6;
-                border:1px solid var(--iea-border-subtle,#30363d);
-                padding:0.875rem 2rem;
-                border-radius:0.5rem;
-                font-size:1rem;
-                font-weight:600;
-                cursor:pointer;
-                transition:background 0.2s;
-              "
-              onclick="window.location.href='/sign-in'"
-            >
-              Sign In
-            </button>
-          </div>
+    <!-- Public Footer -->
+    <footer id="iea-public-footer" role="contentinfo">
+      <div class="iea-container iea-footer-inner">
+        <div style="display:flex;align-items:center;gap:0.65rem;color:#d1d5db;font-size:0.86rem;font-weight:600;">
+          <img src="/institutional-ea-logo.png" alt="Institutional EA" width="24" height="24" style="border-radius:6px;background:#000;" />
+          <span>Institutional EA</span>
+          <span style="color:#6b7280;font-weight:400;">&copy; 2026</span>
         </div>
-      </section>
+        <div class="iea-footer-links">
+          <a href="/features" data-iea-nav>Features</a>
+          <a href="/platform" data-iea-nav>Platform</a>
+          <a href="/pricing" data-iea-nav>Pricing</a>
+          <a href="/about" data-iea-nav>About</a>
+          <a href="/contact" data-iea-nav>Contact</a>
+          <a href="/terms" data-iea-nav>Terms</a>
+          <a href="/privacy" data-iea-nav>Privacy</a>
+        </div>
+      </div>
+    </footer>
 
-      <div
-        id="iea-boot-splash"
-        style="height:100vh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--iea-bg-canvas,#0a0a0c);color:var(--iea-text-primary,#f3f4f6);font-family:system-ui,-apple-system,sans-serif;"
-      >
+    <!-- Authenticated React Trading Dashboard Root (preserved intact) -->
+    <div id="root">
+      <div id="iea-boot-splash">
         <img
-          src="./institutional-ea-logo.png"
+          src="/institutional-ea-logo.png"
           alt="Institutional EA"
           style="width:56px;height:56px;border-radius:14px;background:#000000;object-fit:contain;padding:2px;border:1px solid rgba(255,255,255,0.12);"
         />
-        <div style="width:22px;height:22px;border-radius:9999px;border:2px solid rgba(59,130,246,0.22);border-top-color:#3b82f6;animation:iea-spin 0.8s linear infinite;"></div>
-        <div style="font-size:12px;color:var(--iea-text-secondary,#9ca3af);letter-spacing:0.01em;">Starting Institutional EA…</div>
-        <style>@keyframes iea-spin { to { transform: rotate(360deg); } }</style>
+        <div class="iea-spinner" style="margin:0;width:22px;height:22px;"></div>
+        <div style="font-size:12px;color:#9ca3af;letter-spacing:0.01em;">Starting Institutional EA&hellip;</div>
       </div>
     </div>
-
-    <!-- Auth state check and page routing on boot -->
-    <script>
-      (async function checkSupabaseAuthOnBoot() {
-        const supa = getSupabase();
-        if (!supa) {
-          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-          // Show hero section when Supabase not configured
-          const hero = document.getElementById("iea-hero");
-          if (hero) hero.style.display = "block";
-          return;
-        }
-
-        const { data: { session }, error } = await supa.auth.getSession();
-
-        if (error) {
-          console.error("Error checking Supabase session:", error);
-          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-          // Show hero section on error
-          const hero = document.getElementById("iea-hero");
-          if (hero) hero.style.display = "block";
-          return;
-        }
-
-        if (session) {
-          window.__IEA_SUPABASE_SESSION = session;
-          window.__IEA_SHOW_LOGIN_ON_BOOT = false;
-          // Hide boot splash, hero, and show app
-          const splash = document.getElementById("iea-boot-splash");
-          const root = document.getElementById("root");
-          const hero = document.getElementById("iea-hero");
-          const authPage = document.getElementById("iea-auth-page");
-          if (splash) splash.style.display = "none";
-          if (root) root.style.display = "block";
-          if (hero) hero.style.display = "none";
-          if (authPage) authPage.style.display = "none";
-        } else {
-          // No Supabase session — show hero section and auth page
-          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-          const hero = document.getElementById("iea-hero");
-          if (hero) hero.style.display = "block";
-          showAuthPage();
-        }
-      })();
-
-      function showAuthPage() {
-        const authPage = document.getElementById("iea-auth-page");
-        const splash = document.getElementById("iea-boot-splash");
-        const root = document.getElementById("root");
-        if (authPage) authPage.style.display = "block";
-        if (splash) splash.style.display = "none";
-        if (root) root.style.display = "none";
-      }
-
-      function hideAuthPage() {
-        const authPage = document.getElementById("iea-auth-page");
-        if (authPage) authPage.style.display = "none";
-      }
-
-      function switchAuthTab(tab) {
-        currentAuthTab = tab;
-        const tabs = document.querySelectorAll(".iea-auth-tab");
-        tabs.forEach(t => t.classList.toggle("active", t === tab));
-
-        const formContainer = document.getElementById("iea-auth-form-container");
-        if (!formContainer) return;
-
-        if (tab === "sign-in") {
-          formContainer.innerHTML = `
-            <form id="iea-signin-form">
-              <div>
-                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Email</label>
-                <input
-                  type="email"
-                  id="iea-signin-email"
-                  required
-                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
-                  placeholder="Enter your email"
-                />
-              </div>
-              <div>
-                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Password</label>
-                <input
-                  type="password"
-                  id="iea-signin-password"
-                  required
-                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
-                  placeholder="Enter your password"
-                />
-              </div>
-              <div style="margin-top:1rem;">
-                <a href="javascript:void(0)" id="iea-forgot-password-link" style="color:var(--iea-text-primary,#F3F4F6);text-decoration:underline;cursor:pointer;">Forgot Password?</a>
-              </div>
-              <button
-                type="submit"
-                style="
-                  width:100%;
-                  padding:0.875rem 1rem;
-                  background:var(--iea-accent,#3B82F6);
-                  border:none;
-                  border-radius:0.5rem;
-                  font-size:1rem;
-                  font-weight:600;
-                  color:white;
-                  cursor:pointer;
-                "
-              >
-                Sign In
-              </button>
-            </form>
-          `;
-          // Add event listeners after rendering
-          setupSignInListener();
-          const gwBtn = document.getElementById("iea-gateway-signin-if-present");
-          if (gwBtn) gwBtn.style.display = "block";
-        } else if (tab === "sign-up") {
-          formContainer.innerHTML = `
-            <form id="iea-signup-form">
-              <div>
-                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">First Name</label>
-                <input
-                  type="text"
-                  id="iea-signup-firstname"
-                  required
-                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
-                  placeholder="First name"
-                />
-              </div>
-              <div>
-                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Last Name</label>
-                <input
-                  type="text"
-                  id="iea-signup-lastname"
-                  required
-                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
-                  placeholder="Last name"
-                />
-              </div>
-              <div>
-                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Email</label>
-                <input
-                  type="email"
-                  id="iea-signup-email"
-                  required
-                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
-                  placeholder="Enter your email"
-                />
-              </div>
-              <div>
-                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Password</label>
-                <input
-                  type="password"
-                  id="iea-signup-password"
-                  required
-                  minlength="8"
-                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
-                  placeholder="Minimum 8 characters"
-                />
-              </div>
-              <div>
-                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Confirm Password</label>
-                <input
-                  type="password"
-                  id="iea-signup-confirmpassword"
-                  required
-                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
-                />
-              </div>
-              <div style="margin-top:1rem;">
-                <input
-                  type="checkbox"
-                  id="iea-signup-terms"
-                  required
-                  style="margin-right:0.5rem;transform:scale(1.2);"
-                />
-                <span style="color:var(--iea-text-muted,#6E7681);font-size:0.875rem;">I accept the Terms of Service and Privacy Policy</span>
-              </div>
-              <button
-                type="submit"
-                style="
-                  width:100%;
-                  padding:0.875rem 1rem;
-                  background:var(--iea-accent,#3B82F6);
-                  border:none;
-                  border-radius:0.5rem;
-                  font-size:1rem;
-                  font-weight:600;
-                  color:white;
-                  cursor:pointer;
-                "
-              >
-                Create Account
-              </button>
-            </form>
-          `;
-          setupSignUpListener();
-          const gwBtn = document.getElementById("iea-gateway-signin-if-present");
-          if (gwBtn) gwBtn.style.display = "none";
-        }
-      }
-
-      function setupSignInListener() {
-        const form = document.getElementById("iea-signin-form");
-        if (!form) return;
-
-        form.onsubmit = async (e) => {
-          e.preventDefault();
-          const email = document.getElementById("iea-signin-email").value.trim();
-          const password = document.getElementById("iea-signin-password").value.trim();
-
-          if (!email || !validateEmailFormat(email)) {
-            showError("Please enter a valid email address.");
-            return;
-          }
-          if (!password) {
-            showError("Please enter your password.");
-            return;
-          }
-
-          const submitBtn = form.querySelector("button[type='submit']");
-          if (submitBtn) {
-            submitBtn.textContent = "Signing in…";
-            submitBtn.disabled = true;
-          }
-
-          const supa = getSupabase();
-          if (supa) {
-            try {
-              const { data, error } = await supa.auth.signInWithPassword({
-                email,
-                password,
-              });
-
-              if (error) {
-                const msg = error.message || "Invalid email or password.";
-                showError(msg);
-              } else if (data.session) {
-                window.__IEA_SUPABASE_SESSION = data.session;
-                hideAuthPage();
-                window.__IEA_SHOW_LOGIN_ON_BOOT = false;
-                // location.reload();
-              } else {
-                showError(data.session?.user?.email ? "Email not confirmed." : "Invalid email or password.");
-              }
-            } catch (err) {
-              console.error("Sign in error:", err);
-              showError("Sign in failed. Please try again.");
-            } finally {
-              if (submitBtn) {
-                submitBtn.textContent = "Sign In";
-                submitBtn.disabled = false;
-              }
-            }
-          }
-        };
-      }
-
-      function setupSignUpListener() {
-        const form = document.getElementById("iea-signup-form");
-        if (!form) return;
-
-        form.onsubmit = async (e) => {
-          e.preventDefault();
-          const firstName = document.getElementById("iea-signup-firstname").value.trim();
-          const lastName = document.getElementById("iea-signup-lastname").value.trim();
-          const email = document.getElementById("iea-signup-email").value.trim();
-          const password = document.getElementById("iea-signup-password").value.trim();
-          const confirmPassword = document.getElementById("iea-signup-confirmpassword").value.trim();
-
-          if (!firstName || !lastName) {
-            showError("Please enter your first and last name.");
-            return;
-          }
-          if (!email || !validateEmailFormat(email)) {
-            showError("Please enter a valid email address.");
-            return;
-          }
-          if (!password || password.length < 8) {
-            showError("Password must be at least 8 characters.");
-            return;
-          }
-          if (password !== confirmPassword) {
-            showError("Passwords do not match.");
-            return;
-          }
-          if (!document.getElementById("iea-signup-terms").checked) {
-            showError("You must accept the Terms of Service and Privacy Policy.");
-            return;
-          }
-
-          const submitBtn = form.querySelector("button[type='submit']");
-          if (submitBtn) {
-            submitBtn.textContent = "Creating Account…";
-            submitBtn.disabled = true;
-          }
-
-          const supa = getSupabase();
-          if (supa) {
-            try {
-              const { data, error } = await supa.auth.signUp({
-                email,
-                password,
-                data: {
-                  full_name: `${firstName} ${lastName}`,
-                },
-              });
-
-              if (error) {
-                const msg = error.message || "Registration failed.";
-                showError(msg);
-              } else if (data.user && data.session) {
-                window.__IEA_SUPABASE_SESSION = data.session;
-                // If email confirmation is required, show confirmation screen
-                if (data.user.user_metadata?.requires_email_confirmation || data.session?.requires_email_confirmation) {
-                  showConfirmationScreen(data.user.email, data.session);
-                  if (submitBtn) {
-                    submitBtn.textContent = "Create Account";
-                    submitBtn.disabled = false;
-                  }
-                  return;
-                }
-                // If email confirmation not required, sign in automatically
-                hideAuthPage();
-                window.__IEA_SHOW_LOGIN_ON_BOOT = false;
-                // location.reload();
-              } else {
-                showError("Account created. Please check your email to verify.");
-              }
-            } catch (err) {
-              console.error("Sign up error:", err);
-              showError("Registration failed. Please try again.");
-            } finally {
-              if (submitBtn) {
-                submitBtn.textContent = "Create Account";
-                submitBtn.disabled = false;
-              }
-            }
-          }
-        };
-      }
-
-      function setSubmitLoading(btn, loading) {
-        if (loading) {
-          btn.textContent = "Processing…";
-          btn.disabled = true;
-        } else {
-          btn.textContent = btn.dataset.originalText || "Submit";
-          btn.disabled = false;
-        }
-      }
-
-      function signOut() {
-        const supa = getSupabase();
-        if (!supa) {
-          console.error("Supabase not configured");
-          return;
-        }
-        supa.auth.signOut({ scope: 'local' }).then(({ error }) => {
-          if (error) {
-            console.error("Sign out error:", error);
-            // Show error via toast/overlay
-            showError("Sign out failed: " + error.message);
-          } else {
-            window.__IEA_SUPABASE_SESSION = null;
-            window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-            // Show auth page
-            showAuthPage();
-            // Dispatch event for React app
-            window.dispatchEvent(new Event("supabase:sign-out"));
-          }
-        }).catch(err => {
-          console.error("Sign out exception:", err);
-          showError("Sign out failed.");
-        });
-      }
-
-      function showError(msg) {
-        const errEl = document.getElementById("iea-auth-error");
-        if (errEl) {
-          errEl.textContent = msg;
-          errEl.style.display = "block";
-        }
-        console.error("Auth error: " + msg);
-      }
-
-      function showSuccess(msg) {
-        const sucEl = document.getElementById("iea-auth-success");
-        if (sucEl) {
-          sucEl.textContent = msg;
-          sucEl.style.display = "block";
-        }
-      }
-
-      function showConfirmationScreen(email, session) {
-        const container = document.getElementById("iea-auth-form-container");
-        if (!container) return;
-
-        container.innerHTML = `
-          <div style="text-align:center;padding:2rem;">
-            <h3 style="margin:0 0 1rem 0;color:var(--iea-text-primary,#F3F4F6);">Confirm Your Email</h3>
-            <p style="margin:0 0 2rem 0;color:var(--iea-text-muted,#9CA3AF);font-size:0.9rem;">
-              A confirmation email has been sent to <strong>${email}</strong>. Please check your inbox and click the link to verify your email address.
-            </p>
-            <button
-              id="iea-resend-verification"
-              style="
-                width:100%;
-                padding:0.875rem 1rem;
-                background:var(--iea-accent,#3B82F6);
-                border:none;
-                border-radius:0.5rem;
-                font-size:1rem;
-                font-weight:600;
-                color:white;
-                cursor:pointer;
-                margin-top:1rem;
-              "
-            >
-              Resend Confirmation Email
-            </button>
-            <p style="margin-top:1rem;font-size:0.75rem;color:var(--iea-text-muted);">
-              Don't have an account? <a href="javascript:void(0)" id="iea-goto-signup">Sign Up</a>
-            </p>
-          </div>
-        `;
-
-        const resendBtn = document.getElementById("iea-resend-verification");
-        if (resendBtn) {
-          resendBtn.onclick = async () => {
-            if (supa) {
-              try {
-                await supa.auth.resend({ type: "signup" });
-                showSuccess("Verification email resent. Check your inbox and spam folder.");
-              } catch (err) {
-                showError("Failed to resend verification email.");
-              }
-            }
-          };
-        }
-
-        const gotoSignup = document.getElementById("iea-goto-signup");
-        if (gotoSignup) {
-          gotoSignup.onclick = () => {
-            switchAuthTab("sign-up");
-          };
-        }
-      }
-
-      // Initialize auth tab switching
-      (function() {
-        "use strict";
-        let currentAuthTab = "sign-in";
-
-        document.addEventListener("DOMContentLoaded", () => {
-          const tabButtons = document.querySelectorAll(".iea-auth-tab");
-          tabButtons.forEach(b => b.addEventListener("click", () => {
-            switchAuthTab(b.dataset.tab);
-          }));
-
-          // Switch sign-up / sign-in
-          const switchToSignup = document.getElementById("iea-switch-to-signup");
-          const switchToSignin = document.getElementById("iea-switch-to-signin");
-          if (switchToSignup) switchToSignup.addEventListener("click", () => switchAuthTab("sign-up"));
-          if (switchToSignin) switchToSignin.addEventListener("click", () => switchAuthTab("sign-in"));
-        });
-      })();
-
-      // Supabase Auth State Subscription (cross-tab synchronization)
-      // This is initialized in the boot sequence above; just ensure the global is available.
-      window.__IEA_SUPABASE_SESSION = window.__IEA_SUPABASE_SESSION || null;
-
-      // ============================================================
-      // Route Protection Logic
-      // ============================================================
-      // Public routes that don't require authentication
-      const PUBLIC_ROUTES = [
-        "/",
-        "/sign-in",
-        "/sign-up",
-        "/forgot-password",
-        "/reset-password",
-        "/auth/callback",
-        "/terms",
-        "/privacy",
-        "/features",
-        "/platform",
-        "/pricing",
-        "/about",
-        "/contact",
-        "/get-started",
-      ];
-
-      function isPublicRoute(pathname) {
-        return PUBLIC_ROUTES.includes(pathname);
-      }
-
-      function isProtectedRoute(pathname) {
-        return !isPublicRoute(pathname) && pathname.startsWith("/");
-      }
-
-      // Redirect function — ensures hard navigation and prevents browser Back from restoring protected content
-      function redirect(to, replace = true) {
-        const url = new URL(to, window.location.origin);
-        // Only allow same-origin relative paths or absolute same-origin URLs
-        if (url.origin !== window.location.origin && url.pathname !== window.location.pathname) {
-          console.warn("Rejected redirect to external URL:", url.href);
-          return;
-        }
-        // Preserve same-origin search params if desired, but strip hash
-        url.search = "";
-        url.hash = "";
-        if (replace) {
-          window.history.replaceState({}, document.title, url.pathname + url.search);
-        } else {
-          window.history.pushState({}, document.title, url.pathname + url.search);
-        }
-        // Dispatch event so React app can react to the URL change
-        window.dispatchEvent(new Event("locationchange"));
-      }
-
-      // Check if the current route is protected and user is not authenticated
-      function checkRouteProtection() {
-        const pathname = window.location.pathname;
-        
-        // If user is trying to access a protected route without auth
-        if (isProtectedRoute(pathname) && !window.__IEA_SUPABASE_SESSION) {
-          // Redirect to sign-in, preserving the intended destination as redirectTo
-          const intended = pathname;
-          const redirectTo = intended.includes("?") ? intended : "/sign-in?redirectTo=" + encodeURIComponent(intended);
-          redirect(redirectTo, true);
-        }
-        
-        // If authenticated user tries to access auth pages, redirect to dashboard
-        if (window.__IEA_SUPABASE_SESSION && isPublicRoute(pathname) && pathname !== "/") {
-          if (pathname === "/sign-in" || pathname === "/sign-up") {
-            redirect("/dashboard", true);
-          }
-        }
-        
-        // If authenticated user visits root landing page, the app will show "Go to Dashboard" button
-        // No redirect needed — just ensure the UI reflects the auth state
-      }
-
-      // Run route protection on load
-      checkRouteProtection();
-
-      // Also protect on popstate/history changes (but avoid infinite loops)
-      let protecting = false;
-      window.addEventListener("popstate", () => {
-        if (protecting) return;
-        protecting = true;
-        setTimeout(() => {
-          checkRouteProtection();
-          protecting = false;
-        }, 100);
-      });
-
-      // ============================================================
-      // Cross-Tab Session Synchronization
-      // ============================================================
-      // Listen for auth state changes in other browser tabs
-      if (supa) {
-        const { data: authData } = supa.auth.onAuthStateChange((event, session) => {
-          if (event === "SIGNED_IN") {
-            window.__IEA_SUPABASE_SESSION = session;
-            // Hide auth page, show app
-            hideAuthPage();
-            window.__IEA_SHOW_LOGIN_ON_BOOT = false;
-            // Dispatch event for React app to react
-            window.dispatchEvent(new Event("supabase:sign-in"));
-          } else if (event === "SIGNED_OUT") {
-            window.__IEA_SUPABASE_SESSION = null;
-            // Show auth page, hide app UI
-            window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-            showAuthPage();
-            // Dispatch event for React app to react
-            window.dispatchEvent(new Event("supabase:sign-out"));
-          } else if (event === "TOKEN_REFRESHED") {
-            window.__IEA_SUPABASE_SESSION = session;
-            window.dispatchEvent(new Event("supabase:token-refreshed"));
-          } else if (event === "PASSWORD_RECOVERY") {
-            window.dispatchEvent(new Event("supabase:password-recovery"));
-          } else if (event === "USER_UPDATED") {
-            window.dispatchEvent(new Event("supabase:user-updated"));
-          }
-        });
-
-        // Unsubscribe on page unload (best effort — in a real SPA with a provider,
-        // we'd unsubsribe in a useEffect cleanup)
-        // Unsubscribing directly from the global scope is tricky; we'll just
-        // rely on the session persisting across tabs via Supabase's internal state.
-      }
-
-      // ============================================================
-      // Global Supabase client helper
-      // ============================================================
-      function getSupabase() {
-        return window.__IEA_SUPABASE_CONFIG
-          ? supabase.createClient(
-              window.__IEA_SUPABASE_CONFIG.url,
-              window.__IEA_SUPABASE_CONFIG.anonKey
-            )
-          : null;
-      }
-
-      // ============================================================
-      // Login / Authentication Flow
-      // ============================================================
-      (() => {
-        const overlay = document.getElementById("iea-login-overlay");
-        const loginForm = document.getElementById("iea-login-form");
-        const loginError = document.getElementById("iea-login-error");
-        const loginClose = document.getElementById("iea-login-close");
-        const loginPassword = document.getElementById("iea-login-password");
-        const loginTotp = document.getElementById("iea-login-totp");
-
-        // Show login overlay
-        function showLogin() {
-          overlay.style.display = "block";
-          setTimeout(() => {
-            loginPassword.focus();
-          }, 100);
-        }
-
-        // Hide login overlay
-        function hideLogin() {
-          overlay.style.display = "none";
-          overlay.classList.remove("show");
-        }
-
-        // Show error message
-        function showError(msg) {
-          loginError.textContent = msg;
-          loginError.style.display = "block";
-          setTimeout(() => {
-            loginError.style.display = "none";
-          }, 5000);
-        }
-
-        // Hide error message
-        function hideError() {
-          loginError.style.display = "none";
-        }
-
-        // Attempt login via gateway (existing flow)
-        async function attemptGatewayLogin() {
-          const password = loginPassword.value.trim();
-          const totp = loginTotp.value.trim();
-
-          if (!password) {
-            showError("Please enter your password.");
-            return;
-          }
-
-          if (!totp || totp.length !== 6) {
-            showError("Please enter a valid 6-digit 2FA code.");
-            return;
-          }
-
-          const submitBtn = loginForm.querySelector("button[type='submit']");
-          const originalText = submitBtn.textContent;
-          submitBtn.textContent = "Signing in…";
-          submitBtn.disabled = true;
-
-          try {
-            const resp = await fetch("http://127.0.0.1:8765/api/login", {
-              method: "POST",
-              headers: {"Content-Type": "application/json"},
-              body: JSON.stringify({password, totp}),
-              credentials: "include",
-            });
-
-            const data = await resp.json();
-
-            if (resp.ok && data.authenticated) {
-              hideLogin();
-              // Also sign in via Supabase if credentials match
-              try {
-                const supa = getSupabase();
-                if (supa) {
-                  const { data, error } = await supa.auth.signInWithPassword({
-                    email: data.email || "",
-                    password,
-                  });
-                  if (error) console.error("Supabase sign-in error:", error);
-                }
-              } catch (e) {
-                // Supabase sign-in is best-effort; don't break gateway flow
-              }
-              // location.reload();
-            } else {
-              showError(data.error || "Invalid credentials. Please try again.");
-              submitBtn.textContent = "Sign in";
-              submitBtn.disabled = false;
-            }
-          } catch (err) {
-            console.error("Login error:", err);
-            showError("Could not connect to gateway. Is the VPS gateway running?");
-            submitBtn.textContent = "Sign in";
-            submitBtn.disabled = false;
-          }
-        }
-
-        // Attempt login via Supabase (new flow)
-        async function attemptSupabaseLogin() {
-          const email = loginEmail ? loginEmail.value.trim() : "";
-          const password = loginPassword.value.trim();
-
-          if (!email || !validateEmailFormat(email)) {
-            showError("Please enter a valid email address.");
-            return;
-          }
-
-          if (!password) {
-            showError("Please enter your password.");
-            return;
-          }
-
-          const submitBtn = loginForm.querySelector("button[type='submit']");
-          submitBtn.textContent = "Signing in…";
-          submitBtn.disabled = true;
-
-          try {
-            const supa = getSupabase();
-            if (supa) {
-              const { data, error } = await supa.auth.signInWithPassword({
-                email,
-                password,
-              });
-
-              if (error) {
-                const msg = error.message || "Invalid email or password.";
-                showError(msg);
-                submitBtn.textContent = "Sign in";
-                submitBtn.disabled = false;
-              } else if (data.session) {
-                // Sign in successful
-                hideLogin();
-                // Allow the React app to handle the session
-                window.__IEA_SUPABASE_SESSION = data.session;
-              } else {
-                showError(data.session?.user?.email ? "Email not confirmed." : msg);
-                submitBtn.textContent = "Sign in";
-                submitBtn.disabled = false;
-              }
-            } else {
-              showError("Supabase not configured. Use gateway login instead.");
-              submitBtn.textContent = "Sign in";
-              submitBtn.disabled = false;
-            }
-          } catch (err) {
-            console.error("Supabase login error:", err);
-            showError("Sign in failed. Please try again.");
-            submitBtn.textTextContent = "Sign in";
-            submitBtn.disabled = false;
-          }
-        }
-
-        // Validate email format
-        function validateEmailFormat(email) {
-          const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          return re.test(email);
-        }
-
-        // Form submission — try gateway first, then Supabase
-        loginForm.addEventListener("submit", (e) => {
-          e.preventDefault();
-          // Try Supabase auth first if configured, fall back to gateway
-          attemptSupabaseLogin().then(() => {
-            // If Supabase login didn't handle it, try gateway
-            // attemptGatewayLogin();
-          });
-        });
-
-        // Close button
-        loginClose.addEventListener("click", () => {
-          hideLogin();
-        });
-
-        // Optional: auto-show login on boot if not authenticated
-        window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-      })();
-
-      // ============================================================
-      // Handle 401/403 — redirect to login
-      // ============================================================
-      // Override the fetch wrapper to catch auth errors and show login
-      // The electron-api-web.js already wraps fetch; we add a global handler here.
-      (() => {
-        // Listen for fetch responses that are 401/403
-        // We can't easily interceptor the wrapped fetch, so we rely on
-        // the UI checking authentication status periodically.
-        // For now, we'll show the login overlay if the user navigates away
-        // or if the app detects an auth failure.
-
-        // Expose a helper for the app to call when it detects auth failure
-        window.__IEA_handleAuthFailure = function() {
-          showLogin();
-        };
-      })();
-    </script>
 
     <script id="iea-public-flow-fix">
       (function () {
         "use strict";
-        var client = null;
-        var landing = document.createElement("main");
-        landing.id = "iea-public-landing";
-        landing.innerHTML = '<div class="iea-landing-inner"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:64px;height:64px;object-fit:contain;border-radius:14px;margin-bottom:1.5rem"><h1>Institutional EA</h1><p>Institutional-grade algorithmic trading tools, market intelligence and execution controls in one secure platform.</p><div class="iea-landing-actions"><a class="iea-landing-primary" href="/get-started">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div></div>';
-        var root = document.getElementById("root");
-        var marketingPages = {
-          "/features": { title:"Powerful trading features", intro:"A focused workspace for strategy monitoring, market intelligence and execution oversight.", items:["Live market and account visibility","Configurable strategy and execution controls","Trade, position and performance monitoring","Operational safeguards and access controls"] },
-          "/platform": { title:"One connected trading platform", intro:"Institutional EA brings the web workspace together with your configured trading engine and secure gateway.", items:["Secure browser-based access","Gateway-mediated engine connectivity","Live status and event visibility","Role-aware access and operational controls"] },
-          "/pricing": { title:"Pricing and access", intro:"Choose an access arrangement that matches your trading operation. Contact the team for current plans and onboarding details.", items:["Plan and account requirements confirmed during onboarding","No hidden or fabricated price estimates","Deployment and connectivity requirements reviewed before activation"] },
-          "/about": { title:"About Institutional EA", intro:"Institutional EA is a trading operations workspace designed to bring algorithmic tools, market intelligence and execution controls into one secure interface.", items:["Clarity across trading operations","Security-conscious access design","A connected view of platform and engine status"] },
-          "/contact": { title:"Contact Institutional EA", intro:"For account access, onboarding, pricing or platform support, sign in to your account or use the support contact supplied during onboarding.", items:["Account and sign-in assistance","Platform and gateway support","Onboarding and pricing enquiries"] },
-          "/terms": { title:"Terms of use", intro:"Use the platform only with an authorized account and in accordance with your applicable service agreement and trading venue requirements.", items:["Keep account credentials confidential","Review all execution settings before enabling live trading","Trading involves risk; past performance does not guarantee future results"] },
-          "/privacy": { title:"Privacy", intro:"Institutional EA uses account and session information to provide secure access to the platform. Do not share credentials or authentication codes.", items:["Authentication is handled through the configured identity provider","Use only trusted devices and secure connections","Contact support for account or privacy requests"] }
+
+        // ── Configuration & Constants ────────────────────────────
+        var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        var PUBLIC_MARKETING_ROUTES = {
+          "/features": {
+            title: "Features",
+            headline: "Institutional-grade trading features built for discipline",
+            intro: "Monitor market structure, enforce quantitative risk guardrails, and supervise MT5 execution from one focused workstation.",
+            ctaLabel: "Create Account",
+            sections: [
+              {
+                icon: "layers",
+                title: "Multi-Timeframe SMC Engine",
+                desc: "Cascading W1 → D1 → H4 → H1 → M15 → M5/M1 market structure, liquidity sweeps, fair value gaps, and order block analysis."
+              },
+              {
+                icon: "shield",
+                title: "Quantitative Risk Guardrails",
+                desc: "Exact tick-value position sizing ($5 floor & Cent account support), DEMO safety lock, and 3-layer tighten-only Stop Loss protection."
+              },
+              {
+                icon: "chart",
+                title: "Live Charts & Trade Replay",
+                desc: "Interactive Smart Money Concept charts, trade screenshots, candle-by-candle trade replay, and real-time equity analytics."
+              },
+              {
+                icon: "cpu",
+                title: "Position & Order Oversight",
+                desc: "Inspect open positions, pending orders, execution logs, signal history, and emergency kill-switch controls."
+              },
+              {
+                icon: "settings",
+                title: "Versioned Configuration",
+                desc: "Manage trading parameters safely with versioned config updates, diff preview, and rapid rollback support."
+              },
+              {
+                icon: "bell",
+                title: "Alerts & Telegram Control",
+                desc: "Receive execution notifications, risk alerts, and authenticated status commands through Telegram integration."
+              }
+            ]
+          },
+          "/platform": {
+            title: "Platform",
+            headline: "One connected algorithmic trading platform",
+            intro: "Institutional EA bridges your browser workspace, authenticated cloud identity, VPS gateway, and local MetaTrader 5 execution plane.",
+            ctaLabel: "Get Started",
+            showArch: true,
+            sections: [
+              {
+                icon: "lock",
+                title: "Supabase Identity & Access",
+                desc: "Industry-standard email authentication with PKCE callbacks, session persistence across refreshes, and protected dashboard routes."
+              },
+              {
+                icon: "server",
+                title: "Secure VPS Gateway",
+                desc: "Allowlist-only proxy with origin validation, rate limiting, CSRF checks, role-aware commands, and safe trading-enabled gating."
+              },
+              {
+                icon: "cpu",
+                title: "Local MT5 Execution Plane",
+                desc: "MetaTrader 5 communicates via PythonBridgeEA and the Python strategy engine with resilient SQLite WAL persistence."
+              },
+              {
+                icon: "activity",
+                title: "Real-Time Telemetry & Diagnostics",
+                desc: "Live SSE status updates, engine health checks, event log export with redaction, and operational safety diagnostics."
+              }
+            ]
+          },
+          "/pricing": {
+            title: "Pricing",
+            headline: "Transparent access for active trading operations",
+            intro: "Start with an Institutional EA account and activate full workstation access when your trading setup is ready.",
+            showPricing: true
+          },
+          "/about": {
+            title: "About",
+            headline: "Built for clarity, control, and execution integrity",
+            intro: "Institutional EA is a quantitative trading operations workspace designed to replace fragmented scripts and opaque tools with transparent structure and strict risk safeguards.",
+            sections: [
+              {
+                icon: "shield",
+                title: "Safety-First Architecture",
+                desc: "Emergency controls, DEMO safety locks, and tighten-only stop-loss protections are core design constraints rather than afterthoughts."
+              },
+              {
+                icon: "layers",
+                title: "Structured Market Logic",
+                desc: "Every decision flows through an auditable multi-timeframe analysis pipeline grounded in explicit rules and recorded telemetry."
+              },
+              {
+                icon: "lock",
+                title: "Account & Credential Privacy",
+                desc: "Broker execution stays on your controlled MT5 environment. Web authentication uses public anon keys only with zero exposed secrets."
+              }
+            ]
+          },
+          "/contact": {
+            title: "Contact",
+            headline: "Get in touch with Institutional EA",
+            intro: "Reach our team for onboarding questions, account access support, gateway deployment guidance, or subscription verification.",
+            sections: [
+              {
+                icon: "mail",
+                title: "Account & Sign-In Support",
+                desc: "Need help confirming your email, resetting your password, or verifying access? Sign in to check your account status or use the recovery link."
+              },
+              {
+                icon: "server",
+                title: "Platform & MT5 Onboarding",
+                desc: "For VPS gateway configuration, PythonBridgeEA deployment, and MetaTrader 5 connectivity checks, consult your onboarding package after registration."
+              },
+              {
+                icon: "shield",
+                title: "Security & Privacy Requests",
+                desc: "Do not send broker passwords, API keys, or 2FA codes by email. Use authenticated account controls for sensitive device or session changes."
+              }
+            ],
+            showContactActions: true
+          },
+          "/terms": {
+            title: "Terms of Use",
+            headline: "Terms of Use",
+            intro: "Please review these terms carefully before creating an account or accessing the Institutional EA platform.",
+            prose: [
+              {
+                title: "1. Authorized Access",
+                body: "Access to Institutional EA is restricted to registered, authorized users. You are responsible for maintaining the confidentiality of your login credentials and authenticator codes."
+              },
+              {
+                title: "2. Trading Risk Disclosure",
+                body: "Algorithmic and foreign exchange trading carry substantial risk of loss and are not suitable for every trader. Past performance and backtest results do not guarantee future returns. Always verify parameters in a DEMO environment before enabling live execution."
+              },
+              {
+                title: "3. Platform Configuration & Control",
+                body: "You remain solely responsible for configuring broker accounts, risk limits, stop-loss policies, and trading-enabled switches inside your MT5 and gateway environment."
+              },
+              {
+                title: "4. Acceptable Use",
+                body: "You may not attempt to bypass authentication, probe restricted endpoints, share licensed access across unauthorized parties, or interfere with platform availability."
+              }
+            ]
+          },
+          "/privacy": {
+            title: "Privacy Policy",
+            headline: "Privacy Policy",
+            intro: "Institutional EA respects your privacy and limits data collection to what is required to operate secure authentication and platform access.",
+            prose: [
+              {
+                title: "1. Account Information",
+                body: "When you register, we process your name, email address, and authentication state via our configured identity provider (Supabase Auth) to verify your account and protect access."
+              },
+              {
+                title: "2. Session Security",
+                body: "Browser sessions are maintained securely via Supabase Auth tokens with automatic refresh and local sign-out support. We never embed privileged service-role keys in frontend code."
+              },
+              {
+                title: "3. Broker & Trading Data",
+                body: "MT5 execution and local strategy records remain inside your configured trading environment and authorized VPS gateway. Sensitive credentials are redacted from exported diagnostic logs."
+              },
+              {
+                title: "4. Your Choices",
+                body: "You may sign out at any time from the platform controls and revoke connected sessions or devices from your account workspace. Contact support for account deletion or privacy inquiries."
+              }
+            ]
+          }
         };
-        function isMarketingPath(path) { return Object.prototype.hasOwnProperty.call(marketingPages, path); }
-        function renderMarketingPage(path) {
-          var page = marketingPages[path];
-          if (!page) return;
-          document.title = page.title + " | Institutional EA";
-          landing.innerHTML = '<div class="iea-landing-inner iea-content-page"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:56px;height:56px;object-fit:contain;border-radius:12px;margin-bottom:1.25rem"><h1>' + page.title + '</h1><p>' + page.intro + '</p><ul class="iea-content-list">' + page.items.map(function(item){return '<li>' + item + '</li>';}).join('') + '</ul><div class="iea-landing-actions"><a class="iea-landing-primary" href="/get-started">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div><p class="iea-content-back"><a href="/">← Back to home</a></p></div>';
+
+        var ICONS = {
+          layers: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+          shield: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+          cpu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>',
+          chart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+          lock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+          server: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>',
+          activity: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+          settings: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+          bell: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+          mail: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>'
+        };
+
+        var AUTH_ROUTES = ["/sign-in", "/sign-up", "/get-started", "/forgot-password", "/reset-password", "/auth/callback"];
+        var client = null;
+        var currentSession = null;
+        var isSubmitting = false;
+
+        // ── DOM References ───────────────────────────────────────
+        var landing = document.getElementById("iea-public-landing");
+        var footer = document.getElementById("iea-public-footer");
+        var header = document.getElementById("iea-header");
+        var authPage = document.getElementById("iea-auth-page");
+        var authTabs = document.getElementById("iea-auth-tabs");
+        var authFormContainer = document.getElementById("iea-auth-form-container");
+        var authError = document.getElementById("iea-auth-error");
+        var authSuccess = document.getElementById("iea-auth-success");
+        var authFooter = document.getElementById("iea-auth-footer");
+        var authConfigWarning = document.getElementById("iea-auth-config-warning");
+        var mobileMenu = document.getElementById("iea-mobile-menu");
+        var menuToggle = document.getElementById("iea-menu-toggle");
+        var root = document.getElementById("root");
+        var splash = document.getElementById("iea-boot-splash");
+
+        // ── Helpers ──────────────────────────────────────────────
+        function normalizePath(path) {
+          if (!path || path === "/") return "/";
+          var cleaned = path.replace(/\/+$/, "");
+          return cleaned || "/";
         }
-        if (root && root.parentNode) root.parentNode.insertBefore(landing, root);
+
+        function isMarketingPath(path) {
+          return Object.prototype.hasOwnProperty.call(PUBLIC_MARKETING_ROUTES, normalizePath(path));
+        }
+
+        function isAuthPath(path) {
+          return AUTH_ROUTES.indexOf(normalizePath(path)) !== -1;
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
 
         function getClient() {
           if (client) return client;
           var cfg = window.__IEA_SUPABASE_CONFIG;
-          if (!cfg || !cfg.url || !cfg.anonKey || !window.supabase || !window.supabase.createClient) return null;
+          if (!cfg || !cfg.url || !cfg.anonKey || !window.supabase || !window.supabase.createClient) {
+            return null;
+          }
           client = window.supabase.createClient(cfg.url, cfg.anonKey, {
-            auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:"pkce" }
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true,
+              flowType: "pkce"
+            }
           });
           window.__IEA_SUPABASE_CLIENT = client;
           return client;
         }
-        function showOnly(which) {
-          var header = document.getElementById("iea-header");
-          var auth = document.getElementById("iea-auth-page");
-          var splash = document.getElementById("iea-boot-splash");
-          var oldHero = document.getElementById("iea-hero");
-          landing.style.display = which === "landing" ? "flex" : "none";
-          if (auth) auth.style.display = which === "auth" ? "block" : "none";
-          if (root) root.style.display = which === "dashboard" ? "block" : "none";
-          if (splash) splash.style.display = "none";
-          if (oldHero) oldHero.style.display = "none";
-          if (header) header.style.display = which === "dashboard" ? "none" : "flex";
-          document.body.style.overflowY = "auto";
-        }
-        function safeDestination() {
+
+        function safeDestination(raw) {
           var q = new URLSearchParams(window.location.search);
-          var dest = q.get("redirectTo") || "/dashboard";
+          var dest = typeof raw === "string" ? raw : (q.get("redirectTo") || "/dashboard");
           try {
             var u = new URL(dest, window.location.origin);
-            return u.origin === window.location.origin && u.pathname.startsWith("/") && !u.pathname.startsWith("//") ? u.pathname + u.search + u.hash : "/dashboard";
-          } catch (_) { return "/dashboard"; }
+            if (u.origin !== window.location.origin) return "/dashboard";
+            if (!u.pathname.startsWith("/") || u.pathname.startsWith("//")) return "/dashboard";
+            // Never bounce back onto an auth page after signing in.
+            if (isAuthPath(u.pathname)) return "/dashboard";
+            return u.pathname + u.search + u.hash;
+          } catch (_) {
+            return "/dashboard";
+          }
         }
+
+        function clearMessages() {
+          if (authError) { authError.textContent = ""; authError.style.display = "none"; }
+          if (authSuccess) { authSuccess.textContent = ""; authSuccess.style.display = "none"; }
+        }
+
+        function showError(msg) {
+          if (authSuccess) { authSuccess.style.display = "none"; }
+          if (authError) {
+            authError.textContent = msg || "An unexpected error occurred.";
+            authError.style.display = "block";
+          }
+        }
+
+        function showSuccess(msg) {
+          if (authError) { authError.style.display = "none"; }
+          if (authSuccess) {
+            authSuccess.textContent = msg || "";
+            authSuccess.style.display = "block";
+          }
+        }
+
+        function setMobileMenuOpen(open) {
+          if (!mobileMenu || !menuToggle) return;
+          mobileMenu.classList.toggle("open", open);
+          menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        function updateActiveNav(path) {
+          var current = normalizePath(path);
+          document.querySelectorAll("#iea-desktop-nav a, #iea-mobile-menu nav a").forEach(function (a) {
+            var href = normalizePath(a.getAttribute("href") || "/");
+            if (href === current) a.setAttribute("aria-current", "page");
+            else a.removeAttribute("aria-current");
+          });
+        }
+
+        function updateHeaderAuthButtons() {
+          var desktopWrap = document.getElementById("iea-auth-buttons");
+          var mobileWrap = document.getElementById("iea-mobile-auth-buttons");
+          var toggleHtml = menuToggle ? menuToggle.outerHTML : "";
+
+          if (desktopWrap) {
+            if (currentSession) {
+              desktopWrap.innerHTML =
+                '<a class="iea-btn iea-btn-primary iea-hide-mobile" href="/dashboard" data-iea-nav>Go to Dashboard</a>' +
+                '<button type="button" class="iea-btn iea-btn-secondary iea-hide-mobile" id="iea-header-signout">Sign Out</button>' +
+                toggleHtml;
+            } else {
+              desktopWrap.innerHTML =
+                '<a class="iea-btn iea-btn-ghost iea-hide-mobile" href="/sign-in" data-iea-nav>Sign In</a>' +
+                '<a class="iea-btn iea-btn-primary iea-hide-mobile" href="/get-started" data-iea-nav>Get Started</a>' +
+                toggleHtml;
+            }
+            menuToggle = document.getElementById("iea-menu-toggle");
+            if (menuToggle) {
+              menuToggle.addEventListener("click", function () {
+                setMobileMenuOpen(!mobileMenu.classList.contains("open"));
+              });
+            }
+            var signoutBtn = document.getElementById("iea-header-signout");
+            if (signoutBtn) signoutBtn.addEventListener("click", function () { window.signOut(); });
+          }
+
+          if (mobileWrap) {
+            if (currentSession) {
+              mobileWrap.innerHTML =
+                '<a class="iea-btn iea-btn-primary" href="/dashboard" data-iea-nav>Dashboard</a>' +
+                '<button type="button" class="iea-btn iea-btn-secondary" id="iea-mobile-signout">Sign Out</button>';
+              var mSignout = document.getElementById("iea-mobile-signout");
+              if (mSignout) mSignout.addEventListener("click", function () { window.signOut(); });
+            } else {
+              mobileWrap.innerHTML =
+                '<a class="iea-btn iea-btn-secondary" href="/sign-in" data-iea-nav>Sign In</a>' +
+                '<a class="iea-btn iea-btn-primary" href="/get-started" data-iea-nav>Get Started</a>';
+            }
+          }
+        }
+
+        function showOnly(which) {
+          document.body.classList.remove("iea-mode-public", "iea-mode-auth", "iea-mode-dashboard");
+          if (which === "landing") document.body.classList.add("iea-mode-public");
+          else if (which === "auth") document.body.classList.add("iea-mode-auth");
+          else document.body.classList.add("iea-mode-dashboard");
+
+          if (landing) landing.style.display = which === "landing" ? "flex" : "none";
+          if (footer) footer.style.display = which === "landing" ? "block" : "none";
+          if (authPage) authPage.style.display = which === "auth" ? "block" : "none";
+          if (header) header.style.display = which === "dashboard" ? "none" : "flex";
+          if (root) root.style.display = which === "dashboard" ? "block" : "none";
+          if (splash && which !== "dashboard") splash.style.display = "none";
+          if (which === "dashboard" && splash) splash.style.display = "none";
+
+          setMobileMenuOpen(false);
+          updateHeaderAuthButtons();
+          updateActiveNav(window.location.pathname);
+        }
+
+        function navigate(to, replace) {
+          var targetUrl;
+          try {
+            targetUrl = new URL(to, window.location.origin);
+          } catch (_) {
+            return;
+          }
+          if (targetUrl.origin !== window.location.origin) return;
+          var next = targetUrl.pathname + targetUrl.search + targetUrl.hash;
+          var current = window.location.pathname + window.location.search + window.location.hash;
+          if (current !== next) {
+            if (replace) window.history.replaceState({}, document.title, next);
+            else window.history.pushState({}, document.title, next);
+          }
+          routeCurrentUrl();
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
+
+        // ── Renderers: Public Pages ──────────────────────────────
+        function renderLandingPage() {
+          document.title = "Institutional EA — Algorithmic Trading Platform";
+          var primaryCta = currentSession
+            ? '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/dashboard" data-iea-nav>Go to Dashboard</a>'
+            : '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav>Get Started</a>' +
+              '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav>Sign In</a>';
+
+          landing.innerHTML =
+            '<section class="iea-hero">' +
+              '<div class="iea-container">' +
+                '<div class="iea-badge"><span class="iea-badge-dot"></span>Algorithmic Trading Operations</div>' +
+                '<h1>Institutional-Grade Trading Control, Built for Precision</h1>' +
+                '<p class="iea-hero-subtitle">Combine multi-timeframe Smart Money Concepts, quantitative risk guardrails, live MT5 execution telemetry, and authenticated cloud oversight inside one secure platform.</p>' +
+                '<div class="iea-hero-actions">' + primaryCta + '</div>' +
+              '</div>' +
+            '</section>' +
+            '<section class="iea-container">' +
+              '<div class="iea-stats-strip">' +
+                '<div class="iea-stat-card"><div class="iea-stat-value">6 TFs</div><div class="iea-stat-label">W1 to M1 Cascading Analysis</div></div>' +
+                '<div class="iea-stat-card"><div class="iea-stat-value">3-Layer</div><div class="iea-stat-label">Tighten-Only Stop Protection</div></div>' +
+                '<div class="iea-stat-card"><div class="iea-stat-value">MT5</div><div class="iea-stat-label">Direct PythonBridgeEA Execution</div></div>' +
+                '<div class="iea-stat-card"><div class="iea-stat-value">PKCE</div><div class="iea-stat-label">Protected Supabase Auth</div></div>' +
+              '</div>' +
+            '</section>' +
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-section-head">' +
+                  '<h2>Core Capabilities</h2>' +
+                  '<p>Everything required to monitor setups, manage exposure, and supervise algorithmic execution with clarity.</p>' +
+                '</div>' +
+                '<div class="iea-grid-2">' +
+                  renderCard("layers", "Multi-Timeframe SMC Engine", "Cascading W1 → D1 → H4 → H1 → M15 → M5/M1 market structure, liquidity sweeps, fair value gaps, and order block analysis.") +
+                  renderCard("shield", "Quantitative Risk Guardrails", "Exact tick-value sizing ($5 floor & Cent support), DEMO safety lock, and 3-layer tighten-only Stop Loss controls.") +
+                  renderCard("cpu", "Local MT5 Execution Plane", "MetaTrader 5 ⇄ PythonBridgeEA ⇄ Python Engine ⇄ Local Control Service backed by durable SQLite WAL storage.") +
+                  renderCard("chart", "Real-Time Workstation", "Live SMC charts, trade screenshots, candle-by-candle trade replay, equity curves, and Telegram remote alerts.") +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-section-head">' +
+                  '<h2>Connected Platform Architecture</h2>' +
+                  '<p>Clear separation between authenticated web oversight, gateway access policies, and local MT5 execution.</p>' +
+                '</div>' +
+                '<div class="iea-arch-flow">' +
+                  '<div class="iea-arch-node">Web Workstation</div><span class="iea-arch-arrow">→</span>' +
+                  '<div class="iea-arch-node">Supabase Auth</div><span class="iea-arch-arrow">→</span>' +
+                  '<div class="iea-arch-node">Secure VPS Gateway</div><span class="iea-arch-arrow">→</span>' +
+                  '<div class="iea-arch-node">Python Engine</div><span class="iea-arch-arrow">→</span>' +
+                  '<div class="iea-arch-node">MetaTrader 5</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+            '<section class="iea-container">' +
+              '<div class="iea-cta-panel">' +
+                '<h2>Ready to access your trading workspace?</h2>' +
+                '<p>Create an account or sign in with your existing Institutional EA credentials to continue to the dashboard.</p>' +
+                '<div class="iea-hero-actions">' + primaryCta +
+                  '<a class="iea-btn iea-btn-ghost iea-btn-lg" href="/features" data-iea-nav>Explore Features</a>' +
+                '</div>' +
+              '</div>' +
+            '</section>';
+        }
+
+        function renderCard(iconKey, title, desc) {
+          return (
+            '<article class="iea-card">' +
+              '<div class="iea-card-icon">' + (ICONS[iconKey] || "") + '</div>' +
+              '<h3>' + escapeHtml(title) + '</h3>' +
+              '<p>' + escapeHtml(desc) + '</p>' +
+            '</article>'
+          );
+        }
+
+        function renderMarketingPage(path) {
+          var key = normalizePath(path);
+          var page = PUBLIC_MARKETING_ROUTES[key];
+          if (!page) { renderLandingPage(); return; }
+          document.title = page.title + " | Institutional EA";
+
+          var bodyHtml = "";
+
+          if (page.showPricing) {
+            bodyHtml +=
+              '<section class="iea-container" style="padding-bottom:3rem">' +
+                '<div class="iea-price-card">' +
+                  '<div class="iea-badge" style="margin-bottom:0.75rem">Institutional EA Pro</div>' +
+                  '<div class="iea-price-value">' +
+                    '<span class="iea-price-amount">$50</span>' +
+                    '<span class="iea-price-period">/ month &middot; USDT (TRC20)</span>' +
+                  '</div>' +
+                  '<p style="color:#a1a9b8;line-height:1.6;margin:0 0 1.25rem;">Full access to the Institutional EA trading workstation, live monitoring, diagnostics, and cloud account synchronization.</p>' +
+                  '<ul class="iea-checklist">' +
+                    '<li><span class="iea-checklist-check">✓</span><span>Real-time trading dashboard, live SMC chart &amp; position monitoring</span></li>' +
+                    '<li><span class="iea-checklist-check">✓</span><span>Trade history, chart screenshots, trade replay &amp; equity analytics</span></li>' +
+                    '<li><span class="iea-checklist-check">✓</span><span>MT5 &amp; EA deployment tooling with DEMO safety lock</span></li>' +
+                    '<li><span class="iea-checklist-check">✓</span><span>Versioned configuration management with diff preview &amp; rollback</span></li>' +
+                    '<li><span class="iea-checklist-check">✓</span><span>Quantitative risk guardrails &amp; emergency kill-switch controls</span></li>' +
+                  '</ul>' +
+                  '<div class="iea-hero-actions" style="margin-top:1.75rem">' +
+                    '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav style="width:100%">Get Started</a>' +
+                    '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav style="width:100%">Sign In to Existing Account</a>' +
+                  '</div>' +
+                '</div>' +
+              '</section>';
+          }
+
+          if (page.sections) {
+            var gridClass = page.sections.length === 3 ? "iea-grid-3" : "iea-grid-2";
+            bodyHtml +=
+              '<section class="iea-container" style="padding-bottom:2rem">' +
+                '<div class="' + gridClass + '">' +
+                  page.sections.map(function (s) {
+                    return renderCard(s.icon, s.title, s.desc);
+                  }).join("") +
+                '</div>' +
+              '</section>';
+          }
+
+          if (page.showArch) {
+            bodyHtml +=
+              '<section class="iea-container" style="padding-bottom:2rem">' +
+                '<div class="iea-card" style="text-align:center">' +
+                  '<h3>End-to-End Execution Pipeline</h3>' +
+                  '<p>Every web action is authenticated, validated by the gateway allowlist, and logged before touching the local trading engine.</p>' +
+                  '<div class="iea-arch-flow">' +
+                    '<div class="iea-arch-node">Browser UI</div><span class="iea-arch-arrow">→</span>' +
+                    '<div class="iea-arch-node">VPS Gateway</div><span class="iea-arch-arrow">→</span>' +
+                    '<div class="iea-arch-node">Control Service</div><span class="iea-arch-arrow">→</span>' +
+                    '<div class="iea-arch-node">Python Engine</div><span class="iea-arch-arrow">→</span>' +
+                    '<div class="iea-arch-node">MetaTrader 5</div>' +
+                  '</div>' +
+                '</div>' +
+              '</section>';
+          }
+
+          if (page.prose) {
+            bodyHtml +=
+              '<section class="iea-container">' +
+                '<div class="iea-prose">' +
+                  page.prose.map(function (item) {
+                    return '<article class="iea-card"><h3>' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.body) + '</p></article>';
+                  }).join("") +
+                '</div>' +
+              '</section>';
+          }
+
+          if (!page.showPricing && !page.prose) {
+            bodyHtml +=
+              '<section class="iea-container">' +
+                '<div class="iea-cta-panel">' +
+                  '<h2>' + (page.showContactActions ? "Need account assistance right now?" : "Start with Institutional EA") + '</h2>' +
+                  '<p>' + (page.showContactActions ? "Access your account, reset a forgotten password, or create a new Institutional EA profile below." : "Sign up in minutes or sign in to continue straight to your authenticated trading dashboard.") + '</p>' +
+                  '<div class="iea-hero-actions">' +
+                    '<a class="iea-btn iea-btn-primary iea-btn-lg" href="' + (currentSession ? "/dashboard" : "/get-started") + '" data-iea-nav>' + (currentSession ? "Go to Dashboard" : escapeHtml(page.ctaLabel || "Get Started")) + '</a>' +
+                    '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="' + (page.showContactActions ? "/forgot-password" : "/sign-in") + '" data-iea-nav>' + (page.showContactActions ? "Recover Password" : "Sign In") + '</a>' +
+                  '</div>' +
+                '</div>' +
+              '</section>';
+          }
+
+          landing.innerHTML =
+            '<section class="iea-page-header">' +
+              '<div class="iea-container">' +
+                '<h1>' + escapeHtml(page.headline) + '</h1>' +
+                '<p>' + escapeHtml(page.intro) + '</p>' +
+                '<a class="iea-back-link" href="/" data-iea-nav>&larr; Back to Home</a>' +
+              '</div>' +
+            '</section>' +
+            bodyHtml;
+        }
+
+        // ── Renderers: Auth Forms ────────────────────────────────
+        function bindPasswordToggles(container) {
+          container.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var input = document.getElementById(btn.getAttribute("data-toggle-password"));
+              if (!input) return;
+              var showing = input.type === "text";
+              input.type = showing ? "password" : "text";
+              btn.textContent = showing ? "Show" : "Hide";
+              btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+            });
+          });
+        }
+
+        function setAuthTabState(mode) {
+          var showTabs = mode === "sign-in" || mode === "sign-up" || mode === "get-started";
+          if (authTabs) authTabs.style.display = showTabs ? "grid" : "none";
+          document.querySelectorAll(".iea-auth-tab").forEach(function (btn) {
+            var active =
+              (btn.dataset.tab === "sign-in" && mode === "sign-in") ||
+              (btn.dataset.tab === "sign-up" && (mode === "sign-up" || mode === "get-started"));
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-selected", active ? "true" : "false");
+          });
+        }
+
+        function updateAuthConfigWarning() {
+          if (!authConfigWarning) return;
+          authConfigWarning.style.display = getClient() ? "none" : "block";
+        }
+
+        function renderSignInForm() {
+          document.title = "Sign In | Institutional EA";
+          showOnly("auth");
+          clearMessages();
+          updateAuthConfigWarning();
+          setAuthTabState("sign-in");
+
+          authFormContainer.innerHTML =
+            '<h1 class="iea-auth-title">Welcome back</h1>' +
+            '<p class="iea-auth-subtitle">Sign in to access your Institutional EA trading dashboard.</p>' +
+            '<form id="iea-signin-form" novalidate>' +
+              '<div class="iea-field">' +
+                '<label for="iea-signin-email">Email address</label>' +
+                '<input class="iea-input" type="email" id="iea-signin-email" name="email" autocomplete="email" placeholder="you@domain.com" required />' +
+              '</div>' +
+              '<div class="iea-field">' +
+                '<label for="iea-signin-password">Password</label>' +
+                '<div class="iea-password-wrap">' +
+                  '<input class="iea-input" type="password" id="iea-signin-password" name="password" autocomplete="current-password" placeholder="Enter your password" required />' +
+                  '<button type="button" class="iea-password-toggle" data-toggle-password="iea-signin-password" aria-label="Show password">Show</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="iea-form-row-between">' +
+                '<a href="/forgot-password" class="iea-inline-link" data-iea-nav id="iea-forgot-password-link">Forgot password?</a>' +
+              '</div>' +
+              '<button type="submit" class="iea-btn iea-btn-primary iea-btn-lg" style="width:100%">Sign In</button>' +
+            '</form>';
+
+          authFooter.innerHTML =
+            '<span>New to Institutional EA? <a href="/sign-up" class="iea-inline-link" data-iea-nav>Create an account</a></span>' +
+            '<span><a href="/" class="iea-inline-link" data-iea-nav>&larr; Back to Home</a></span>';
+
+          bindPasswordToggles(authFormContainer);
+          var form = document.getElementById("iea-signin-form");
+          form.addEventListener("submit", handleSignInSubmit);
+        }
+
+        function renderSignUpForm(isOnboarding) {
+          document.title = (isOnboarding ? "Get Started" : "Create Account") + " | Institutional EA";
+          showOnly("auth");
+          clearMessages();
+          updateAuthConfigWarning();
+          setAuthTabState(isOnboarding ? "get-started" : "sign-up");
+
+          authFormContainer.innerHTML =
+            '<h1 class="iea-auth-title">' + (isOnboarding ? "Get started" : "Create your account") + '</h1>' +
+            '<p class="iea-auth-subtitle">' + (isOnboarding ? "Register your Institutional EA account to access onboarding and your trading workspace." : "Enter your details below to register for Institutional EA.") + '</p>' +
+            '<form id="iea-signup-form" novalidate>' +
+              '<div class="iea-name-row">' +
+                '<div class="iea-field">' +
+                  '<label for="iea-signup-firstname">First name</label>' +
+                  '<input class="iea-input" type="text" id="iea-signup-firstname" name="firstName" autocomplete="given-name" placeholder="First name" required />' +
+                '</div>' +
+                '<div class="iea-field">' +
+                  '<label for="iea-signup-lastname">Last name</label>' +
+                  '<input class="iea-input" type="text" id="iea-signup-lastname" name="lastName" autocomplete="family-name" placeholder="Last name" required />' +
+                '</div>' +
+              '</div>' +
+              '<div class="iea-field">' +
+                '<label for="iea-signup-email">Email address</label>' +
+                '<input class="iea-input" type="email" id="iea-signup-email" name="email" autocomplete="email" placeholder="you@domain.com" required />' +
+              '</div>' +
+              '<div class="iea-field">' +
+                '<label for="iea-signup-password">Password</label>' +
+                '<div class="iea-password-wrap">' +
+                  '<input class="iea-input" type="password" id="iea-signup-password" name="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required />' +
+                  '<button type="button" class="iea-password-toggle" data-toggle-password="iea-signup-password" aria-label="Show password">Show</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="iea-field">' +
+                '<label for="iea-signup-confirmpassword">Confirm password</label>' +
+                '<div class="iea-password-wrap">' +
+                  '<input class="iea-input" type="password" id="iea-signup-confirmpassword" name="confirmPassword" autocomplete="new-password" placeholder="Re-enter your password" required />' +
+                  '<button type="button" class="iea-password-toggle" data-toggle-password="iea-signup-confirmpassword" aria-label="Show password">Show</button>' +
+                '</div>' +
+              '</div>' +
+              '<label class="iea-checkbox-row" for="iea-signup-terms">' +
+                '<input type="checkbox" id="iea-signup-terms" required />' +
+                '<span>I agree to the <a href="/terms" data-iea-nav>Terms of Use</a> and <a href="/privacy" data-iea-nav>Privacy Policy</a>.</span>' +
+              '</label>' +
+              '<button type="submit" class="iea-btn iea-btn-primary iea-btn-lg" style="width:100%">Create Account</button>' +
+            '</form>';
+
+          authFooter.innerHTML =
+            '<span>Already have an account? <a href="/sign-in" class="iea-inline-link" data-iea-nav>Sign In</a></span>' +
+            '<span><a href="/" class="iea-inline-link" data-iea-nav>&larr; Back to Home</a></span>';
+
+          bindPasswordToggles(authFormContainer);
+          var form = document.getElementById("iea-signup-form");
+          form.addEventListener("submit", handleSignUpSubmit);
+        }
+
+        function renderForgotPasswordForm() {
+          document.title = "Forgot Password | Institutional EA";
+          showOnly("auth");
+          clearMessages();
+          updateAuthConfigWarning();
+          setAuthTabState("forgot-password");
+
+          authFormContainer.innerHTML =
+            '<h1 class="iea-auth-title">Reset your password</h1>' +
+            '<p class="iea-auth-subtitle">Enter the email address associated with your account and we will send you a password reset link.</p>' +
+            '<form id="iea-forgot-form" novalidate>' +
+              '<div class="iea-field">' +
+                '<label for="iea-forgot-email">Email address</label>' +
+                '<input class="iea-input" type="email" id="iea-forgot-email" name="email" autocomplete="email" placeholder="you@domain.com" required />' +
+              '</div>' +
+              '<button type="submit" class="iea-btn iea-btn-primary iea-btn-lg" style="width:100%">Send Reset Link</button>' +
+            '</form>';
+
+          authFooter.innerHTML =
+            '<span>Remember your password? <a href="/sign-in" class="iea-inline-link" data-iea-nav>Back to Sign In</a></span>' +
+            '<span><a href="/" class="iea-inline-link" data-iea-nav>&larr; Back to Home</a></span>';
+
+          document.getElementById("iea-forgot-form").addEventListener("submit", handleForgotSubmit);
+        }
+
+        function renderResetPasswordForm() {
+          document.title = "Set New Password | Institutional EA";
+          showOnly("auth");
+          clearMessages();
+          updateAuthConfigWarning();
+          setAuthTabState("reset-password");
+
+          authFormContainer.innerHTML =
+            '<h1 class="iea-auth-title">Choose a new password</h1>' +
+            '<p class="iea-auth-subtitle">Enter and confirm a new password for your Institutional EA account.</p>' +
+            '<form id="iea-reset-form" novalidate>' +
+              '<div class="iea-field">' +
+                '<label for="iea-reset-password">New password</label>' +
+                '<div class="iea-password-wrap">' +
+                  '<input class="iea-input" type="password" id="iea-reset-password" name="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required />' +
+                  '<button type="button" class="iea-password-toggle" data-toggle-password="iea-reset-password" aria-label="Show password">Show</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="iea-field">' +
+                '<label for="iea-reset-confirm">Confirm new password</label>' +
+                '<div class="iea-password-wrap">' +
+                  '<input class="iea-input" type="password" id="iea-reset-confirm" name="confirmPassword" autocomplete="new-password" placeholder="Re-enter your new password" required />' +
+                  '<button type="button" class="iea-password-toggle" data-toggle-password="iea-reset-confirm" aria-label="Show password">Show</button>' +
+                '</div>' +
+              '</div>' +
+              '<button type="submit" class="iea-btn iea-btn-primary iea-btn-lg" style="width:100%">Update Password</button>' +
+            '</form>';
+
+          authFooter.innerHTML =
+            '<span><a href="/sign-in" class="iea-inline-link" data-iea-nav>Back to Sign In</a></span>';
+
+          bindPasswordToggles(authFormContainer);
+          document.getElementById("iea-reset-form").addEventListener("submit", handleResetSubmit);
+        }
+
+        function showConfirmationScreen(email) {
+          showOnly("auth");
+          clearMessages();
+          setAuthTabState("confirmation");
+          authFormContainer.innerHTML =
+            '<div style="text-align:center;padding:0.5rem 0">' +
+              '<h1 class="iea-auth-title">Confirm your email</h1>' +
+              '<p class="iea-auth-subtitle">We sent a confirmation link to <strong id="iea-confirm-email" style="color:#f9fafb"></strong>. Open the email and click the link to activate your account.</p>' +
+              '<button type="button" id="iea-confirm-resend" class="iea-btn iea-btn-primary iea-btn-lg" style="width:100%;margin-bottom:0.65rem">Resend Confirmation Email</button>' +
+              '<a href="/sign-in" data-iea-nav class="iea-btn iea-btn-secondary iea-btn-lg" style="width:100%">Back to Sign In</a>' +
+            '</div>';
+          var emailEl = document.getElementById("iea-confirm-email");
+          if (emailEl) emailEl.textContent = email;
+
+          var resend = document.getElementById("iea-confirm-resend");
+          if (resend) {
+            resend.addEventListener("click", async function () {
+              var supa = getClient();
+              if (!supa) {
+                showError("Authentication service is not configured. Please contact support.");
+                return;
+              }
+              resend.disabled = true;
+              resend.textContent = "Sending…";
+              try {
+                var result = await supa.auth.resend({
+                  type: "signup",
+                  email: email,
+                  options: { emailRedirectTo: window.location.origin + "/auth/callback" }
+                });
+                if (result.error) throw result.error;
+                showSuccess("Confirmation email sent. Please check your inbox and spam folder.");
+              } catch (err) {
+                showError(err && err.message ? err.message : "Could not resend confirmation email.");
+              } finally {
+                resend.disabled = false;
+                resend.textContent = "Resend Confirmation Email";
+              }
+            });
+          }
+          authFooter.innerHTML = '<span><a href="/" class="iea-inline-link" data-iea-nav>&larr; Back to Home</a></span>';
+        }
+
+        // ── Auth Submit Handlers ─────────────────────────────────
+        async function handleSignInSubmit(event) {
+          event.preventDefault();
+          if (isSubmitting) return;
+          clearMessages();
+
+          var email = (document.getElementById("iea-signin-email").value || "").trim();
+          var password = document.getElementById("iea-signin-password").value || "";
+          var btn = event.target.querySelector('button[type="submit"]');
+
+          if (!email || !EMAIL_RE.test(email)) {
+            showError("Please enter a valid email address.");
+            return;
+          }
+          if (!password) {
+            showError("Please enter your password.");
+            return;
+          }
+
+          var supa = getClient();
+          if (!supa) {
+            showError("Authentication service is not configured. Please contact support.");
+            return;
+          }
+
+          isSubmitting = true;
+          btn.disabled = true;
+          btn.textContent = "Signing in…";
+          try {
+            var result = await supa.auth.signInWithPassword({ email: email, password: password });
+            if (result.error) throw result.error;
+            if (!result.data || !result.data.session) {
+              throw new Error("Please confirm your email address before signing in.");
+            }
+            enterDashboard(result.data.session);
+          } catch (err) {
+            var message = (err && err.message) || "Invalid email or password.";
+            showError(message);
+          } finally {
+            isSubmitting = false;
+            btn.disabled = false;
+            btn.textContent = "Sign In";
+          }
+        }
+
+        async function handleSignUpSubmit(event) {
+          event.preventDefault();
+          if (isSubmitting) return;
+          clearMessages();
+
+          var first = (document.getElementById("iea-signup-firstname").value || "").trim();
+          var last = (document.getElementById("iea-signup-lastname").value || "").trim();
+          var email = (document.getElementById("iea-signup-email").value || "").trim();
+          var password = document.getElementById("iea-signup-password").value || "";
+          var confirm = document.getElementById("iea-signup-confirmpassword").value || "";
+          var terms = document.getElementById("iea-signup-terms");
+          var btn = event.target.querySelector('button[type="submit"]');
+
+          if (!first || !last) {
+            showError("Please enter your first and last name.");
+            return;
+          }
+          if (!email || !EMAIL_RE.test(email)) {
+            showError("Please enter a valid email address.");
+            return;
+          }
+          if (password.length < 8) {
+            showError("Password must be at least 8 characters.");
+            return;
+          }
+          if (password !== confirm) {
+            showError("Passwords do not match.");
+            return;
+          }
+          if (!terms || !terms.checked) {
+            showError("Please accept the Terms of Use and Privacy Policy.");
+            return;
+          }
+
+          var supa = getClient();
+          if (!supa) {
+            showError("Authentication service is not configured. Please contact support.");
+            return;
+          }
+
+          isSubmitting = true;
+          btn.disabled = true;
+          btn.textContent = "Creating account…";
+          try {
+            var result = await supa.auth.signUp({
+              email: email,
+              password: password,
+              options: {
+                emailRedirectTo: window.location.origin + "/auth/callback",
+                data: { full_name: first + " " + last }
+              }
+            });
+            if (result.error) throw result.error;
+            if (result.data && result.data.session) {
+              enterDashboard(result.data.session);
+            } else {
+              showConfirmationScreen(email);
+            }
+          } catch (err) {
+            showError((err && err.message) || "Could not create your account. Please try again.");
+          } finally {
+            isSubmitting = false;
+            btn.disabled = false;
+            btn.textContent = "Create Account";
+          }
+        }
+
+        async function handleForgotSubmit(event) {
+          event.preventDefault();
+          if (isSubmitting) return;
+          clearMessages();
+
+          var email = (document.getElementById("iea-forgot-email").value || "").trim();
+          var btn = event.target.querySelector('button[type="submit"]');
+          if (!email || !EMAIL_RE.test(email)) {
+            showError("Please enter a valid email address.");
+            return;
+          }
+
+          var supa = getClient();
+          if (!supa) {
+            showError("Authentication service is not configured. Please contact support.");
+            return;
+          }
+
+          isSubmitting = true;
+          btn.disabled = true;
+          btn.textContent = "Sending…";
+          try {
+            var result = await supa.auth.resetPasswordForEmail(email, {
+              redirectTo: window.location.origin + "/reset-password"
+            });
+            if (result.error) throw result.error;
+            showSuccess("If an account exists for that email, a password reset link has been sent.");
+          } catch (err) {
+            showError((err && err.message) || "Could not send password reset email. Please try again.");
+          } finally {
+            isSubmitting = false;
+            btn.disabled = false;
+            btn.textContent = "Send Reset Link";
+          }
+        }
+
+        async function handleResetSubmit(event) {
+          event.preventDefault();
+          if (isSubmitting) return;
+          clearMessages();
+
+          var password = document.getElementById("iea-reset-password").value || "";
+          var confirm = document.getElementById("iea-reset-confirm").value || "";
+          var btn = event.target.querySelector('button[type="submit"]');
+
+          if (password.length < 8) {
+            showError("Password must be at least 8 characters.");
+            return;
+          }
+          if (password !== confirm) {
+            showError("Passwords do not match.");
+            return;
+          }
+
+          var supa = getClient();
+          if (!supa) {
+            showError("Authentication service is not configured. Please contact support.");
+            return;
+          }
+
+          isSubmitting = true;
+          btn.disabled = true;
+          btn.textContent = "Updating…";
+          try {
+            var sessionResp = await supa.auth.getSession();
+            if (!sessionResp.data || !sessionResp.data.session) {
+              throw new Error("Your password reset link is missing or expired. Please request a new reset link.");
+            }
+            var result = await supa.auth.updateUser({ password: password });
+            if (result.error) throw result.error;
+            showSuccess("Password updated successfully. You can now continue to your dashboard.");
+            setTimeout(function () {
+              navigate("/dashboard", true);
+            }, 900);
+          } catch (err) {
+            showError((err && err.message) || "Could not update password. Please request a new reset link.");
+          } finally {
+            isSubmitting = false;
+            btn.disabled = false;
+            btn.textContent = "Update Password";
+          }
+        }
+
+        async function handleAuthCallback() {
+          document.title = "Completing Sign In | Institutional EA";
+          showOnly("auth");
+          clearMessages();
+          setAuthTabState("callback");
+          authFormContainer.innerHTML =
+            '<div style="text-align:center;padding:1.5rem 0">' +
+              '<div class="iea-spinner"></div>' +
+              '<h1 class="iea-auth-title">Completing authentication…</h1>' +
+              '<p class="iea-auth-subtitle">Please wait while we verify your session securely.</p>' +
+            '</div>';
+          authFooter.innerHTML = '<span><a href="/sign-in" class="iea-inline-link" data-iea-nav>Back to Sign In</a></span>';
+
+          var supa = getClient();
+          if (!supa) {
+            updateAuthConfigWarning();
+            showError("Authentication service is not configured. Please contact support.");
+            return;
+          }
+
+          var params = new URLSearchParams(window.location.search);
+          var hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+          var callbackError = params.get("error_description") || hashParams.get("error_description") || params.get("error") || hashParams.get("error");
+          if (callbackError) {
+            showError(callbackError);
+            return;
+          }
+
+          try {
+            var code = params.get("code");
+            var type = params.get("type") || hashParams.get("type");
+            if (code) {
+              var exchange = await supa.auth.exchangeCodeForSession(code);
+              if (exchange.error) throw exchange.error;
+              if (type === "recovery") {
+                currentSession = exchange.data.session;
+                window.__IEA_SUPABASE_SESSION = currentSession;
+                navigate("/reset-password", true);
+                return;
+              }
+              enterDashboard(exchange.data.session);
+              return;
+            }
+            var sessionResp = await supa.auth.getSession();
+            if (sessionResp.error) throw sessionResp.error;
+            if (sessionResp.data && sessionResp.data.session) {
+              if (type === "recovery") {
+                currentSession = sessionResp.data.session;
+                window.__IEA_SUPABASE_SESSION = currentSession;
+                navigate("/reset-password", true);
+                return;
+              }
+              enterDashboard(sessionResp.data.session);
+              return;
+            }
+            showError("No active verification session was found. Please sign in or request a new link.");
+          } catch (err) {
+            showError((err && err.message) || "Authentication verification failed. Please try signing in again.");
+          }
+        }
+
         function enterDashboard(session) {
+          currentSession = session;
           window.__IEA_SUPABASE_SESSION = session;
           window.__IEA_SHOW_LOGIN_ON_BOOT = false;
-          var destination = safeDestination();
-          if (window.location.pathname !== destination.split("?")[0]) window.history.replaceState({}, document.title, destination);
+          var dest = safeDestination();
+          var targetPath = dest.split("?")[0].split("#")[0];
+          if (normalizePath(window.location.pathname) !== normalizePath(targetPath)) {
+            window.history.replaceState({}, document.title, dest);
+          }
+          document.title = "Dashboard | Institutional EA";
           showOnly("dashboard");
           window.dispatchEvent(new Event("supabase:sign-in"));
           window.dispatchEvent(new Event("locationchange"));
         }
-        function displayAuth(tab) {
-          showOnly("auth");
-          var errorBox = document.getElementById("iea-auth-error");
-          var successBox = document.getElementById("iea-auth-success");
-          if (errorBox) errorBox.style.display = "none";
-          if (successBox) successBox.style.display = "none";
-          if (typeof window.switchAuthTab === "function") window.switchAuthTab(tab);
+
+        function routeCurrentUrl() {
+          var path = normalizePath(window.location.pathname);
+
+          if (path === "/") {
+            renderLandingPage();
+            showOnly("landing");
+            return;
+          }
+
+          if (isMarketingPath(path)) {
+            renderMarketingPage(path);
+            showOnly("landing");
+            return;
+          }
+
+          if (path === "/auth/callback") {
+            handleAuthCallback();
+            return;
+          }
+
+          if (path === "/forgot-password") {
+            renderForgotPasswordForm();
+            return;
+          }
+
+          if (path === "/reset-password") {
+            renderResetPasswordForm();
+            return;
+          }
+
+          if (path === "/sign-in" || path === "/sign-up" || path === "/get-started") {
+            if (currentSession) {
+              enterDashboard(currentSession);
+              return;
+            }
+            if (path === "/sign-in") renderSignInForm();
+            else renderSignUpForm(path === "/get-started");
+            return;
+          }
+
+          // All other routes (including /dashboard) require a valid Supabase session.
+          if (currentSession) {
+            document.title = "Dashboard | Institutional EA";
+            showOnly("dashboard");
+          } else {
+            var intended = window.location.pathname + window.location.search;
+            var redirectUrl = "/sign-in?redirectTo=" + encodeURIComponent(intended);
+            window.history.replaceState({}, document.title, redirectUrl);
+            renderSignInForm();
+          }
         }
-        window.showConfirmationScreen = function (email) {
-          var container = document.getElementById("iea-auth-form-container");
-          if (!container) return;
-          container.innerHTML = '<section style="text-align:center;padding:1rem 0"><h3 style="color:var(--iea-text-primary,#f3f4f6);margin:0 0 1rem">Confirm your email</h3><p style="color:var(--iea-text-muted,#9ca3af);line-height:1.6">We sent a confirmation link to <strong></strong>. Open that email and follow the link to activate your account.</p><button type="button" id="iea-confirm-resend" style="width:100%;padding:.8rem;margin-top:1rem;background:#3b82f6;border:0;border-radius:.5rem;color:#fff;font-weight:600;cursor:pointer">Resend confirmation email</button><button type="button" id="iea-confirm-back" style="width:100%;padding:.8rem;margin-top:.65rem;background:transparent;border:1px solid #394150;border-radius:.5rem;color:#e5e7eb;cursor:pointer">Back to sign in</button></section>';
-          container.querySelector("strong").textContent = email;
-          var resend = document.getElementById("iea-confirm-resend");
-          if (resend) resend.onclick = async function () {
-            resend.disabled = true;
-            try {
-              var result = await getClient().auth.resend({type:"signup",email:email,options:{emailRedirectTo:window.location.origin + "/auth/callback"}});
-              if (result.error) throw result.error;
-              if (typeof window.showSuccess === "function") window.showSuccess("Confirmation email sent. Check your inbox and spam folder.");
-            } catch (error) {
-              if (typeof window.showError === "function") window.showError(error.message || "Could not resend the confirmation email.");
-            } finally { resend.disabled = false; }
-          };
-          var back = document.getElementById("iea-confirm-back");
-          if (back) back.onclick = function () { displayAuth("sign-in"); };
-        };
+
+        // ── Global Public API (compat with existing integrations) ─
         window.getSupabase = getClient;
+        window.showAuthPage = function () { navigate("/sign-in", false); };
+        window.hideAuthPage = function () { if (currentSession) showOnly("dashboard"); else showOnly("landing"); };
+        window.showConfirmationScreen = showConfirmationScreen;
+        window.showError = showError;
+        window.showSuccess = showSuccess;
+        window.__IEA_handleAuthFailure = function () {
+          currentSession = null;
+          window.__IEA_SUPABASE_SESSION = null;
+          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+          var intended = window.location.pathname + window.location.search;
+          window.history.replaceState({}, document.title, "/sign-in?redirectTo=" + encodeURIComponent(intended));
+          renderSignInForm();
+        };
         window.signOut = async function () {
           try {
             var supa = getClient();
             if (supa) {
-              var result = await supa.auth.signOut({scope:"local"});
-              if (result.error) throw result.error;
+              var res = await supa.auth.signOut({ scope: "local" });
+              if (res && res.error) throw res.error;
             }
-            window.__IEA_SUPABASE_SESSION = null;
-            window.history.replaceState({}, document.title, "/");
-            showOnly("landing");
-            window.dispatchEvent(new Event("supabase:sign-out"));
-          } catch (error) {
-            console.error("Institutional EA sign-out failed:", error);
-            if (typeof window.showError === "function") window.showError("Sign out failed. Please try again.");
+          } catch (err) {
+            console.error("Institutional EA sign-out failed:", err);
           }
+          currentSession = null;
+          window.__IEA_SUPABASE_SESSION = null;
+          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+          window.history.replaceState({}, document.title, "/");
+          renderLandingPage();
+          showOnly("landing");
+          window.dispatchEvent(new Event("supabase:sign-out"));
         };
-        window.showAuthPage = function () { displayAuth("sign-in"); };
-        window.hideAuthPage = function () { showOnly("dashboard"); };
-        window.setupSignInListener = function () {
-          var form = document.getElementById("iea-signin-form");
-          if (!form) return;
-          form.onsubmit = async function (event) {
-            event.preventDefault();
-            var email = (document.getElementById("iea-signin-email").value || "").trim();
-            var password = document.getElementById("iea-signin-password").value || "";
-            var button = form.querySelector('button[type="submit"]');
-            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
-              if (typeof window.showError === "function") window.showError("Enter a valid email address and password.");
-              return;
-            }
-            if (button) { button.disabled = true; button.textContent = "Signing in…"; }
-            try {
-              var supa = getClient();
-              if (!supa) throw new Error("Authentication service is not configured. Please contact support.");
-              var result = await supa.auth.signInWithPassword({email:email,password:password});
-              if (result.error) throw result.error;
-              if (!result.data || !result.data.session) throw new Error("Your email address may need confirmation before signing in.");
-              enterDashboard(result.data.session);
-            } catch (error) {
-              if (typeof window.showError === "function") window.showError(error.message || "Sign in failed. Please try again.");
-            } finally {
-              if (button) { button.disabled = false; button.textContent = "Sign In"; }
-            }
-          };
-        };
-        window.setupSignUpListener = function () {
-          var form = document.getElementById("iea-signup-form");
-          if (!form) return;
-          form.onsubmit = async function (event) {
-            event.preventDefault();
-            var first = document.getElementById("iea-signup-firstname").value.trim();
-            var last = document.getElementById("iea-signup-lastname").value.trim();
-            var email = document.getElementById("iea-signup-email").value.trim();
-            var password = document.getElementById("iea-signup-password").value;
-            var confirm = document.getElementById("iea-signup-confirmpassword").value;
-            var terms = document.getElementById("iea-signup-terms");
-            var button = form.querySelector('button[type="submit"]');
-            if (!first || !last || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || password !== confirm || !terms || !terms.checked) {
-              if (typeof window.showError === "function") window.showError("Check your name, email, password (8+ characters), password confirmation and terms acceptance.");
-              return;
-            }
-            if (button) { button.disabled = true; button.textContent = "Creating account…"; }
-            try {
-              var supa = getClient();
-              if (!supa) throw new Error("Authentication service is not configured. Please contact support.");
-              var result = await supa.auth.signUp({
-                email:email, password:password,
-                options:{ emailRedirectTo:window.location.origin + "/auth/callback", data:{full_name:first + " " + last} }
-              });
-              if (result.error) throw result.error;
-              if (result.data && result.data.session) {
-                enterDashboard(result.data.session);
-              } else if (typeof window.showConfirmationScreen === "function") {
-                window.showConfirmationScreen(email, null);
-              } else if (typeof window.showSuccess === "function") {
-                window.showSuccess("Account created. Check your email to confirm your address, then sign in.");
-              }
-            } catch (error) {
-              if (typeof window.showError === "function") window.showError(error.message || "Sign up failed. Please try again.");
-            } finally {
-              if (button) { button.disabled = false; button.textContent = "Create Account"; }
-            }
-          };
-        };
-        async function boot() {
-          var supa = getClient();
-          if (window.location.pathname === "/get-started") window.history.replaceState({}, document.title, "/sign-up");
-          if (!supa) {
-            window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-            if (isMarketingPath(window.location.pathname)) { renderMarketingPage(window.location.pathname); showOnly("landing"); }
-            else if (window.location.pathname === "/" || window.location.pathname === "") showOnly("landing");
-            else displayAuth(window.location.pathname === "/sign-up" ? "sign-up" : "sign-in");
+
+        // ── Event Wiring ─────────────────────────────────────────
+        document.addEventListener("click", function (event) {
+          var link = event.target.closest("a[data-iea-nav]");
+          if (!link) return;
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
           }
-          try {
-            var response = await supa.auth.getSession();
-            var session = response && response.data ? response.data.session : null;
-            if (response && response.error) throw response.error;
-            window.__IEA_SUPABASE_SESSION = session;
-            if (isMarketingPath(window.location.pathname)) {
-              renderMarketingPage(window.location.pathname);
-              showOnly("landing");
-            } else if (session) {
-              if (window.location.pathname === "/" || window.location.pathname === "/sign-in" || window.location.pathname === "/sign-up") {
-                window.history.replaceState({}, document.title, "/dashboard");
-              }
-              showOnly("dashboard");
-            } else if (window.location.pathname === "/" || window.location.pathname === "") {
-              showOnly("landing");
-            } else if (window.location.pathname === "/sign-in" || window.location.pathname === "/sign-up") {
-              displayAuth(window.location.pathname === "/sign-up" ? "sign-up" : "sign-in");
-            } else if (window.location.pathname === "/auth/callback") {
-              var code = new URLSearchParams(window.location.search).get("code");
-              if (code) {
-                var exchange = await supa.auth.exchangeCodeForSession(code);
-                if (exchange.error) throw exchange.error;
-                enterDashboard(exchange.data.session);
-              } else {
-                window.history.replaceState({}, document.title, "/sign-in");
-                displayAuth("sign-in");
-              }
-            } else {
-              window.history.replaceState({}, document.title, "/sign-in?redirectTo=" + encodeURIComponent(window.location.pathname + window.location.search));
-              displayAuth("sign-in");
-            }
-          } catch (error) {
-            console.error("Institutional EA authentication initialization failed:", error);
-            showOnly(window.location.pathname === "/" ? "landing" : "auth");
+          var href = link.getAttribute("href");
+          if (!href || !href.startsWith("/")) return;
+          event.preventDefault();
+          navigate(href, false);
+        });
+
+        document.querySelectorAll(".iea-auth-tab").forEach(function (button) {
+          button.addEventListener("click", function () {
+            var target = button.dataset.tab === "sign-up" ? "/sign-up" : "/sign-in";
+            navigate(target, true);
+          });
+        });
+
+        var closeBtn = document.getElementById("iea-auth-close");
+        if (closeBtn) {
+          closeBtn.addEventListener("click", function () {
+            navigate("/", false);
+          });
+        }
+
+        if (menuToggle) {
+          menuToggle.addEventListener("click", function () {
+            setMobileMenuOpen(!mobileMenu.classList.contains("open"));
+          });
+        }
+
+        window.addEventListener("popstate", function () {
+          routeCurrentUrl();
+        });
+
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") setMobileMenuOpen(false);
+        });
+
+        // ── Boot Lifecycle ───────────────────────────────────────
+        async function boot() {
+          var supa = getClient();
+          if (!supa) {
+            currentSession = null;
+            window.__IEA_SUPABASE_SESSION = null;
+            window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+            routeCurrentUrl();
+            return;
           }
-          if (supa && !window.__IEA_AUTH_STATE_SUBSCRIBED) {
+
+          try {
+            // Check URL for auth callback before normal routing so PKCE code isn't overwritten.
+            if (normalizePath(window.location.pathname) === "/auth/callback") {
+              await handleAuthCallback();
+            } else {
+              var response = await supa.auth.getSession();
+              if (response && response.error) throw response.error;
+              currentSession = response && response.data ? response.data.session : null;
+              window.__IEA_SUPABASE_SESSION = currentSession;
+              window.__IEA_SHOW_LOGIN_ON_BOOT = !currentSession;
+              routeCurrentUrl();
+            }
+          } catch (err) {
+            console.error("Institutional EA authentication initialization failed:", err);
+            currentSession = null;
+            window.__IEA_SUPABASE_SESSION = null;
+            routeCurrentUrl();
+          }
+
+          if (!window.__IEA_AUTH_STATE_SUBSCRIBED) {
             window.__IEA_AUTH_STATE_SUBSCRIBED = true;
             supa.auth.onAuthStateChange(function (event, session) {
-              window.__IEA_SUPABASE_SESSION = session || null;
+              currentSession = session || null;
+              window.__IEA_SUPABASE_SESSION = currentSession;
               if (event === "SIGNED_OUT") {
+                window.__IEA_SHOW_LOGIN_ON_BOOT = true;
                 window.history.replaceState({}, document.title, "/");
+                renderLandingPage();
                 showOnly("landing");
+                window.dispatchEvent(new Event("supabase:sign-out"));
+              } else if (event === "PASSWORD_RECOVERY") {
+                navigate("/reset-password", true);
+                window.dispatchEvent(new Event("supabase:password-recovery"));
+              } else if (event === "TOKEN_REFRESHED") {
+                window.dispatchEvent(new Event("supabase:token-refreshed"));
               } else if (event === "SIGNED_IN" && session) {
-                enterDashboard(session);
+                var p = normalizePath(window.location.pathname);
+                if (isAuthPath(p) && p !== "/reset-password") {
+                  enterDashboard(session);
+                } else {
+                  updateHeaderAuthButtons();
+                }
+              } else if (event === "USER_UPDATED") {
+                window.dispatchEvent(new Event("supabase:user-updated"));
               }
             });
           }
         }
-        document.addEventListener("DOMContentLoaded", function () {
-          document.querySelectorAll(".iea-auth-tab").forEach(function (button) {
-            button.addEventListener("click", function () { displayAuth(button.dataset.tab); });
-          });
-          var close = document.getElementById("iea-auth-close");
-          if (close) close.addEventListener("click", function () { window.history.replaceState({}, document.title, "/"); showOnly("landing"); });
-          boot();
-        });
+
+        boot();
       })();
     </script>
   </body>

@@ -1,0 +1,319 @@
+import { test, expect } from "@playwright/test";
+
+const PUBLIC_ROUTES = [
+  { path: "/", heading: /Institutional-Grade Trading Control/i },
+  { path: "/features", heading: /Institutional-grade trading features/i },
+  { path: "/platform", heading: /One connected algorithmic trading platform/i },
+  { path: "/pricing", heading: /Transparent access/i },
+  { path: "/about", heading: /Built for clarity, control/i },
+  { path: "/contact", heading: /Get in touch/i },
+  { path: "/terms", heading: /Terms of Use/i },
+  { path: "/privacy", heading: /Privacy Policy/i },
+  { path: "/get-started", heading: /Get started/i },
+  { path: "/sign-in", heading: /Welcome back/i },
+  { path: "/sign-up", heading: /Create your account/i },
+  { path: "/forgot-password", heading: /Reset your password/i },
+  { path: "/reset-password", heading: /Choose a new password/i },
+];
+
+const VIEWPORTS = [
+  { width: 360, height: 800 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1366, height: 768 },
+  { width: 1920, height: 1080 },
+];
+
+async function installMockSupabase(page, options = {}) {
+  await page.route("**/runtime-config.js", async (route) => {
+    const body = `
+      window.__IEA_CONFIG__ = {
+        apiBase: undefined,
+        supabase: { url: "https://example.supabase.co", anonKey: "sb_publishable_test_key" }
+      };
+      window.__IEA_SUPABASE_CONFIG = window.__IEA_CONFIG__.supabase;
+    `;
+    await route.fulfill({ contentType: "application/javascript", body });
+  });
+
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", async (route) => {
+    const initialSession = options.initialSession || null;
+    const requireConfirm = Boolean(options.requireConfirm);
+    const body = `
+      (function () {
+        var listeners = [];
+        var session = ${JSON.stringify(initialSession)};
+        function readStored() {
+          try {
+            var raw = localStorage.getItem("mock_iea_session");
+            return raw ? JSON.parse(raw) : session;
+          } catch (_) { return session; }
+        }
+        function writeStored(next) {
+          session = next;
+          try {
+            if (next) localStorage.setItem("mock_iea_session", JSON.stringify(next));
+            else localStorage.removeItem("mock_iea_session");
+          } catch (_) {}
+        }
+        function notify(event, s) {
+          listeners.forEach(function (fn) { try { fn(event, s); } catch (_) {} });
+        }
+        window.supabase = {
+          createClient: function () {
+            return {
+              auth: {
+                getSession: async function () {
+                  return { data: { session: readStored() }, error: null };
+                },
+                signInWithPassword: async function (creds) {
+                  if (creds.email === "trader@example.com" && creds.password === "ValidPass123!") {
+                    var s = { access_token: "tok_test", user: { id: "u-1", email: creds.email } };
+                    writeStored(s);
+                    notify("SIGNED_IN", s);
+                    return { data: { session: s, user: s.user }, error: null };
+                  }
+                  return { data: { session: null, user: null }, error: { message: "Invalid login credentials" } };
+                },
+                signUp: async function (opts) {
+                  if (opts.email === "existing@example.com") {
+                    return { data: { session: null, user: null }, error: { message: "User already registered" } };
+                  }
+                  if (${requireConfirm}) {
+                    return { data: { session: null, user: { id: "u-2", email: opts.email } }, error: null };
+                  }
+                  var s = { access_token: "tok_new", user: { id: "u-2", email: opts.email } };
+                  writeStored(s);
+                  notify("SIGNED_IN", s);
+                  return { data: { session: s, user: s.user }, error: null };
+                },
+                resend: async function () {
+                  return { data: {}, error: null };
+                },
+                resetPasswordForEmail: async function () {
+                  return { data: {}, error: null };
+                },
+                updateUser: async function () {
+                  return { data: { user: { id: "u-1" } }, error: null };
+                },
+                exchangeCodeForSession: async function (code) {
+                  if (code === "valid-code") {
+                    var s = { access_token: "tok_pkce", user: { id: "u-3", email: "pkce@example.com" } };
+                    writeStored(s);
+                    return { data: { session: s, user: s.user }, error: null };
+                  }
+                  return { data: { session: null }, error: { message: "Invalid or expired confirmation code" } };
+                },
+                signOut: async function () {
+                  writeStored(null);
+                  notify("SIGNED_OUT", null);
+                  return { error: null };
+                },
+                onAuthStateChange: function (cb) {
+                  listeners.push(cb);
+                  return { data: { subscription: { unsubscribe: function () {} } } };
+                }
+              }
+            };
+          }
+        };
+      })();
+    `;
+    await route.fulfill({ contentType: "application/javascript", body });
+  });
+}
+
+test.describe("Public routes, refresh, and nested assets", () => {
+  for (const r of PUBLIC_ROUTES) {
+    test(`direct navigation and reload work for ${r.path}`, async ({ page }) => {
+      const failedRequests = [];
+      const pageErrors = [];
+      page.on("response", (res) => {
+        if (res.url().startsWith(new URL(page.url() || "http://127.0.0.1:4173").origin) && res.status() >= 400) {
+          failedRequests.push(`${res.status()} ${res.url()}`);
+        }
+      });
+      page.on("pageerror", (err) => pageErrors.push(err.message));
+
+      await installMockSupabase(page);
+      const resp = await page.goto(r.path, { waitUntil: "domcontentloaded" });
+      expect(resp?.status()).toBe(200);
+      await expect(page.getByRole("heading", { name: r.heading })).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(r.path);
+
+      // Hard reload must keep rendering the same route cleanly.
+      const reloadResp = await page.reload({ waitUntil: "domcontentloaded" });
+      expect(reloadResp?.status()).toBe(200);
+      await expect(page.getByRole("heading", { name: r.heading })).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(r.path);
+
+      expect(pageErrors).toEqual([]);
+      expect(failedRequests).toEqual([]);
+    });
+  }
+
+  test("landing header navigation resolves every public destination without 404s", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/");
+
+    for (const [label, expectedPath, heading] of [
+      ["Features", "/features", /Institutional-grade trading features/i],
+      ["Platform", "/platform", /One connected algorithmic trading platform/i],
+      ["Pricing", "/pricing", /Transparent access/i],
+      ["About", "/about", /Built for clarity, control/i],
+      ["Contact", "/contact", /Get in touch/i],
+      ["Home", "/", /Institutional-Grade Trading Control/i],
+    ]) {
+      await page.locator("#iea-desktop-nav").getByRole("link", { name: label }).click();
+      await expect(page).toHaveURL(new RegExp(`${expectedPath.replace("/", "\\/")}$`));
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    }
+
+    await page.locator("#iea-auth-buttons").getByRole("link", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
+  });
+
+  test("static assets and logo load cleanly on nested /auth/callback route", async ({ page }) => {
+    const failedLocal = [];
+    page.on("response", (res) => {
+      if (res.url().includes("127.0.0.1") && res.status() >= 400) {
+        failedLocal.push(`${res.status()} ${res.url()}`);
+      }
+    });
+    await installMockSupabase(page);
+    await page.goto("/auth/callback?code=valid-code");
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(failedLocal).toEqual([]);
+  });
+
+  test("missing static files with extensions and /api paths still return 404", async ({ request }) => {
+    const apiResp = await request.get("/api/nonexistent");
+    expect(apiResp.status()).toBe(404);
+    const assetResp = await request.get("/assets/does-not-exist.js");
+    expect(assetResp.status()).toBe(404);
+  });
+});
+
+test.describe("Authentication lifecycle and protected dashboard", () => {
+  test("unauthenticated /dashboard redirects to /sign-in with redirectTo preserved", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.goto("/dashboard?tab=positions");
+    await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard%3Ftab%3Dpositions$/);
+    await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
+  });
+
+  test("invalid external redirectTo is safely sanitized to /dashboard after login", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.goto("/sign-in?redirectTo=https://evil.example/steal");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test("sign-in validates inputs, toggles password visibility, shows errors, and enters dashboard", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.goto("/sign-in");
+
+    // Password toggle
+    const pw = page.locator("#iea-signin-password");
+    await expect(pw).toHaveAttribute("type", "password");
+    await page.locator("[data-toggle-password='iea-signin-password']").click();
+    await expect(pw).toHaveAttribute("type", "text");
+    await page.locator("[data-toggle-password='iea-signin-password']").click();
+    await expect(pw).toHaveAttribute("type", "password");
+
+    // Validation error
+    await page.fill("#iea-signin-email", "not-an-email");
+    await page.fill("#iea-signin-password", "x");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page.locator("#iea-auth-error")).toContainText(/valid email/i);
+
+    // Wrong credentials
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "WrongPassword!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page.locator("#iea-auth-error")).toContainText(/invalid login credentials/i);
+
+    // Valid login -> dashboard
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("#root")).toBeVisible();
+    await expect(page.locator("#iea-auth-page")).toBeHidden();
+
+    // Refresh preserves authenticated session on dashboard
+    await page.reload();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("#root")).toBeVisible();
+
+    // Authenticated user visiting /sign-in is redirected to /dashboard
+    await page.goto("/sign-in");
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    // Sign out clears session and protects /dashboard again
+    await page.evaluate(() => window.signOut());
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard$/);
+  });
+
+  test("sign-up shows email confirmation screen when confirmation is required", async ({ page }) => {
+    await installMockSupabase(page, { requireConfirm: true });
+    await page.goto("/get-started");
+    await page.fill("#iea-signup-firstname", "Ada");
+    await page.fill("#iea-signup-lastname", "Lovelace");
+    await page.fill("#iea-signup-email", "ada@example.com");
+    await page.fill("#iea-signup-password", "StrongPass123!");
+    await page.fill("#iea-signup-confirmpassword", "StrongPass123!");
+    await page.check("#iea-signup-terms");
+    await page.locator("#iea-signup-form button[type='submit']").click();
+    await expect(page.getByRole("heading", { name: /Confirm your email/i })).toBeVisible();
+    await expect(page.locator("#iea-confirm-email")).toHaveText("ada@example.com");
+    await page.click("#iea-confirm-resend");
+    await expect(page.locator("#iea-auth-success")).toContainText(/confirmation email sent/i);
+  });
+
+  test("forgot password flow sends recovery email with neutral confirmation", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.goto("/sign-in");
+    await page.click("#iea-forgot-password-link");
+    await expect(page).toHaveURL(/\/forgot-password$/);
+    await page.fill("#iea-forgot-email", "trader@example.com");
+    await page.locator("#iea-forgot-form button[type='submit']").click();
+    await expect(page.locator("#iea-auth-success")).toContainText(/if an account exists/i);
+  });
+});
+
+test.describe("Responsive layout across all required viewports", () => {
+  for (const vp of VIEWPORTS) {
+    test(`no horizontal overflow at ${vp.width}x${vp.height} on landing, sign-in, and pricing`, async ({ page }) => {
+      await installMockSupabase(page);
+      await page.setViewportSize(vp);
+
+      for (const route of ["/", "/sign-in", "/pricing", "/features"]) {
+        await page.goto(route);
+        const metrics = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        expect(metrics.scrollWidth, `overflow on ${route} at ${vp.width}x${vp.height}`).toBeLessThanOrEqual(
+          metrics.innerWidth + 1
+        );
+      }
+
+      if (vp.width <= 960) {
+        await page.goto("/");
+        const toggle = page.locator("#iea-menu-toggle");
+        await expect(toggle).toBeVisible();
+        await toggle.click();
+        await expect(page.locator("#iea-mobile-menu")).toBeVisible();
+        await page.locator("#iea-mobile-menu nav").getByRole("link", { name: "Features" }).click();
+        await expect(page).toHaveURL(/\/features$/);
+      }
+    });
+  }
+});

@@ -2,7 +2,7 @@ name: Public shell checks
 
 on:
   push:
-    branches: ["main", "fix/public-auth-dashboard-rendering", "fix/public-routes-and-auth-pages"]
+    branches: ["main", "fix/**"]
   pull_request:
     branches: ["main"]
 
