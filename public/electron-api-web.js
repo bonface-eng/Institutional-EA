@@ -298,39 +298,6 @@
       return data || {success: false, message: "Failed to execute kill switch"};
     },
 
-    // Institutional EA Cloud Pairing
-    getPairingStatus: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "getPairingStatus", apiPath: "/get-pairing-status"},
-      });
-      return data || {
-        configured: false,
-        authenticated: false,
-        user: null,
-        profile: null,
-        subscription: null,
-        entitlement: {status: "no_subscription", isActive: false},
-        connectivity: "offline",
-      };
-    },
-
-    submitPairingCode: async (code, instanceName) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "submitPairingCode", apiPath: "/submit-pairing-code", body: {code, instanceName}},
-      });
-      return data || {success: false, message: "Failed to submit pairing code"};
-    },
-
-    disconnectPairing: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "disconnectPairing", apiPath: "/disconnect-pairing"},
-      });
-      return data || {success: false, message: "Failed to disconnect pairing"};
-    },
-
     // Telegram Control Pairing
     getTelegramStatus: async () => {
       const {data} = await gatewayFetch("/trade/order", {
@@ -431,7 +398,7 @@
     },
 
     // Event subscription (SSE) - returns EventSource
-    // Callers: onControlServiceStatus, onLogReceived, onStateChanged, onMetricsChanged, onPositionsChanged, onPendingOrdersChanged, onPairingStatusChanged
+    // Callers: onControlServiceStatus, onLogReceived, onStateChanged, onMetricsChanged, onPositionsChanged, onPendingOrdersChanged
     onControlServiceStatus: (callback) => {
       // Create SSE connection to gateway for control service status
       const source = createGatewayEventSource("/events", {
@@ -558,29 +525,6 @@
         try {
           const msg = JSON.parse(event.data);
           if (msg.type === "pending-orders-changed") {
-            callback(msg.payload);
-          }
-        } catch (e) {
-          // ignore
-        }
-      };
-      source.onerror = () => {
-        callback(null);
-        source.close();
-      };
-      return () => {
-        source.close();
-      };
-    },
-
-    onPairingStatusChanged: (callback) => {
-      const source = createGatewayEventSource("/events", {
-        // SSE will emit {type: "pairing-status-changed", payload: {...}}
-      });
-      source.onmessage = (event) => {
-        try {
-          const msg = JSON.parse(event.data);
-          if (msg.type === "pairing-status-changed") {
             callback(msg.payload);
           }
         } catch (e) {
