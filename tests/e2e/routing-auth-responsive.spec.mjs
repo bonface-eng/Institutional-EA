@@ -268,6 +268,42 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     const assetResp = await request.get("/assets/does-not-exist.js");
     expect(assetResp.status()).toBe(404);
   });
+
+  test("hero video and poster load with 200 status, exact single H1, and stay dark in light theme", async ({ page, request }) => {
+    const vidResp = await request.get("/Instituitional%20EA%20hero.mp4");
+    expect(vidResp.status()).toBe(200);
+    const posterResp = await request.get("/hero-poster.jpg");
+    expect(posterResp.status()).toBe(200);
+
+    await installMockSupabase(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    // Single H1 with exact copy
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("h1")).toHaveText("Trade with Structure, Discipline, and Built-In Risk Protection");
+    await expect(page.locator(".iea-hero-video")).toHaveAttribute("muted", "");
+    await expect(page.locator(".iea-hero-video")).toHaveAttribute("loop", "");
+    await expect(page.locator(".iea-hero-video")).toHaveAttribute("autoplay", "");
+    await expect(page.locator(".iea-hero-video")).toHaveAttribute("aria-hidden", "true");
+
+    // Ensure light mode keeps hero text white over the dark overlay
+    const currentTheme = await page.locator("html").getAttribute("data-theme");
+    if (currentTheme !== "light") {
+      await page.click("#iea-theme-toggle");
+    }
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const heroColor = await page.locator(".iea-hero h1").evaluate((el) => getComputedStyle(el).color);
+    expect(heroColor).toBe("rgb(255, 255, 255)");
+  });
+
+  test("hero respects prefers-reduced-motion by rendering poster only without video", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await installMockSupabase(page);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".iea-hero-poster")).toBeVisible();
+    await expect(page.locator(".iea-hero-video")).toHaveCount(0);
+  });
 });
 
 test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => {

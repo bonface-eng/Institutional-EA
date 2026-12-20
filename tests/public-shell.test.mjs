@@ -36,6 +36,21 @@ test("public landing page is present, links to auth and marketing routes, and ha
   }
 });
 
+test("hero background video, poster, blur, solid overlay, and exact copy are present with no gradients", () => {
+  assert.match(html, /Automated MetaTrader 5 Trading/);
+  assert.match(html, /Trade with Structure, Discipline, and Built-In Risk Protection/);
+  assert.match(html, /Institutional EA connects to your MetaTrader 5 account to scan market structure, manage position risk automatically, and give you clear, real-time oversight from one clean dashboard\./);
+  assert.match(html, /Starts in practice mode by default\. You stay in control at every step\./);
+  assert.match(html, /src="\/Instituitional%20EA%20hero\.mp4"/);
+  assert.match(html, /poster="\/hero-poster\.jpg"/);
+  assert.match(html, /autoplay muted loop playsinline preload="metadata"/);
+  assert.match(html, /filter:\s*blur\(3\.5px\)/);
+  assert.match(html, /transform:\s*scale\(1\.06\)/);
+  assert.match(html, /background-color:\s*rgba\(0,\s*0,\s*0,\s*0\.56\)/);
+  assert.match(html, /prefers-reduced-motion:\s*reduce/);
+  assert.doesNotMatch(html, /gradient/i);
+});
+
 test("all asset references in index.html are root-relative for nested routes", () => {
   assert.doesNotMatch(html, /(src|href)="\.\//);
   assert.match(html, /src="\/runtime-config\.js"/);
