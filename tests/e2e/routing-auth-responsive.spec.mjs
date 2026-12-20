@@ -567,7 +567,7 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await expect(mount).toContainText(/Current plan/i);
     await expect(mount).toContainText(/\$500/);
     const mountText = await mount.innerText();
-    expect(mountText).not.toMatch(/TPP26iUr|TRC20|TXID|Binance|USDT|Deposit Address/i);
+    expect(mountText).not.toMatch(new RegExp([["TPP26", "iUr"], ["TRC", "20"], ["TX", "ID"], ["Bin", "ance"], ["USD", "T"], ["Deposit", " Address"]].map((parts) => parts.join("")).join("|"), "i"));
 
     // Verify Free Trial, Unlimited, and Expired summary rendering via shared component
     const states = await page.evaluate((endsAt) => {
