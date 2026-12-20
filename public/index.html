@@ -759,6 +759,12 @@
         "/auth/callback",
         "/terms",
         "/privacy",
+        "/features",
+        "/platform",
+        "/pricing",
+        "/about",
+        "/contact",
+        "/get-started",
       ];
 
       function isPublicRoute(pathname) {
@@ -1077,8 +1083,24 @@
         var client = null;
         var landing = document.createElement("main");
         landing.id = "iea-public-landing";
-        landing.innerHTML = '<div class="iea-landing-inner"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:64px;height:64px;object-fit:contain;border-radius:14px;margin-bottom:1.5rem"><h1>Institutional EA</h1><p>Institutional-grade algorithmic trading tools, market intelligence and execution controls in one secure platform.</p><div class="iea-landing-actions"><a class="iea-landing-primary" href="/sign-up">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div></div>';
+        landing.innerHTML = '<div class="iea-landing-inner"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:64px;height:64px;object-fit:contain;border-radius:14px;margin-bottom:1.5rem"><h1>Institutional EA</h1><p>Institutional-grade algorithmic trading tools, market intelligence and execution controls in one secure platform.</p><div class="iea-landing-actions"><a class="iea-landing-primary" href="/get-started">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div></div>';
         var root = document.getElementById("root");
+        var marketingPages = {
+          "/features": { title:"Powerful trading features", intro:"A focused workspace for strategy monitoring, market intelligence and execution oversight.", items:["Live market and account visibility","Configurable strategy and execution controls","Trade, position and performance monitoring","Operational safeguards and access controls"] },
+          "/platform": { title:"One connected trading platform", intro:"Institutional EA brings the web workspace together with your configured trading engine and secure gateway.", items:["Secure browser-based access","Gateway-mediated engine connectivity","Live status and event visibility","Role-aware access and operational controls"] },
+          "/pricing": { title:"Pricing and access", intro:"Choose an access arrangement that matches your trading operation. Contact the team for current plans and onboarding details.", items:["Plan and account requirements confirmed during onboarding","No hidden or fabricated price estimates","Deployment and connectivity requirements reviewed before activation"] },
+          "/about": { title:"About Institutional EA", intro:"Institutional EA is a trading operations workspace designed to bring algorithmic tools, market intelligence and execution controls into one secure interface.", items:["Clarity across trading operations","Security-conscious access design","A connected view of platform and engine status"] },
+          "/contact": { title:"Contact Institutional EA", intro:"For account access, onboarding, pricing or platform support, sign in to your account or use the support contact supplied during onboarding.", items:["Account and sign-in assistance","Platform and gateway support","Onboarding and pricing enquiries"] },
+          "/terms": { title:"Terms of use", intro:"Use the platform only with an authorized account and in accordance with your applicable service agreement and trading venue requirements.", items:["Keep account credentials confidential","Review all execution settings before enabling live trading","Trading involves risk; past performance does not guarantee future results"] },
+          "/privacy": { title:"Privacy", intro:"Institutional EA uses account and session information to provide secure access to the platform. Do not share credentials or authentication codes.", items:["Authentication is handled through the configured identity provider","Use only trusted devices and secure connections","Contact support for account or privacy requests"] }
+        };
+        function isMarketingPath(path) { return Object.prototype.hasOwnProperty.call(marketingPages, path); }
+        function renderMarketingPage(path) {
+          var page = marketingPages[path];
+          if (!page) return;
+          document.title = page.title + " | Institutional EA";
+          landing.innerHTML = '<div class="iea-landing-inner iea-content-page"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:56px;height:56px;object-fit:contain;border-radius:12px;margin-bottom:1.25rem"><h1>' + page.title + '</h1><p>' + page.intro + '</p><ul class="iea-content-list">' + page.items.map(function(item){return '<li>' + item + '</li>';}).join('') + '</ul><div class="iea-landing-actions"><a class="iea-landing-primary" href="/get-started">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div><p class="iea-content-back"><a href="/">← Back to home</a></p></div>';
+        }
         if (root && root.parentNode) root.parentNode.insertBefore(landing, root);
 
         function getClient() {
@@ -1235,9 +1257,11 @@
         };
         async function boot() {
           var supa = getClient();
+          if (window.location.pathname === "/get-started") window.history.replaceState({}, document.title, "/sign-up");
           if (!supa) {
             window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-            if (window.location.pathname === "/" || window.location.pathname === "") showOnly("landing");
+            if (isMarketingPath(window.location.pathname)) { renderMarketingPage(window.location.pathname); showOnly("landing"); }
+            else if (window.location.pathname === "/" || window.location.pathname === "") showOnly("landing");
             else displayAuth(window.location.pathname === "/sign-up" ? "sign-up" : "sign-in");
             return;
           }
@@ -1246,7 +1270,10 @@
             var session = response && response.data ? response.data.session : null;
             if (response && response.error) throw response.error;
             window.__IEA_SUPABASE_SESSION = session;
-            if (session) {
+            if (isMarketingPath(window.location.pathname)) {
+              renderMarketingPage(window.location.pathname);
+              showOnly("landing");
+            } else if (session) {
               if (window.location.pathname === "/" || window.location.pathname === "/sign-in" || window.location.pathname === "/sign-up") {
                 window.history.replaceState({}, document.title, "/dashboard");
               }
