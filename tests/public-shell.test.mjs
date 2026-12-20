@@ -116,6 +116,8 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   }
   assert.match(localMgrJs, /BACKOFF_STEPS_MS = \[2000, 4000, 8000, 16000, 32000, 60000\]/);
   assert.match(localMgrJs, /Open the Institutional EA desktop app on this computer to connect your trading engine\./);
+  assert.ok(localMgrJs.includes("analytics\\/equity"), "Starter chart gating must include analytics equity requests");
+  assert.match(pricingJs, /snap\.expiresAt \|\| snap\.trialEndsAt/, "expired paid plans must display their explicit expiry date");
 });
 
 test("hero background video, poster, blur, solid overlay, and exact copy are present with no gradients", () => {

@@ -12,7 +12,7 @@
   "use strict";
 
   var LOCAL_ORIGIN_RE = /^https?:\/\/(127\.0\.0\.1|localhost):8765(\/|$)/i;
-  var CHART_PATH_RE = /^\/api\/(market\/candles|chart\/drawings|signals)/i;
+  var CHART_PATH_RE = /^\/api\/(market\/candles|chart\/drawings|analytics\/equity|signals)/i;
   var BACKOFF_STEPS_MS = [2000, 4000, 8000, 16000, 32000, 60000];
 
   var originalFetch = window.fetch.bind(window);
