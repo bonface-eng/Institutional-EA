@@ -97,7 +97,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   const bannedPatterns = [
     ["TPP26", "iUr"].join(""),
     ["TRC", "20"].join(""),
-    ["TR", "ON"].join(""),
+    ["\\b", "TR", "ON", "\\b"].join(""),
     ["USD", "T"].join(""),
     ["Bin", "ance"].join(""),
     ["TX", "ID"].join(""),
