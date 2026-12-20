@@ -49,26 +49,11 @@
 
     <!-- Supabase SDK -- initialized after runtime-config; credentials from Vercel env vars -->
     <script>
-      // Supabase configuration — credentials are injected via Vercel environment variables.
-      // In production, set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the Vercel dashboard.
-      // For local development, the fallback values below are used.
-      // See vercel.json for the deployment configuration.
-      window.__IEA_SUPABASE_CONFIG = {
-        url: (function() {
-          // Try to read from Vercel env (if processed by Vite/Next/etc.)
-          // Fall back to the known Supabase project URL
-          return (
-            (typeof VITE_SUPABASE_URL !== "undefined" ? VITE_SUPABASE_URL : "") ||
-            "https://itnxilvehaeokxvauujk.supabase.co"
-          );
-        })(),
-        anonKey: (function() {
-          return (
-            (typeof VITE_SUPABASE_ANON_KEY !== "undefined" ? VITE_SUPABASE_ANON_KEY : "") ||
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1cmoiOiJidWlsZC1jb21tZW5pZSIsImlkIjoiNGNhZmI1YWE4ZWU5OTl1YXVqejhfIiwiaWF0IjoxNzMyNjQwMDAwLCJleHAiOjE3MzM0NzAwMDAsIm9yZyI6MC4wMDAwLCJvdXQiOiJlY2QtaWfSAwifQ.QyUVmwRzq1Y5K1lHMGGJ8K5p7I9YJw3aKfESu7qXx0"
-          );
-        })(),
-      };
+      // Public Supabase settings are generated at deploy time from Vercel environment variables.
+      // Never ship a placeholder or expired key as a production fallback.
+      window.__IEA_SUPABASE_CONFIG = window.__IEA_CONFIG__ && window.__IEA_CONFIG__.supabase
+        ? window.__IEA_CONFIG__.supabase
+        : null;
     </script>
 
     <!-- Supabase SDK -->
@@ -1138,8 +1123,31 @@
         }
         function displayAuth(tab) {
           showOnly("auth");
+          var errorBox = document.getElementById("iea-auth-error");
+          var successBox = document.getElementById("iea-auth-success");
+          if (errorBox) errorBox.style.display = "none";
+          if (successBox) successBox.style.display = "none";
           if (typeof window.switchAuthTab === "function") window.switchAuthTab(tab);
         }
+        window.showConfirmationScreen = function (email) {
+          var container = document.getElementById("iea-auth-form-container");
+          if (!container) return;
+          container.innerHTML = '<section style="text-align:center;padding:1rem 0"><h3 style="color:var(--iea-text-primary,#f3f4f6);margin:0 0 1rem">Confirm your email</h3><p style="color:var(--iea-text-muted,#9ca3af);line-height:1.6">We sent a confirmation link to <strong></strong>. Open that email and follow the link to activate your account.</p><button type="button" id="iea-confirm-resend" style="width:100%;padding:.8rem;margin-top:1rem;background:#3b82f6;border:0;border-radius:.5rem;color:#fff;font-weight:600;cursor:pointer">Resend confirmation email</button><button type="button" id="iea-confirm-back" style="width:100%;padding:.8rem;margin-top:.65rem;background:transparent;border:1px solid #394150;border-radius:.5rem;color:#e5e7eb;cursor:pointer">Back to sign in</button></section>';
+          container.querySelector("strong").textContent = email;
+          var resend = document.getElementById("iea-confirm-resend");
+          if (resend) resend.onclick = async function () {
+            resend.disabled = true;
+            try {
+              var result = await getClient().auth.resend({type:"signup",email:email,options:{emailRedirectTo:window.location.origin + "/auth/callback"}});
+              if (result.error) throw result.error;
+              if (typeof window.showSuccess === "function") window.showSuccess("Confirmation email sent. Check your inbox and spam folder.");
+            } catch (error) {
+              if (typeof window.showError === "function") window.showError(error.message || "Could not resend the confirmation email.");
+            } finally { resend.disabled = false; }
+          };
+          var back = document.getElementById("iea-confirm-back");
+          if (back) back.onclick = function () { displayAuth("sign-in"); };
+        };
         window.getSupabase = getClient;
         window.showAuthPage = function () { displayAuth("sign-in"); };
         window.hideAuthPage = function () { showOnly("dashboard"); };
