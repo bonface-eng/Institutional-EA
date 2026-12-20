@@ -54,7 +54,7 @@ node .\index.js  # Runs at http://127.0.0.1:8765
 
 1. Push repo to GitHub
 2. New Project > Import Git Repository in Vercel
-3. Framework Preset: **Other**; Build/Install: **Leave empty**; Output Directory: **public**
+3. Framework Preset: **Other**; Build Command: `npm run build`; Output Directory: **public**. The build generates `public/runtime-config.js` from the deployment environment.
 4. Environment Variables (Project > Settings > Environment Variables):
    - `GATEWAY_PASSWORD_HASH` — argon2 hash of master password
    - `GATEWAY_TOTP_SECRET` — base32-encoded TOTP secret
@@ -128,6 +128,9 @@ Follow `docs/VPS_RUNBOOK.md` step-by-step. Key steps:
 ## Available Scripts
 
 ```powershell
+npm ci
+npm test
+npm run build
 # Start gateway (development)
 cd C:\iea\app\gateway
 node .\index.js
