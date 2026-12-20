@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/index-1dd25618.css", import.meta.url), "utf8");
-const js = await readFile(new URL("../public/assets/index-bad240de.js", import.meta.url), "utf8");
+const js = await readFile(new URL("../public/assets/index-3dc15d44.js", import.meta.url), "utf8");
+const entJs = await readFile(new URL("../public/entitlements.js", import.meta.url), "utf8");
 const adapter = await readFile(new URL("../public/electron-api-web.js", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 const build = await readFile(new URL("../scripts/build-static.mjs", import.meta.url), "utf8");
@@ -36,6 +37,42 @@ test("public landing page is present, links to auth and marketing routes, and ha
   }
 });
 
+test("three-tier pricing model replaces legacy $50/month plan completely with no gradients", () => {
+  for (const required of [
+    "Free Trial",
+    "24 hours of full access. No payment required.",
+    "Start Free Trial",
+    "Starter",
+    "$499 one-time payment. 3 trade entries per day. Does not include live charts and market analysis.",
+    "Get Starter",
+    "Unlimited",
+    "$999 one-time payment. Unlimited trade entries. Every feature, including live charts and full market analysis.",
+    "Get Unlimited",
+    "Most Popular",
+    "00:00 UTC",
+    "$500",
+  ]) {
+    assert.ok(html.includes(required), "missing pricing text in index.html: " + required);
+  }
+  assert.match(html, /src="\/entitlements\.js"/);
+  assert.match(entJs, /start_iea_trial/);
+  assert.match(entJs, /get_iea_access/);
+  assert.match(entJs, /consume_iea_entry/);
+  assert.match(entJs, /submit_iea_payment/);
+  assert.match(entJs, /Your free trial has ended/);
+  assert.match(entJs, /Unlock live charts and market analysis with the Unlimited plan/);
+  assert.match(entJs, /Thank you\. We are confirming your payment and will activate your plan shortly\./);
+  assert.doesNotMatch(entJs, /gradient/i);
+
+  for (const banned of ["$50 ", "$50/", "$50<", "50 USDT", "50 USD", "/month", "per month", "Monthly UTC"]) {
+    assert.ok(!html.toLowerCase().includes(banned.toLowerCase()), "found legacy pricing in index.html: " + banned);
+    assert.ok(!js.toLowerCase().includes(banned.toLowerCase()), "found legacy pricing in JS bundle: " + banned);
+    assert.ok(!entJs.toLowerCase().includes(banned.toLowerCase()), "found legacy pricing in entitlements.js: " + banned);
+  }
+  assert.ok(!/\$50\b/.test(html), "found bare $50 in index.html");
+  assert.ok(!/\$50\b/.test(js), "found bare $50 in JS bundle");
+});
+
 test("hero background video, poster, blur, solid overlay, and exact copy are present with no gradients", () => {
   assert.match(html, /Automated MetaTrader 5 Trading/);
   assert.match(html, /Trade with Structure, Discipline, and Built-In Risk Protection/);
@@ -55,7 +92,7 @@ test("all asset references in index.html are root-relative for nested routes", (
   assert.doesNotMatch(html, /(src|href)="\.\//);
   assert.match(html, /src="\/runtime-config\.js"/);
   assert.match(html, /src="\/electron-api-web\.js"/);
-  assert.match(html, /src="\/assets\/index-bad240de\.js"/);
+  assert.match(html, /src="\/assets\/index-3dc15d44\.js"/);
   assert.match(html, /href="\/assets\/index-1dd25618\.css"/);
   assert.match(html, /src="\/institutional-ea-logo\.png"/);
 });
@@ -172,7 +209,7 @@ test("Vercel disables cleanUrls conflict and rewrites SPA routes cleanly without
   assert.ok(re.test("/positions"));
   assert.ok(re.test("/sign-in"));
   assert.ok(!re.test("/api/health"));
-  assert.ok(!re.test("/assets/index-bad240de.js"));
+  assert.ok(!re.test("/assets/index-3dc15d44.js"));
   assert.ok(!re.test("/runtime-config.js"));
   assert.ok(!re.test("/institutional-ea-logo.png"));
 });

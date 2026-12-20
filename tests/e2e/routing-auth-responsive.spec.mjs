@@ -108,6 +108,38 @@ async function installMockSupabase(page, options = {}) {
                   listeners.push(cb);
                   return { data: { subscription: { unsubscribe: function () {} } } };
                 }
+              },
+              rpc: async function (name) {
+                var mockAccess = ${JSON.stringify(options.mockAccess || {
+                  authenticated: true,
+                  plan: "free_trial",
+                  plan_name: "Free Trial",
+                  status: "trialing",
+                  seconds_remaining: 82800,
+                  chart_access: true,
+                  daily_entry_limit: null,
+                  entries_used_today: 0,
+                  entries_remaining_today: null,
+                  can_enter_trade: true,
+                  has_pending_payment: false,
+                  unlimited_upgrade_price: 999,
+                })};
+                if (name === "start_iea_trial" || name === "get_iea_access") {
+                  return { data: mockAccess, error: null };
+                }
+                if (name === "consume_iea_entry") {
+                  if (mockAccess.status === "expired") {
+                    return { data: { allowed: false, reason: "trial_expired", message: "Your free trial has ended." }, error: null };
+                  }
+                  if (mockAccess.plan === "starter" && mockAccess.entries_used_today >= 3) {
+                    return { data: { allowed: false, reason: "daily_limit_reached", message: "You have reached today's entry limit. Your allowance resets at 00:00 UTC, or upgrade to Unlimited for no daily limits." }, error: null };
+                  }
+                  return { data: { allowed: true, entries_used_today: (mockAccess.entries_used_today || 0) + 1 }, error: null };
+                }
+                if (name === "submit_iea_payment") {
+                  return { data: { ok: true, status: "pending", message: "Thank you. We are confirming your payment and will activate your plan shortly." }, error: null };
+                }
+                return { data: null, error: null };
               }
             };
           }
@@ -421,6 +453,107 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await page.fill("#iea-forgot-email", "trader@example.com");
     await page.locator("#iea-forgot-form button[type='submit']").click();
     await expect(page.locator("#iea-auth-success")).toContainText(/if an account exists/i);
+  });
+
+  test("free trial banner displays countdown and Upgrade button", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("#iea-entitlement-banner")).toContainText(/Your 24-hour free trial is active/i);
+    await expect(page.locator("#iea-entitlement-banner")).toContainText(/23:00:00|22:59:/);
+    await expect(page.locator("#iea-trial-expired-lock")).toHaveCount(0);
+  });
+
+  test("expired trial shows full-page non-dismissible lock screen with Sign Out working", async ({ page }) => {
+    await installMockSupabase(page, {
+      mockAccess: {
+        authenticated: true,
+        plan: "free_trial",
+        plan_name: "Free Trial",
+        status: "expired",
+        seconds_remaining: 0,
+        chart_access: false,
+        daily_entry_limit: 0,
+        entries_used_today: 0,
+        entries_remaining_today: 0,
+        can_enter_trade: false,
+        has_pending_payment: false,
+        unlimited_upgrade_price: 999,
+      },
+    });
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("#iea-trial-expired-lock")).toBeVisible();
+    await expect(page.locator("#iea-trial-expired-lock")).toContainText(/Your free trial has ended/i);
+    await page.locator("#iea-lock-signout").click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("starter plan shows entry usage indicator and replaces chart with upgrade panel", async ({ page }) => {
+    await installMockSupabase(page, {
+      mockAccess: {
+        authenticated: true,
+        plan: "starter",
+        plan_name: "Starter",
+        status: "active",
+        seconds_remaining: 0,
+        chart_access: false,
+        daily_entry_limit: 3,
+        entries_used_today: 2,
+        entries_remaining_today: 1,
+        can_enter_trade: true,
+        has_pending_payment: false,
+        unlimited_upgrade_price: 500,
+      },
+    });
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("#iea-entitlement-banner")).toContainText(/2 of 3 entries used today/i);
+    await expect(page.locator("#iea-starter-chart-lock")).toBeVisible();
+    await expect(page.locator("#iea-starter-chart-lock")).toContainText(/Unlock live charts and market analysis with the Unlimited plan/i);
+    await page.locator("#iea-chart-upgrade-btn").click();
+    await expect(page.locator("#iea-upgrade-modal")).toBeVisible();
+    await expect(page.locator("#iea-upgrade-modal")).toContainText(/\$500/);
+    await page.fill("#iea-up-ref", "TESTTXID1234567890");
+    await page.click("#iea-up-submit");
+    await expect(page.locator("#iea-up-msg")).toContainText(/Thank you\. We are confirming your payment/i);
+  });
+
+  test("unlimited plan shows no banners, no limits, and no lock overlays", async ({ page }) => {
+    await installMockSupabase(page, {
+      mockAccess: {
+        authenticated: true,
+        plan: "unlimited",
+        plan_name: "Unlimited",
+        status: "active",
+        seconds_remaining: 0,
+        chart_access: true,
+        daily_entry_limit: null,
+        entries_used_today: 12,
+        entries_remaining_today: null,
+        can_enter_trade: true,
+        has_pending_payment: false,
+        unlimited_upgrade_price: 0,
+      },
+    });
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.waitForTimeout(400);
+    await expect(page.locator("#iea-entitlement-banner")).toHaveCount(0);
+    await expect(page.locator("#iea-trial-expired-lock")).toHaveCount(0);
+    await expect(page.locator("#iea-starter-chart-lock")).toHaveCount(0);
   });
 });
 
