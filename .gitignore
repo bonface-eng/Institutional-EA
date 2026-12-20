@@ -1,3 +1,46 @@
 .vercel
 node_modules
 .env*
+# Node dependencies
+node_modules/
+
+# Windows installers and Electron binaries
+*.exe
+*.dll
+*.pak
+*.bin
+*.dat
+*.asar
+
+# Electron generated resources
+locales/
+resources/bin/
+resources/app.asar
+resources/logs/
+resources/data/
+resources/reports/
+
+# Private trading configurations
+resources/config/
+!resources/config/*.example.json
+!resources/config/*.example.yaml
+
+# MQL5 compiled files and logs
+*.ex5
+*.log
+*.bak
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Python generated files
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local backups
+*.bundle
+*.zip
