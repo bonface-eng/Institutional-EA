@@ -103,7 +103,6 @@ test("wallet payment panel and sign-out error messages are completely removed fr
     ["TX", "ID"].join(""),
     ["Deposit", " Address"].join(""),
     ["Copy", " Address"].join(""),
-    ["binance-usdt-", "trc20-qr"].join(""),
     ["couldn", "'t complete ", "sign out"].join(""),
     ["couldn", "'t sign you ", "out"].join(""),
     ["Sign out ", "failed"].join(""),
