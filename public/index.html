@@ -78,6 +78,10 @@
       #iea-header nav { align-items:center; flex-wrap:wrap; }
       #iea-public-landing { box-sizing:border-box; min-height:100vh; width:100%; padding:clamp(7rem,14vh,10rem) clamp(1.25rem,5vw,4rem) 4rem; display:flex; align-items:center; justify-content:center; text-align:center; background:radial-gradient(ellipse at 50% 0%,rgba(59,130,246,.16),transparent 48%),linear-gradient(135deg,#0a0a0c 0%,#161b22 100%); color:#f3f4f6; }
       #iea-public-landing .iea-landing-inner { width:min(100%,900px); margin:0 auto; }
+      #iea-public-landing .iea-content-list { display:grid; gap:.8rem; max-width:680px; margin:0 auto 2rem; padding:0; list-style:none; text-align:left; }
+      #iea-public-landing .iea-content-list li { padding:1rem 1.1rem; border:1px solid rgba(148,163,184,.2); border-radius:.75rem; background:rgba(255,255,255,.035); color:#d1d5db; line-height:1.5; }
+      #iea-public-landing .iea-content-back { margin:1.5rem auto 0; font-size:.95rem; }
+      #iea-public-landing .iea-content-back a { color:#93c5fd; text-decoration:none; }
       #iea-public-landing h1 { margin:0 0 1.25rem; font-size:clamp(2.4rem,6vw,4.5rem); line-height:1.08; font-weight:750; letter-spacing:-.045em; }
       #iea-public-landing p { max-width:700px; margin:0 auto 2rem; color:#aab3c2; font-size:clamp(1rem,2vw,1.25rem); line-height:1.7; }
       .iea-landing-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:1rem; }
@@ -93,7 +97,8 @@
       #iea-auth-form-container form { display:flex; flex-direction:column; gap:1rem; }
       #iea-auth-form-container label { display:block; margin-bottom:.45rem; }
       #iea-auth-form-container input:not([type=checkbox]) { box-sizing:border-box; display:block; width:100%; min-height:44px; }
-      #iea-auth-form-container button[type=submit] { min-height:46px; }\n      #iea-auth-submit { display:none !important; }
+      #iea-auth-form-container button[type=submit] { min-height:46px; }
+      #iea-auth-submit { display:none !important; }
       #iea-auth-page [id^="iea-switch-to-"] { color:#60a5fa; cursor:pointer; text-decoration:underline; }
       #iea-boot-splash { min-height:100vh; }
       #root { width:100%; min-width:0; }
@@ -759,6 +764,12 @@
         "/auth/callback",
         "/terms",
         "/privacy",
+        "/features",
+        "/platform",
+        "/pricing",
+        "/about",
+        "/contact",
+        "/get-started",
       ];
 
       function isPublicRoute(pathname) {
@@ -1077,8 +1088,24 @@
         var client = null;
         var landing = document.createElement("main");
         landing.id = "iea-public-landing";
-        landing.innerHTML = '<div class="iea-landing-inner"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:64px;height:64px;object-fit:contain;border-radius:14px;margin-bottom:1.5rem"><h1>Institutional EA</h1><p>Institutional-grade algorithmic trading tools, market intelligence and execution controls in one secure platform.</p><div class="iea-landing-actions"><a class="iea-landing-primary" href="/sign-up">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div></div>';
+        landing.innerHTML = '<div class="iea-landing-inner"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:64px;height:64px;object-fit:contain;border-radius:14px;margin-bottom:1.5rem"><h1>Institutional EA</h1><p>Institutional-grade algorithmic trading tools, market intelligence and execution controls in one secure platform.</p><div class="iea-landing-actions"><a class="iea-landing-primary" href="/get-started">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div></div>';
         var root = document.getElementById("root");
+        var marketingPages = {
+          "/features": { title:"Powerful trading features", intro:"A focused workspace for strategy monitoring, market intelligence and execution oversight.", items:["Live market and account visibility","Configurable strategy and execution controls","Trade, position and performance monitoring","Operational safeguards and access controls"] },
+          "/platform": { title:"One connected trading platform", intro:"Institutional EA brings the web workspace together with your configured trading engine and secure gateway.", items:["Secure browser-based access","Gateway-mediated engine connectivity","Live status and event visibility","Role-aware access and operational controls"] },
+          "/pricing": { title:"Pricing and access", intro:"Choose an access arrangement that matches your trading operation. Contact the team for current plans and onboarding details.", items:["Plan and account requirements confirmed during onboarding","No hidden or fabricated price estimates","Deployment and connectivity requirements reviewed before activation"] },
+          "/about": { title:"About Institutional EA", intro:"Institutional EA is a trading operations workspace designed to bring algorithmic tools, market intelligence and execution controls into one secure interface.", items:["Clarity across trading operations","Security-conscious access design","A connected view of platform and engine status"] },
+          "/contact": { title:"Contact Institutional EA", intro:"For account access, onboarding, pricing or platform support, sign in to your account or use the support contact supplied during onboarding.", items:["Account and sign-in assistance","Platform and gateway support","Onboarding and pricing enquiries"] },
+          "/terms": { title:"Terms of use", intro:"Use the platform only with an authorized account and in accordance with your applicable service agreement and trading venue requirements.", items:["Keep account credentials confidential","Review all execution settings before enabling live trading","Trading involves risk; past performance does not guarantee future results"] },
+          "/privacy": { title:"Privacy", intro:"Institutional EA uses account and session information to provide secure access to the platform. Do not share credentials or authentication codes.", items:["Authentication is handled through the configured identity provider","Use only trusted devices and secure connections","Contact support for account or privacy requests"] }
+        };
+        function isMarketingPath(path) { return Object.prototype.hasOwnProperty.call(marketingPages, path); }
+        function renderMarketingPage(path) {
+          var page = marketingPages[path];
+          if (!page) return;
+          document.title = page.title + " | Institutional EA";
+          landing.innerHTML = '<div class="iea-landing-inner iea-content-page"><img src="./institutional-ea-logo.png" alt="Institutional EA" style="width:56px;height:56px;object-fit:contain;border-radius:12px;margin-bottom:1.25rem"><h1>' + page.title + '</h1><p>' + page.intro + '</p><ul class="iea-content-list">' + page.items.map(function(item){return '<li>' + item + '</li>';}).join('') + '</ul><div class="iea-landing-actions"><a class="iea-landing-primary" href="/get-started">Get Started</a><a class="iea-landing-secondary" href="/sign-in">Sign In</a></div><p class="iea-content-back"><a href="/">← Back to home</a></p></div>';
+        }
         if (root && root.parentNode) root.parentNode.insertBefore(landing, root);
 
         function getClient() {
@@ -1235,9 +1262,11 @@
         };
         async function boot() {
           var supa = getClient();
+          if (window.location.pathname === "/get-started") window.history.replaceState({}, document.title, "/sign-up");
           if (!supa) {
             window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-            if (window.location.pathname === "/" || window.location.pathname === "") showOnly("landing");
+            if (isMarketingPath(window.location.pathname)) { renderMarketingPage(window.location.pathname); showOnly("landing"); }
+            else if (window.location.pathname === "/" || window.location.pathname === "") showOnly("landing");
             else displayAuth(window.location.pathname === "/sign-up" ? "sign-up" : "sign-in");
             return;
           }
@@ -1246,7 +1275,10 @@
             var session = response && response.data ? response.data.session : null;
             if (response && response.error) throw response.error;
             window.__IEA_SUPABASE_SESSION = session;
-            if (session) {
+            if (isMarketingPath(window.location.pathname)) {
+              renderMarketingPage(window.location.pathname);
+              showOnly("landing");
+            } else if (session) {
               if (window.location.pathname === "/" || window.location.pathname === "/sign-in" || window.location.pathname === "/sign-up") {
                 window.history.replaceState({}, document.title, "/dashboard");
               }
