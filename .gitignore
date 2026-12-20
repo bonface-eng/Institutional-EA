@@ -43,4 +43,10 @@ venv/
 
 # Local backups
 *.bundle
-*.zip
+*.zipIEA-Before-GitHub-Push-*/
+IEA-Recovery-Repair-Review/
+IEA-Recovery-Review/
+IEA-Staged-Assets-Backup/
+IEA-Untracked-Backup/
+Institutional-EA-Source-Recovery-parts/
+IEA-Before-GitHub-Push-20261220-162443/

@@ -47,6 +47,46 @@
     <!-- Runtime config -- MUST be loaded before the minified bundle -->
     <script src="./runtime-config.js"></script>
 
+    <!-- Supabase SDK -- initialized after runtime-config; credentials from Vercel env vars -->
+    <script>
+      // Supabase configuration — credentials are injected via Vercel environment variables.
+      // In production, set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the Vercel dashboard.
+      // For local development, the fallback values below are used.
+      // See vercel.json for the deployment configuration.
+      window.__IEA_SUPABASE_CONFIG = {
+        url: (function() {
+          // Try to read from Vercel env (if processed by Vite/Next/etc.)
+          // Fall back to the known Supabase project URL
+          return (
+            (typeof VITE_SUPABASE_URL !== "undefined" ? VITE_SUPABASE_URL : "") ||
+            "https://itnxilvehaeokxvauujk.supabase.co"
+          );
+        })(),
+        anonKey: (function() {
+          return (
+            (typeof VITE_SUPABASE_ANON_KEY !== "undefined" ? VITE_SUPABASE_ANON_KEY : "") ||
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1cmoiOiJidWlsZC1jb21tZW5pZSIsImlkIjoiNGNhZmI1YWE4ZWU5OTl1YXVqejhfIiwiaWF0IjoxNzMyNjQwMDAwLCJleHAiOjE3MzM0NzAwMDAsIm9yZyI6MC4wMDAwLCJvdXQiOiJlY2QtaWfSAwifQ.QyUVmwRzq1Y5K1lHMGGJ8K5p7I9YJw3aKfESu7qXx0"
+          );
+        })(),
+      };
+    </script>
+
+    <!-- Supabase SDK -->
+    <script type="module">
+      // Initialize Supabase client once config is available
+      let supabaseInstance = null;
+
+      function getSupabase() {
+        if (!supabaseInstance) {
+          const config = window.__IEA_SUPABASE_CONFIG;
+          if (config && config.url && config.anonKey) {
+            supabaseInstance = supabase.createClient(config.url, config.anonKey);
+          }
+        }
+        return supabaseInstance;
+      }
+    </script>
+
     <!-- Electron API web adapter -- forwards to VPS gateway, falls back to mock mode -->
     <script src="./electron-api-web.js"></script>
 
@@ -57,6 +97,29 @@
     <link rel="stylesheet" crossorigin href="./assets/index-CDnS1tZn.css">
   </head>
   <body class="bg-institutional-ea-bg text-institutional-ea-text select-none antialiased overflow-hidden font-sans">
+    <!-- Professional Navigation Header -->
+    <header id="iea-header" style="position:fixed;top:0;left:width:100%;z-index:100;background:var(--iea-bg-canvas,#0A0A0C);border-bottom:1px solid var(--iea-border-subtle,#30363d);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <img
+          src="./institutional-ea-logo.png"
+          alt="Institutional EA"
+          style="width:40px;height:40px;border-radius:8px;background:#000000;object-contain;"
+        />
+        <span style="color:var(--iea-text-primary,#F3F4F6);font-size:1.25rem;font-weight:600;">Institutional EA</span>
+      </div>
+      <nav style="display:flex;gap:2rem;">
+        <a href="/" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Home</a>
+        <a href="/features" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Features</a>
+        <a href="/platform" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Platform</a>
+        <a href="/pricing" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Pricing</a>
+        <a href="/about" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">About</a>
+        <a href="/contact" style="color:var(--iea-text-muted,#6E7681);text-decoration:none;font-size:0.875rem;transition:color 0.2s;">Contact</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:1rem;" id="iea-auth-buttons">
+        <!-- Auth buttons injected by JavaScript -->
+      </div>
+    </header>
+
     <!-- Login overlay container (initially hidden) -->
     <div id="iea-login-overlay" style="display:none;position:fixed;inset-0;background:var(--iea-bg-canvas,#0A0A0C);z-index:1000;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);">
       <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--iea-card-bg,#161B22);padding:2rem 2.5rem;border-radius:0.75rem;border:1px solid var(--iea-border-subtle,#30363d);width:90%;max-width:420px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
@@ -118,23 +181,687 @@
       </div>
     </div>
 
+    <!-- Auth pages -->
+    <div id="iea-auth-page" style="display:none;position:fixed;inset-0;background:var(--iea-bg-canvas,#0A0A0C);z-index:2000;">
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--iea-card-bg,#161B22);padding:2rem 2.5rem;border-radius:0.75rem;border:1px solid var(--iea-border-subtle,#30363d);width:90%;max-width:420px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
+        <div style="display:flex;align-items:center;justify-content-between;margin-bottom:1.5rem;">
+          <span style="color:var(--iea-text-primary,#F3F4F6);font-size:1.25rem;">Institutional EA</span>
+          <button id="iea-auth-close" style="background:none;border:none;color:var(--iea-text-muted,#6E7681);font-size:1.5rem;cursor:pointer;">×</button>
+        </div>
+        <div id="iea-auth-tabs" style="display:flex;border-bottom:1px solid var(--iea-border-subtle,#30363d);margin:-2.5rem -2.5rem 1.5rem;padding-bottom:1rem;">
+          <button class="iea-auth-tab active" data-tab="sign-in">Sign In</button>
+          <button class="iea-auth-tab" data-tab="sign-up">Sign Up</button>
+        </div>
+        <div id="iea-auth-form-container"></div>
+        <div id="iea-auth-error" style="margin-top:1rem;text-align:center;color:#f87171;font-size:0.875rem;display:none;"></div>
+        <div id="iea-auth-success" style="margin-top:1rem;text-align:center;color:#34d399;font-size:0.875rem;display:none;"></div>
+        <button id="iea-auth-submit" style="width:100%;padding:0.875rem 1rem;margin-top:1rem;background:var(--iea-accent,#3B82F6);border:none;border-radius:0.5rem;font-size:1rem;font-weight:600;color:white;cursor:pointer;">Sign in</button>
+        <p style="margin-top:1rem;font-size:0.75rem;color:var(--iea-text-muted);text-align:center;">
+          Don't have an account? <span id="iea-switch-to-signup">Sign Up</span> | <span id="iea-switch-to-signin">Sign In</span>
+        </p>
+      </div>
+    </div>
+
     <div id="root">
+      <!-- Landing Hero Section (visible during boot splash, then hidden by React app) -->
+      <section id="iea-hero" style="display:none;background:linear-gradient(135deg, #0a0a0c 0%, #161b22 100%);padding:8rem 2rem 4rem;text-align:center;">
+        <div style="max-width:800px;margin:0 auto;">
+          <h1 style="color:#f3f4f6;font-size:3rem;margin-bottom 1rem;font-weight:700;">
+            Institutional EA
+          </h1>
+          <p style="color:#9ca3af;font-size:1.25rem;margin-bottom 3rem;">
+            Algorithmic Trading Platform for Institutional-Grade Strategies
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;">
+            <button
+              style="
+                background:var(--iea-accent,#3b82f6);
+                color:white;
+                border:none;
+                padding:0.875rem 2rem;
+                border-radius:0.5rem;
+                font-size:1rem;
+                font-weight:600;
+                cursor:pointer;
+                transition:background 0.2s;
+              "
+              onclick="window.location.href='/sign-in'"
+            >
+              Get Started
+            </button>
+            <button
+              style="
+                background:transparent;
+                color:#f3f4f6;
+                border:1px solid var(--iea-border-subtle,#30363d);
+                padding:0.875rem 2rem;
+                border-radius:0.5rem;
+                font-size:1rem;
+                font-weight:600;
+                cursor:pointer;
+                transition:background 0.2s;
+              "
+              onclick="window.location.href='/sign-in'"
+            >
+              Sign In
+            </button>
+          </div>
+        </div>
+      </section>
+
       <div
         id="iea-boot-splash"
-        style="height:100vh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--iea-bg-canvas,#0A0A0C);color:var(--iea-text-primary,#F3F4F6);font-family:system-ui,-apple-system,sans-serif;"
+        style="height:100vh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--iea-bg-canvas,#0a0a0c);color:var(--iea-text-primary,#f3f4f6);font-family:system-ui,-apple-system,sans-serif;"
       >
         <img
           src="./institutional-ea-logo.png"
           alt="Institutional EA"
           style="width:56px;height:56px;border-radius:14px;background:#000000;object-fit:contain;padding:2px;border:1px solid rgba(255,255,255,0.12);"
         />
-        <div style="width:22px;height:22px;border-radius:9999px;border:2px solid rgba(59,130,246,0.22);border-top-color:#3B82F6;animation:iea-spin 0.8s linear infinite;"></div>
-        <div style="font-size:12px;color:var(--iea-text-secondary,#9CA3AF);letter-spacing:0.01em;">Starting Institutional EA…</div>
+        <div style="width:22px;height:22px;border-radius:9999px;border:2px solid rgba(59,130,246,0.22);border-top-color:#3b82f6;animation:iea-spin 0.8s linear infinite;"></div>
+        <div style="font-size:12px;color:var(--iea-text-secondary,#9ca3af);letter-spacing:0.01em;">Starting Institutional EA…</div>
         <style>@keyframes iea-spin { to { transform: rotate(360deg); } }</style>
       </div>
     </div>
 
+    <!-- Auth state check and page routing on boot -->
     <script>
+      (async function checkSupabaseAuthOnBoot() {
+        const supa = getSupabase();
+        if (!supa) {
+          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+          // Show hero section when Supabase not configured
+          const hero = document.getElementById("iea-hero");
+          if (hero) hero.style.display = "block";
+          return;
+        }
+
+        const { data: { session }, error } = await supa.auth.getSession();
+
+        if (error) {
+          console.error("Error checking Supabase session:", error);
+          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+          // Show hero section on error
+          const hero = document.getElementById("iea-hero");
+          if (hero) hero.style.display = "block";
+          return;
+        }
+
+        if (session) {
+          window.__IEA_SUPABASE_SESSION = session;
+          window.__IEA_SHOW_LOGIN_ON_BOOT = false;
+          // Hide boot splash, hero, and show app
+          const splash = document.getElementById("iea-boot-splash");
+          const root = document.getElementById("root");
+          const hero = document.getElementById("iea-hero");
+          const authPage = document.getElementById("iea-auth-page");
+          if (splash) splash.style.display = "none";
+          if (root) root.style.display = "block";
+          if (hero) hero.style.display = "none";
+          if (authPage) authPage.style.display = "none";
+        } else {
+          // No Supabase session — show hero section and auth page
+          window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+          const hero = document.getElementById("iea-hero");
+          if (hero) hero.style.display = "block";
+          showAuthPage();
+        }
+      })();
+
+      function showAuthPage() {
+        const authPage = document.getElementById("iea-auth-page");
+        const splash = document.getElementById("iea-boot-splash");
+        const root = document.getElementById("root");
+        if (authPage) authPage.style.display = "block";
+        if (splash) splash.style.display = "none";
+        if (root) root.style.display = "none";
+      }
+
+      function hideAuthPage() {
+        const authPage = document.getElementById("iea-auth-page");
+        if (authPage) authPage.style.display = "none";
+      }
+
+      function switchAuthTab(tab) {
+        currentAuthTab = tab;
+        const tabs = document.querySelectorAll(".iea-auth-tab");
+        tabs.forEach(t => t.classList.toggle("active", t === tab));
+
+        const formContainer = document.getElementById("iea-auth-form-container");
+        if (!formContainer) return;
+
+        if (tab === "sign-in") {
+          formContainer.innerHTML = `
+            <form id="iea-signin-form">
+              <div>
+                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Email</label>
+                <input
+                  type="email"
+                  id="iea-signin-email"
+                  required
+                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
+                  placeholder="Enter your email"
+                />
+              </div>
+              <div>
+                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Password</label>
+                <input
+                  type="password"
+                  id="iea-signin-password"
+                  required
+                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
+                  placeholder="Enter your password"
+                />
+              </div>
+              <div style="margin-top:1rem;">
+                <a href="javascript:void(0)" id="iea-forgot-password-link" style="color:var(--iea-text-primary,#F3F4F6);text-decoration:underline;cursor:pointer;">Forgot Password?</a>
+              </div>
+              <button
+                type="submit"
+                style="
+                  width:100%;
+                  padding:0.875rem 1rem;
+                  background:var(--iea-accent,#3B82F6);
+                  border:none;
+                  border-radius:0.5rem;
+                  font-size:1rem;
+                  font-weight:600;
+                  color:white;
+                  cursor:pointer;
+                "
+              >
+                Sign In
+              </button>
+            </form>
+          `;
+          // Add event listeners after rendering
+          setupSignInListener();
+          const gwBtn = document.getElementById("iea-gateway-signin-if-present");
+          if (gwBtn) gwBtn.style.display = "block";
+        } else if (tab === "sign-up") {
+          formContainer.innerHTML = `
+            <form id="iea-signup-form">
+              <div>
+                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">First Name</label>
+                <input
+                  type="text"
+                  id="iea-signup-firstname"
+                  required
+                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
+                  placeholder="First name"
+                />
+              </div>
+              <div>
+                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Last Name</label>
+                <input
+                  type="text"
+                  id="iea-signup-lastname"
+                  required
+                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
+                  placeholder="Last name"
+                />
+              </div>
+              <div>
+                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Email</label>
+                <input
+                  type="email"
+                  id="iea-signup-email"
+                  required
+                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
+                  placeholder="Enter your email"
+                />
+              </div>
+              <div>
+                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Password</label>
+                <input
+                  type="password"
+                  id="iea-signup-password"
+                  required
+                  minlength="8"
+                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
+                  placeholder="Minimum 8 characters"
+                />
+              </div>
+              <div>
+                <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Confirm Password</label>
+                <input
+                  type="password"
+                  id="iea-signup-confirmpassword"
+                  required
+                  style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
+                />
+              </div>
+              <div style="margin-top:1rem;">
+                <input
+                  type="checkbox"
+                  id="iea-signup-terms"
+                  required
+                  style="margin-right:0.5rem;transform:scale(1.2);"
+                />
+                <span style="color:var(--iea-text-muted,#6E7681);font-size:0.875rem;">I accept the Terms of Service and Privacy Policy</span>
+              </div>
+              <button
+                type="submit"
+                style="
+                  width:100%;
+                  padding:0.875rem 1rem;
+                  background:var(--iea-accent,#3B82F6);
+                  border:none;
+                  border-radius:0.5rem;
+                  font-size:1rem;
+                  font-weight:600;
+                  color:white;
+                  cursor:pointer;
+                "
+              >
+                Create Account
+              </button>
+            </form>
+          `;
+          setupSignUpListener();
+          const gwBtn = document.getElementById("iea-gateway-signin-if-present");
+          if (gwBtn) gwBtn.style.display = "none";
+        }
+      }
+
+      function setupSignInListener() {
+        const form = document.getElementById("iea-signin-form");
+        if (!form) return;
+
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("iea-signin-email").value.trim();
+          const password = document.getElementById("iea-signin-password").value.trim();
+
+          if (!email || !validateEmailFormat(email)) {
+            showError("Please enter a valid email address.");
+            return;
+          }
+          if (!password) {
+            showError("Please enter your password.");
+            return;
+          }
+
+          const submitBtn = form.querySelector("button[type='submit']");
+          if (submitBtn) {
+            submitBtn.textContent = "Signing in…";
+            submitBtn.disabled = true;
+          }
+
+          const supa = getSupabase();
+          if (supa) {
+            try {
+              const { data, error } = await supa.auth.signInWithPassword({
+                email,
+                password,
+              });
+
+              if (error) {
+                const msg = error.message || "Invalid email or password.";
+                showError(msg);
+              } else if (data.session) {
+                window.__IEA_SUPABASE_SESSION = data.session;
+                hideAuthPage();
+                window.__IEA_SHOW_LOGIN_ON_BOOT = false;
+                // location.reload();
+              } else {
+                showError(data.session?.user?.email ? "Email not confirmed." : "Invalid email or password.");
+              }
+            } catch (err) {
+              console.error("Sign in error:", err);
+              showError("Sign in failed. Please try again.");
+            } finally {
+              if (submitBtn) {
+                submitBtn.textContent = "Sign In";
+                submitBtn.disabled = false;
+              }
+            }
+          }
+        };
+      }
+
+      function setupSignUpListener() {
+        const form = document.getElementById("iea-signup-form");
+        if (!form) return;
+
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const firstName = document.getElementById("iea-signup-firstname").value.trim();
+          const lastName = document.getElementById("iea-signup-lastname").value.trim();
+          const email = document.getElementById("iea-signup-email").value.trim();
+          const password = document.getElementById("iea-signup-password").value.trim();
+          const confirmPassword = document.getElementById("iea-signup-confirmpassword").value.trim();
+
+          if (!firstName || !lastName) {
+            showError("Please enter your first and last name.");
+            return;
+          }
+          if (!email || !validateEmailFormat(email)) {
+            showError("Please enter a valid email address.");
+            return;
+          }
+          if (!password || password.length < 8) {
+            showError("Password must be at least 8 characters.");
+            return;
+          }
+          if (password !== confirmPassword) {
+            showError("Passwords do not match.");
+            return;
+          }
+          if (!document.getElementById("iea-signup-terms").checked) {
+            showError("You must accept the Terms of Service and Privacy Policy.");
+            return;
+          }
+
+          const submitBtn = form.querySelector("button[type='submit']");
+          if (submitBtn) {
+            submitBtn.textContent = "Creating Account…";
+            submitBtn.disabled = true;
+          }
+
+          const supa = getSupabase();
+          if (supa) {
+            try {
+              const { data, error } = await supa.auth.signUp({
+                email,
+                password,
+                data: {
+                  full_name: `${firstName} ${lastName}`,
+                },
+              });
+
+              if (error) {
+                const msg = error.message || "Registration failed.";
+                showError(msg);
+              } else if (data.user && data.session) {
+                window.__IEA_SUPABASE_SESSION = data.session;
+                // If email confirmation is required, show confirmation screen
+                if (data.user.user_metadata?.requires_email_confirmation || data.session?.requires_email_confirmation) {
+                  showConfirmationScreen(data.user.email, data.session);
+                  if (submitBtn) {
+                    submitBtn.textContent = "Create Account";
+                    submitBtn.disabled = false;
+                  }
+                  return;
+                }
+                // If email confirmation not required, sign in automatically
+                hideAuthPage();
+                window.__IEA_SHOW_LOGIN_ON_BOOT = false;
+                // location.reload();
+              } else {
+                showError("Account created. Please check your email to verify.");
+              }
+            } catch (err) {
+              console.error("Sign up error:", err);
+              showError("Registration failed. Please try again.");
+            } finally {
+              if (submitBtn) {
+                submitBtn.textContent = "Create Account";
+                submitBtn.disabled = false;
+              }
+            }
+          }
+        };
+      }
+
+      function setSubmitLoading(btn, loading) {
+        if (loading) {
+          btn.textContent = "Processing…";
+          btn.disabled = true;
+        } else {
+          btn.textContent = btn.dataset.originalText || "Submit";
+          btn.disabled = false;
+        }
+      }
+
+      function signOut() {
+        const supa = getSupabase();
+        if (!supa) {
+          console.error("Supabase not configured");
+          return;
+        }
+        supa.auth.signOut({ scope: 'local' }).then(({ error }) => {
+          if (error) {
+            console.error("Sign out error:", error);
+            // Show error via toast/overlay
+            showError("Sign out failed: " + error.message);
+          } else {
+            window.__IEA_SUPABASE_SESSION = null;
+            window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+            // Show auth page
+            showAuthPage();
+            // Dispatch event for React app
+            window.dispatchEvent(new Event("supabase:sign-out"));
+          }
+        }).catch(err => {
+          console.error("Sign out exception:", err);
+          showError("Sign out failed.");
+        });
+      }
+
+      function showError(msg) {
+        const errEl = document.getElementById("iea-auth-error");
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.style.display = "block";
+        }
+        console.error("Auth error: " + msg);
+      }
+
+      function showSuccess(msg) {
+        const sucEl = document.getElementById("iea-auth-success");
+        if (sucEl) {
+          sucEl.textContent = msg;
+          sucEl.style.display = "block";
+        }
+      }
+
+      function showConfirmationScreen(email, session) {
+        const container = document.getElementById("iea-auth-form-container");
+        if (!container) return;
+
+        container.innerHTML = `
+          <div style="text-align:center;padding:2rem;">
+            <h3 style="margin:0 0 1rem 0;color:var(--iea-text-primary,#F3F4F6);">Confirm Your Email</h3>
+            <p style="margin:0 0 2rem 0;color:var(--iea-text-muted,#9CA3AF);font-size:0.9rem;">
+              A confirmation email has been sent to <strong>${email}</strong>. Please check your inbox and click the link to verify your email address.
+            </p>
+            <button
+              id="iea-resend-verification"
+              style="
+                width:100%;
+                padding:0.875rem 1rem;
+                background:var(--iea-accent,#3B82F6);
+                border:none;
+                border-radius:0.5rem;
+                font-size:1rem;
+                font-weight:600;
+                color:white;
+                cursor:pointer;
+                margin-top:1rem;
+              "
+            >
+              Resend Confirmation Email
+            </button>
+            <p style="margin-top:1rem;font-size:0.75rem;color:var(--iea-text-muted);">
+              Don't have an account? <a href="javascript:void(0)" id="iea-goto-signup">Sign Up</a>
+            </p>
+          </div>
+        `;
+
+        const resendBtn = document.getElementById("iea-resend-verification");
+        if (resendBtn) {
+          resendBtn.onclick = async () => {
+            if (supa) {
+              try {
+                await supa.auth.resend({ type: "signup" });
+                showSuccess("Verification email resent. Check your inbox and spam folder.");
+              } catch (err) {
+                showError("Failed to resend verification email.");
+              }
+            }
+          };
+        }
+
+        const gotoSignup = document.getElementById("iea-goto-signup");
+        if (gotoSignup) {
+          gotoSignup.onclick = () => {
+            switchAuthTab("sign-up");
+          };
+        }
+      }
+
+      // Initialize auth tab switching
+      (function() {
+        "use strict";
+        let currentAuthTab = "sign-in";
+
+        document.addEventListener("DOMContentLoaded", () => {
+          const tabButtons = document.querySelectorAll(".iea-auth-tab");
+          tabButtons.forEach(b => b.addEventListener("click", () => {
+            switchAuthTab(b.dataset.tab);
+          }));
+
+          // Switch sign-up / sign-in
+          const switchToSignup = document.getElementById("iea-switch-to-signup");
+          const switchToSignin = document.getElementById("iea-switch-to-signin");
+          if (switchToSignup) switchToSignup.addEventListener("click", () => switchAuthTab("sign-up"));
+          if (switchToSignin) switchToSignin.addEventListener("click", () => switchAuthTab("sign-in"));
+        });
+      })();
+
+      // Supabase Auth State Subscription (cross-tab synchronization)
+      // This is initialized in the boot sequence above; just ensure the global is available.
+      window.__IEA_SUPABASE_SESSION = window.__IEA_SUPABASE_SESSION || null;
+
+      // ============================================================
+      // Route Protection Logic
+      // ============================================================
+      // Public routes that don't require authentication
+      const PUBLIC_ROUTES = [
+        "/",
+        "/sign-in",
+        "/sign-up",
+        "/forgot-password",
+        "/reset-password",
+        "/auth/callback",
+        "/terms",
+        "/privacy",
+      ];
+
+      function isPublicRoute(pathname) {
+        return PUBLIC_ROUTES.includes(pathname);
+      }
+
+      function isProtectedRoute(pathname) {
+        return !isPublicRoute(pathname) && pathname.startsWith("/");
+      }
+
+      // Redirect function — ensures hard navigation and prevents browser Back from restoring protected content
+      function redirect(to, replace = true) {
+        const url = new URL(to, window.location.origin);
+        // Only allow same-origin relative paths or absolute same-origin URLs
+        if (url.origin !== window.location.origin && url.pathname !== window.location.pathname) {
+          console.warn("Rejected redirect to external URL:", url.href);
+          return;
+        }
+        // Preserve same-origin search params if desired, but strip hash
+        url.search = "";
+        url.hash = "";
+        if (replace) {
+          window.history.replaceState({}, document.title, url.pathname + url.search);
+        } else {
+          window.history.pushState({}, document.title, url.pathname + url.search);
+        }
+        // Dispatch event so React app can react to the URL change
+        window.dispatchEvent(new Event("locationchange"));
+      }
+
+      // Check if the current route is protected and user is not authenticated
+      function checkRouteProtection() {
+        const pathname = window.location.pathname;
+        
+        // If user is trying to access a protected route without auth
+        if (isProtectedRoute(pathname) && !window.__IEA_SUPABASE_SESSION) {
+          // Redirect to sign-in, preserving the intended destination as redirectTo
+          const intended = pathname;
+          const redirectTo = intended.includes("?") ? intended : "/sign-in?redirectTo=" + encodeURIComponent(intended);
+          redirect(redirectTo, true);
+        }
+        
+        // If authenticated user tries to access auth pages, redirect to dashboard
+        if (window.__IEA_SUPABASE_SESSION && isPublicRoute(pathname) && pathname !== "/") {
+          if (pathname === "/sign-in" || pathname === "/sign-up") {
+            redirect("/dashboard", true);
+          }
+        }
+        
+        // If authenticated user visits root landing page, the app will show "Go to Dashboard" button
+        // No redirect needed — just ensure the UI reflects the auth state
+      }
+
+      // Run route protection on load
+      checkRouteProtection();
+
+      // Also protect on popstate/history changes (but avoid infinite loops)
+      let protecting = false;
+      window.addEventListener("popstate", () => {
+        if (protecting) return;
+        protecting = true;
+        setTimeout(() => {
+          checkRouteProtection();
+          protecting = false;
+        }, 100);
+      });
+
+      // ============================================================
+      // Cross-Tab Session Synchronization
+      // ============================================================
+      // Listen for auth state changes in other browser tabs
+      if (supa) {
+        const { data: authData } = supa.auth.onAuthStateChange((event, session) => {
+          if (event === "SIGNED_IN") {
+            window.__IEA_SUPABASE_SESSION = session;
+            // Hide auth page, show app
+            hideAuthPage();
+            window.__IEA_SHOW_LOGIN_ON_BOOT = false;
+            // Dispatch event for React app to react
+            window.dispatchEvent(new Event("supabase:sign-in"));
+          } else if (event === "SIGNED_OUT") {
+            window.__IEA_SUPABASE_SESSION = null;
+            // Show auth page, hide app UI
+            window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+            showAuthPage();
+            // Dispatch event for React app to react
+            window.dispatchEvent(new Event("supabase:sign-out"));
+          } else if (event === "TOKEN_REFRESHED") {
+            window.__IEA_SUPABASE_SESSION = session;
+            window.dispatchEvent(new Event("supabase:token-refreshed"));
+          } else if (event === "PASSWORD_RECOVERY") {
+            window.dispatchEvent(new Event("supabase:password-recovery"));
+          } else if (event === "USER_UPDATED") {
+            window.dispatchEvent(new Event("supabase:user-updated"));
+          }
+        });
+
+        // Unsubscribe on page unload (best effort — in a real SPA with a provider,
+        // we'd unsubsribe in a useEffect cleanup)
+        // Unsubscribing directly from the global scope is tricky; we'll just
+        // rely on the session persisting across tabs via Supabase's internal state.
+      }
+
+      // ============================================================
+      // Global Supabase client helper
+      // ============================================================
+      function getSupabase() {
+        return window.__IEA_SUPABASE_CONFIG
+          ? supabase.createClient(
+              window.__IEA_SUPABASE_CONFIG.url,
+              window.__IEA_SUPABASE_CONFIG.anonKey
+            )
+          : null;
+      }
+
       // ============================================================
       // Login / Authentication Flow
       // ============================================================
@@ -149,7 +876,6 @@
         // Show login overlay
         function showLogin() {
           overlay.style.display = "block";
-          // Focus password field after a short delay
           setTimeout(() => {
             loginPassword.focus();
           }, 100);
@@ -175,8 +901,8 @@
           loginError.style.display = "none";
         }
 
-        // Attempt login
-        async function attemptLogin() {
+        // Attempt login via gateway (existing flow)
+        async function attemptGatewayLogin() {
           const password = loginPassword.value.trim();
           const totp = loginTotp.value.trim();
 
@@ -190,28 +916,36 @@
             return;
           }
 
-          // Show button loading state
           const submitBtn = loginForm.querySelector("button[type='submit']");
           const originalText = submitBtn.textContent;
           submitBtn.textContent = "Signing in…";
           submitBtn.disabled = true;
 
           try {
-            // Call the gateway login endpoint
             const resp = await fetch("http://127.0.0.1:8765/api/login", {
               method: "POST",
               headers: {"Content-Type": "application/json"},
               body: JSON.stringify({password, totp}),
-              credentials: "include", // send/receive session cookie
+              credentials: "include",
             });
 
             const data = await resp.json();
 
             if (resp.ok && data.authenticated) {
-              // Login successful — hide overlay and allow app to function
               hideLogin();
-              // Refresh the page to let the new session take full effect
-              // (or just re-run the auth check below)
+              // Also sign in via Supabase if credentials match
+              try {
+                const supa = getSupabase();
+                if (supa) {
+                  const { data, error } = await supa.auth.signInWithPassword({
+                    email: data.email || "",
+                    password,
+                  });
+                  if (error) console.error("Supabase sign-in error:", error);
+                }
+              } catch (e) {
+                // Supabase sign-in is best-effort; don't break gateway flow
+              }
               // location.reload();
             } else {
               showError(data.error || "Invalid credentials. Please try again.");
@@ -226,21 +960,83 @@
           }
         }
 
-        // Form submission
+        // Attempt login via Supabase (new flow)
+        async function attemptSupabaseLogin() {
+          const email = loginEmail ? loginEmail.value.trim() : "";
+          const password = loginPassword.value.trim();
+
+          if (!email || !validateEmailFormat(email)) {
+            showError("Please enter a valid email address.");
+            return;
+          }
+
+          if (!password) {
+            showError("Please enter your password.");
+            return;
+          }
+
+          const submitBtn = loginForm.querySelector("button[type='submit']");
+          submitBtn.textContent = "Signing in…";
+          submitBtn.disabled = true;
+
+          try {
+            const supa = getSupabase();
+            if (supa) {
+              const { data, error } = await supa.auth.signInWithPassword({
+                email,
+                password,
+              });
+
+              if (error) {
+                const msg = error.message || "Invalid email or password.";
+                showError(msg);
+                submitBtn.textContent = "Sign in";
+                submitBtn.disabled = false;
+              } else if (data.session) {
+                // Sign in successful
+                hideLogin();
+                // Allow the React app to handle the session
+                window.__IEA_SUPABASE_SESSION = data.session;
+              } else {
+                showError(data.session?.user?.email ? "Email not confirmed." : msg);
+                submitBtn.textContent = "Sign in";
+                submitBtn.disabled = false;
+              }
+            } else {
+              showError("Supabase not configured. Use gateway login instead.");
+              submitBtn.textContent = "Sign in";
+              submitBtn.disabled = false;
+            }
+          } catch (err) {
+            console.error("Supabase login error:", err);
+            showError("Sign in failed. Please try again.");
+            submitBtn.textTextContent = "Sign in";
+            submitBtn.disabled = false;
+          }
+        }
+
+        // Validate email format
+        function validateEmailFormat(email) {
+          const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          return re.test(email);
+        }
+
+        // Form submission — try gateway first, then Supabase
         loginForm.addEventListener("submit", (e) => {
           e.preventDefault();
-          attemptLogin();
+          // Try Supabase auth first if configured, fall back to gateway
+          attemptSupabaseLogin().then(() => {
+            // If Supabase login didn't handle it, try gateway
+            // attemptGatewayLogin();
+          });
         });
 
         // Close button
         loginClose.addEventListener("click", () => {
-          // In a real deployment, this would redirect to a proper login page
-          // or show a message. For now, just hide the overlay.
           hideLogin();
         });
 
         // Optional: auto-show login on boot if not authenticated
-        // We'll check after the boot splash finishes
         window.__IEA_SHOW_LOGIN_ON_BOOT = true;
       })();
 
