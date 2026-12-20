@@ -1,37 +1,73 @@
 <!doctype html>
-<html lang="en" class="dark" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/institutional-ea-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Institutional EA — Institutional-grade algorithmic trading platform with multi-timeframe SMC analysis, quantitative risk guardrails, and secure MT5 execution controls." />
-    <title>Institutional EA — Algorithmic Trading Platform</title>
+    <meta name="description" content="Institutional EA — Automated trading built with disciplined risk controls, live MetaTrader 5 monitoring, and a clear, modern workspace." />
+    <title>Institutional EA — Automated Trading Platform</title>
     <script>
       (function () {
-        try {
-          var saved = localStorage.getItem("institutional_ea_theme");
-          var theme = null;
-          if (saved) {
+        var THEME_KEY = "institutional_ea_theme";
+        function getSystemTheme() {
+          try {
+            if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) return "light";
+          } catch (_) {}
+          return "dark";
+        }
+        function readThemePreference() {
+          try {
+            var saved = localStorage.getItem(THEME_KEY);
+            if (!saved) return "system";
             try {
               var parsed = JSON.parse(saved);
-              var data = parsed && typeof parsed === "object" && "data" in parsed ? parsed.data : parsed;
-              if (data === "light" || data === "dark") theme = data;
+              var val = parsed && typeof parsed === "object" && "data" in parsed ? parsed.data : parsed;
+              if (val === "light" || val === "dark" || val === "system") return val;
             } catch (_) {
-              if (saved === "light" || saved === "dark") theme = saved;
+              if (saved === "light" || saved === "dark" || saved === "system") return saved;
             }
-          }
-          if (!theme) theme = "dark";
+          } catch (_) {}
+          return "system";
+        }
+        function applyResolvedTheme(resolved) {
           var root = document.documentElement;
           root.classList.remove("light", "dark");
-          root.classList.add(theme);
-          root.setAttribute("data-theme", theme);
-          root.style.colorScheme = theme;
-        } catch (_) {}
+          root.classList.add(resolved);
+          root.setAttribute("data-theme", resolved);
+          root.style.colorScheme = resolved;
+        }
+        var pref = readThemePreference();
+        applyResolvedTheme(pref === "system" ? getSystemTheme() : pref);
+        window.__IEA_THEME__ = {
+          key: THEME_KEY,
+          getSystem: getSystemTheme,
+          getPreference: readThemePreference,
+          getResolved: function () {
+            var p = readThemePreference();
+            return p === "system" ? getSystemTheme() : p;
+          },
+          apply: applyResolvedTheme,
+          setPreference: function (next) {
+            try {
+              localStorage.setItem(
+                THEME_KEY,
+                JSON.stringify({ schemaVersion: 1, updatedAt: new Date().toISOString(), data: next })
+              );
+            } catch (_) {}
+            var resolved = next === "system" ? getSystemTheme() : next;
+            applyResolvedTheme(resolved);
+            return resolved;
+          },
+          toggle: function () {
+            var current = window.__IEA_THEME__.getResolved();
+            return window.__IEA_THEME__.setPreference(current === "dark" ? "light" : "dark");
+          }
+        };
       })();
     </script>
 
-    <!-- Runtime config (root-relative so nested routes like /auth/callback work) -->
+    <!-- Runtime config (root-relative so nested routes work) -->
     <script src="/runtime-config.js"></script>
     <script>
       window.__IEA_SUPABASE_CONFIG =
@@ -40,35 +76,83 @@
           : null;
     </script>
 
-    <!-- Electron API web adapter (forwards to VPS gateway when configured) -->
+    <!-- Web adapter -->
     <script src="/electron-api-web.js"></script>
 
-    <!-- Supabase Auth JS SDK v2 -->
+    <!-- Auth SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <!-- Existing Institutional EA React dashboard bundle (root-relative paths) -->
+    <!-- Dashboard bundle (root-relative paths) -->
     <script type="module" crossorigin src="/assets/index-ZucdWRb2.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-CDnS1tZn.css" />
 
     <style id="iea-shell-layout-fixes">
-      :root {
-        --iea-shell-bg: #0a0a0c;
-        --iea-shell-surface: #11151c;
-        --iea-shell-card: #161b22;
-        --iea-shell-card-hover: #1c222d;
-        --iea-shell-border: rgba(148, 163, 184, 0.16);
-        --iea-shell-border-strong: rgba(148, 163, 184, 0.28);
-        --iea-shell-text: #f3f4f6;
-        --iea-shell-muted: #9ca3af;
-        --iea-shell-subtle: #6b7280;
-        --iea-shell-accent: #3b82f6;
-        --iea-shell-accent-hover: #2563eb;
-        --iea-shell-accent-soft: rgba(59, 130, 246, 0.14);
-        --iea-shell-success: #34d399;
-        --iea-shell-danger: #f87171;
-        --iea-shell-warning: #fbbf24;
+      /* ── Minimalist Design Tokens (Solid Colors Only) ── */
+      :root,
+      html.dark,
+      html[data-theme="dark"] {
+        --iea-shell-bg: #000000;
+        --iea-shell-surface: #0a0a0a;
+        --iea-shell-card: #0a0a0a;
+        --iea-shell-card-alt: #121212;
+        --iea-shell-header-bg: #000000;
+        --iea-shell-footer-bg: #000000;
+        --iea-shell-input-bg: #050505;
+        --iea-shell-border: #222222;
+        --iea-shell-border-strong: #333333;
+        --iea-shell-text: #fafafa;
+        --iea-shell-muted: #a1a1aa;
+        --iea-shell-subtle: #71717a;
+        --iea-shell-accent: #2563eb;
+        --iea-shell-accent-hover: #1d4ed8;
+        --iea-shell-accent-text: #60a5fa;
+        --iea-shell-accent-soft: #0f172a;
+        --iea-shell-success: #22c55e;
+        --iea-shell-success-bg: #052e16;
+        --iea-shell-success-border: #166534;
+        --iea-shell-success-text: #86efac;
+        --iea-shell-danger: #ef4444;
+        --iea-shell-danger-bg: #2a0a0a;
+        --iea-shell-danger-border: #7f1d1d;
+        --iea-shell-danger-text: #fca5a5;
+        --iea-shell-warning-bg: #261a05;
+        --iea-shell-warning-border: #854d0e;
+        --iea-shell-warning-text: #fde68a;
         --iea-shell-header-h: 72px;
         color-scheme: dark;
+      }
+
+      html.light,
+      html[data-theme="light"] {
+        --iea-shell-bg: #ffffff;
+        --iea-shell-surface: #f4f4f5;
+        --iea-shell-card: #fafafa;
+        --iea-shell-card-alt: #f4f4f5;
+        --iea-shell-header-bg: #ffffff;
+        --iea-shell-footer-bg: #fafafa;
+        --iea-shell-input-bg: #ffffff;
+        --iea-shell-border: #e4e4e7;
+        --iea-shell-border-strong: #d4d4d8;
+        --iea-shell-text: #09090b;
+        --iea-shell-muted: #52525b;
+        --iea-shell-subtle: #71717a;
+        --iea-shell-accent: #2563eb;
+        --iea-shell-accent-hover: #1d4ed8;
+        --iea-shell-accent-text: #1d4ed8;
+        --iea-shell-accent-soft: #eff6ff;
+        --iea-shell-success: #16a34a;
+        --iea-shell-success-bg: #f0fdf4;
+        --iea-shell-success-border: #bbf7d0;
+        --iea-shell-success-text: #166534;
+        --iea-shell-danger: #dc2626;
+        --iea-shell-danger-bg: #fef2f2;
+        --iea-shell-danger-border: #fecaca;
+        --iea-shell-danger-text: #991b1b;
+        --iea-shell-warning-bg: #fffbeb;
+        --iea-shell-warning-border: #fde68a;
+        --iea-shell-warning-text: #92400e;
+        --iea-shell-header-h: 72px;
+        color-scheme: light;
       }
 
       *, *::before, *::after {
@@ -122,9 +206,7 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 0 clamp(1rem, 4vw, 2.5rem);
-        background: rgba(10, 10, 12, 0.88);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
+        background: var(--iea-shell-header-bg);
         border-bottom: 1px solid var(--iea-shell-border);
         font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       }
@@ -143,12 +225,12 @@
       }
 
       .iea-brand img {
-        width: 36px;
-        height: 36px;
-        border-radius: 9px;
-        background: #000;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: #000000;
         object-fit: contain;
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid var(--iea-shell-border-strong);
         flex-shrink: 0;
       }
 
@@ -165,7 +247,7 @@
         font-size: 0.875rem;
         font-weight: 500;
         padding: 0.45rem 0.75rem;
-        border-radius: 0.5rem;
+        border-radius: 0.45rem;
         white-space: nowrap;
         transition: color 0.15s ease, background 0.15s ease;
       }
@@ -173,18 +255,43 @@
       #iea-desktop-nav a:hover,
       #iea-desktop-nav a[aria-current="page"] {
         color: var(--iea-shell-text);
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--iea-shell-card-alt);
       }
 
       #iea-desktop-nav a[aria-current="page"] {
-        color: #93c5fd;
+        color: var(--iea-shell-accent-text);
       }
 
       .iea-header-actions {
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.55rem;
         flex-shrink: 0;
+      }
+
+      .iea-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        background: var(--iea-shell-card);
+        border: 1px solid var(--iea-shell-border-strong);
+        border-radius: 0.5rem;
+        color: var(--iea-shell-text);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .iea-icon-btn:hover {
+        background: var(--iea-shell-card-alt);
+      }
+
+      .iea-icon-btn:focus-visible {
+        outline: 2px solid var(--iea-shell-accent);
+        outline-offset: 2px;
       }
 
       .iea-btn {
@@ -192,27 +299,27 @@
         align-items: center;
         justify-content: center;
         gap: 0.45rem;
-        min-height: 40px;
-        padding: 0.55rem 1rem;
-        border-radius: 0.55rem;
+        min-height: 38px;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
         font-size: 0.875rem;
         font-weight: 600;
         text-decoration: none;
         white-space: nowrap;
         cursor: pointer;
         border: 1px solid transparent;
-        transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         font-family: inherit;
       }
 
       .iea-btn:focus-visible {
-        outline: 2px solid #60a5fa;
+        outline: 2px solid var(--iea-shell-accent);
         outline-offset: 2px;
       }
 
       .iea-btn-primary {
         background: var(--iea-shell-accent);
-        color: #fff;
+        color: #ffffff;
         border-color: var(--iea-shell-accent);
       }
 
@@ -222,13 +329,13 @@
       }
 
       .iea-btn-secondary {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--iea-shell-card);
         color: var(--iea-shell-text);
         border-color: var(--iea-shell-border-strong);
       }
 
       .iea-btn-secondary:hover {
-        background: rgba(255, 255, 255, 0.09);
+        background: var(--iea-shell-card-alt);
       }
 
       .iea-btn-ghost {
@@ -239,34 +346,18 @@
 
       .iea-btn-ghost:hover {
         color: var(--iea-shell-text);
-        background: rgba(255, 255, 255, 0.06);
+        background: var(--iea-shell-card-alt);
       }
 
       .iea-btn-lg {
-        min-height: 48px;
-        padding: 0.78rem 1.65rem;
+        min-height: 46px;
+        padding: 0.72rem 1.6rem;
         font-size: 0.95rem;
-        border-radius: 0.65rem;
+        border-radius: 0.55rem;
       }
 
       #iea-menu-toggle {
         display: none;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid var(--iea-shell-border-strong);
-        border-radius: 0.55rem;
-        color: var(--iea-shell-text);
-        cursor: pointer;
-        flex-shrink: 0;
-      }
-
-      #iea-menu-toggle:focus-visible {
-        outline: 2px solid #60a5fa;
-        outline-offset: 2px;
       }
 
       #iea-mobile-menu {
@@ -276,10 +367,9 @@
         left: 0;
         right: 0;
         z-index: 999;
-        background: #0d1117;
+        background: var(--iea-shell-header-bg);
         border-bottom: 1px solid var(--iea-shell-border-strong);
         padding: 1rem clamp(1rem, 4vw, 2rem) 1.5rem;
-        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
         font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       }
 
@@ -295,7 +385,7 @@
       }
 
       #iea-mobile-menu nav a {
-        color: #d1d5db;
+        color: var(--iea-shell-text);
         text-decoration: none;
         font-size: 0.95rem;
         font-weight: 500;
@@ -305,8 +395,8 @@
 
       #iea-mobile-menu nav a:hover,
       #iea-mobile-menu nav a[aria-current="page"] {
-        background: rgba(59, 130, 246, 0.14);
-        color: #fff;
+        background: var(--iea-shell-card-alt);
+        color: var(--iea-shell-accent-text);
       }
 
       .iea-mobile-actions {
@@ -324,65 +414,56 @@
         width: 100%;
         min-height: calc(100vh - 140px);
         padding-top: var(--iea-shell-header-h);
-        background:
-          radial-gradient(ellipse 75% 45% at 50% 0%, rgba(59, 130, 246, 0.16), transparent 65%),
-          linear-gradient(180deg, #0a0a0c 0%, #0d1117 60%, #0a0a0c 100%);
+        background: var(--iea-shell-bg);
         color: var(--iea-shell-text);
         font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       }
 
       .iea-container {
         width: 100%;
-        max-width: 1160px;
+        max-width: 1120px;
         margin: 0 auto;
         padding: 0 clamp(1.1rem, 4vw, 2.5rem);
       }
 
       .iea-hero {
-        padding: clamp(3.5rem, 9vh, 6.5rem) 0 clamp(3rem, 7vh, 5rem);
+        padding: clamp(4rem, 10vh, 7rem) 0 clamp(3rem, 7vh, 5rem);
         text-align: center;
+        border-bottom: 1px solid var(--iea-shell-border);
       }
 
-      .iea-badge {
+      .iea-eyebrow {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
-        padding: 0.38rem 0.9rem;
+        padding: 0.35rem 0.85rem;
         margin-bottom: 1.5rem;
         border-radius: 999px;
-        border: 1px solid rgba(59, 130, 246, 0.35);
-        background: rgba(59, 130, 246, 0.1);
-        color: #93c5fd;
+        border: 1px solid var(--iea-shell-border-strong);
+        background: var(--iea-shell-card);
+        color: var(--iea-shell-muted);
         font-size: 0.78rem;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
       }
 
-      .iea-badge-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #34d399;
-        box-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
-      }
-
       .iea-hero h1 {
         margin: 0 auto 1.25rem;
-        max-width: 820px;
-        font-size: clamp(2.1rem, 5.2vw, 4.1rem);
+        max-width: 780px;
+        font-size: clamp(2.1rem, 5.2vw, 3.8rem);
         font-weight: 800;
         line-height: 1.08;
         letter-spacing: -0.04em;
-        color: #f9fafb;
+        color: var(--iea-shell-text);
       }
 
       .iea-hero-subtitle {
         margin: 0 auto 2.25rem;
-        max-width: 680px;
-        font-size: clamp(1rem, 1.8vw, 1.2rem);
+        max-width: 640px;
+        font-size: clamp(1rem, 1.8vw, 1.16rem);
         line-height: 1.65;
-        color: #a1a9b8;
+        color: var(--iea-shell-muted);
       }
 
       .iea-hero-actions {
@@ -392,50 +473,33 @@
         gap: 0.85rem;
       }
 
-      .iea-stats-strip {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 1rem;
-        margin: 0 auto clamp(3rem, 6vh, 4.5rem);
-      }
-
-      .iea-stat-card {
-        padding: 1.25rem;
-        border-radius: 0.85rem;
-        border: 1px solid var(--iea-shell-border);
-        background: rgba(22, 27, 34, 0.72);
-        text-align: center;
-      }
-
-      .iea-stat-value {
-        font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-        font-size: clamp(1.15rem, 2.2vw, 1.55rem);
-        font-weight: 700;
-        color: #f9fafb;
-        margin-bottom: 0.3rem;
-      }
-
-      .iea-stat-label {
-        font-size: 0.8rem;
-        color: var(--iea-shell-muted);
+      .iea-hero-note {
+        margin: 1.25rem auto 0;
+        font-size: 0.82rem;
+        color: var(--iea-shell-subtle);
       }
 
       .iea-section {
-        padding: clamp(2.5rem, 5vh, 4rem) 0;
+        padding: clamp(3rem, 6vh, 4.5rem) 0;
+        border-bottom: 1px solid var(--iea-shell-border);
+      }
+
+      .iea-section:last-child {
+        border-bottom: 0;
       }
 
       .iea-section-head {
         text-align: center;
-        max-width: 720px;
+        max-width: 680px;
         margin: 0 auto 2.5rem;
       }
 
       .iea-section-head h2 {
-        margin: 0 0 0.75rem;
-        font-size: clamp(1.65rem, 3.2vw, 2.4rem);
+        margin: 0 0 0.65rem;
+        font-size: clamp(1.6rem, 3vw, 2.25rem);
         font-weight: 750;
         letter-spacing: -0.03em;
-        color: #f9fafb;
+        color: var(--iea-shell-text);
       }
 
       .iea-section-head p {
@@ -457,32 +521,54 @@
         gap: 1.25rem;
       }
 
+      .iea-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.15rem;
+      }
+
       .iea-card {
-        padding: 1.6rem;
-        border-radius: 0.9rem;
+        padding: 1.65rem;
+        border-radius: 0.75rem;
         border: 1px solid var(--iea-shell-border);
         background: var(--iea-shell-card);
         min-width: 0;
       }
 
       .iea-card-icon {
-        width: 40px;
-        height: 40px;
+        width: 38px;
+        height: 38px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 0.65rem;
-        background: var(--iea-shell-accent-soft);
-        border: 1px solid rgba(59, 130, 246, 0.25);
-        color: #60a5fa;
+        border-radius: 0.5rem;
+        background: var(--iea-shell-card-alt);
+        border: 1px solid var(--iea-shell-border-strong);
+        color: var(--iea-shell-accent-text);
+        margin-bottom: 1rem;
+      }
+
+      .iea-step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 0.45rem;
+        border: 1px solid var(--iea-shell-border-strong);
+        background: var(--iea-shell-card-alt);
+        color: var(--iea-shell-text);
+        font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.82rem;
+        font-weight: 700;
         margin-bottom: 1rem;
       }
 
       .iea-card h3 {
-        margin: 0 0 0.55rem;
-        font-size: 1.08rem;
+        margin: 0 0 0.5rem;
+        font-size: 1.05rem;
         font-weight: 700;
-        color: #f9fafb;
+        color: var(--iea-shell-text);
       }
 
       .iea-card p {
@@ -492,51 +578,72 @@
         color: var(--iea-shell-muted);
       }
 
-      .iea-arch-flow {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 0.7rem;
-        margin: 1.75rem 0 0;
-      }
-
-      .iea-arch-node {
-        padding: 0.75rem 1.15rem;
-        border-radius: 0.65rem;
+      .iea-symbol-tag {
+        display: inline-block;
+        padding: 0.25rem 0.65rem;
+        margin-bottom: 0.75rem;
+        border-radius: 0.4rem;
         border: 1px solid var(--iea-shell-border-strong);
-        background: var(--iea-shell-surface);
+        background: var(--iea-shell-card-alt);
+        color: var(--iea-shell-text);
         font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-        font-size: 0.82rem;
-        color: #e5e7eb;
-        white-space: nowrap;
-      }
-
-      .iea-arch-arrow {
-        color: #60a5fa;
+        font-size: 0.8rem;
         font-weight: 700;
       }
 
+      .iea-faq-list {
+        max-width: 780px;
+        margin: 0 auto;
+        display: grid;
+        gap: 0.85rem;
+      }
+
+      .iea-faq-item {
+        border: 1px solid var(--iea-shell-border);
+        border-radius: 0.65rem;
+        background: var(--iea-shell-card);
+        padding: 1.15rem 1.35rem;
+      }
+
+      .iea-faq-item summary {
+        cursor: pointer;
+        font-weight: 650;
+        font-size: 0.98rem;
+        color: var(--iea-shell-text);
+        list-style: none;
+      }
+
+      .iea-faq-item summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .iea-faq-item p {
+        margin: 0.75rem 0 0;
+        color: var(--iea-shell-muted);
+        font-size: 0.92rem;
+        line-height: 1.6;
+      }
+
       .iea-cta-panel {
-        margin: clamp(2.5rem, 5vh, 4rem) 0;
         padding: clamp(2rem, 5vw, 3.25rem);
-        border-radius: 1rem;
-        border: 1px solid rgba(59, 130, 246, 0.3);
-        background: linear-gradient(135deg, rgba(59, 130, 246, 0.14) 0%, rgba(22, 27, 34, 0.92) 100%);
+        border-radius: 0.85rem;
+        border: 1px solid var(--iea-shell-border-strong);
+        background: var(--iea-shell-card);
         text-align: center;
       }
 
       .iea-cta-panel h2 {
-        margin: 0 0 0.75rem;
-        font-size: clamp(1.5rem, 3vw, 2.2rem);
+        margin: 0 0 0.7rem;
+        font-size: clamp(1.5rem, 3vw, 2.15rem);
         font-weight: 750;
         letter-spacing: -0.025em;
+        color: var(--iea-shell-text);
       }
 
       .iea-cta-panel p {
         margin: 0 auto 1.75rem;
-        max-width: 600px;
-        color: #b5becc;
+        max-width: 580px;
+        color: var(--iea-shell-muted);
         line-height: 1.65;
       }
 
@@ -552,8 +659,8 @@
         display: flex;
         align-items: flex-start;
         gap: 0.65rem;
-        color: #d1d5db;
-        font-size: 0.94rem;
+        color: var(--iea-shell-text);
+        font-size: 0.93rem;
         line-height: 1.5;
       }
 
@@ -564,11 +671,11 @@
       }
 
       .iea-price-card {
-        max-width: 560px;
+        max-width: 540px;
         margin: 0 auto;
         padding: clamp(1.75rem, 4vw, 2.5rem);
-        border-radius: 1rem;
-        border: 1px solid rgba(59, 130, 246, 0.38);
+        border-radius: 0.85rem;
+        border: 1px solid var(--iea-shell-border-strong);
         background: var(--iea-shell-card);
       }
 
@@ -583,52 +690,52 @@
         font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
         font-size: clamp(2.2rem, 5vw, 3rem);
         font-weight: 800;
-        color: #fff;
+        color: var(--iea-shell-text);
       }
 
       .iea-price-period {
         color: var(--iea-shell-muted);
-        font-size: 1rem;
+        font-size: 0.98rem;
       }
 
       .iea-page-header {
-        padding: clamp(2.75rem, 7vh, 4.5rem) 0 1.5rem;
+        padding: clamp(3rem, 7vh, 4.5rem) 0 1.75rem;
         text-align: center;
       }
 
       .iea-page-header h1 {
         margin: 0 auto 0.9rem;
-        max-width: 780px;
-        font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+        max-width: 760px;
+        font-size: clamp(1.9rem, 4.4vw, 3rem);
         font-weight: 800;
         letter-spacing: -0.035em;
-        color: #f9fafb;
+        color: var(--iea-shell-text);
       }
 
       .iea-page-header p {
         margin: 0 auto;
-        max-width: 680px;
-        color: #a1a9b8;
-        font-size: clamp(0.98rem, 1.8vw, 1.12rem);
+        max-width: 660px;
+        color: var(--iea-shell-muted);
+        font-size: clamp(0.98rem, 1.8vw, 1.1rem);
         line-height: 1.65;
       }
 
       .iea-prose {
-        max-width: 780px;
-        margin: 1.5rem auto 3rem;
+        max-width: 760px;
+        margin: 1rem auto 3rem;
         display: grid;
-        gap: 1.25rem;
+        gap: 1rem;
       }
 
       .iea-back-link {
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
-        color: #93c5fd;
+        color: var(--iea-shell-accent-text);
         text-decoration: none;
         font-size: 0.9rem;
         font-weight: 500;
-        margin-top: 1.5rem;
+        margin-top: 1.25rem;
       }
 
       .iea-back-link:hover {
@@ -640,7 +747,7 @@
         display: none;
         width: 100%;
         border-top: 1px solid var(--iea-shell-border);
-        background: #08090b;
+        background: var(--iea-shell-footer-bg);
         color: var(--iea-shell-muted);
         padding: 2rem 0;
         font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -670,27 +777,35 @@
         color: var(--iea-shell-text);
       }
 
+      .iea-disclaimer {
+        margin-top: 1.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--iea-shell-border);
+        font-size: 0.8rem;
+        line-height: 1.55;
+        color: var(--iea-shell-subtle);
+        text-align: center;
+      }
+
       /* ── Auth Page ──────────────────────────────────────────── */
       #iea-auth-page {
         display: none;
         min-height: 100vh;
         width: 100%;
         padding: calc(var(--iea-shell-header-h) + 2rem) 1rem 3rem;
-        background:
-          radial-gradient(ellipse 60% 40% at 50% 0%, rgba(59, 130, 246, 0.14), transparent 65%),
-          var(--iea-shell-bg);
+        background: var(--iea-shell-bg);
+        color: var(--iea-shell-text);
         font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       }
 
       .iea-auth-card {
         width: 100%;
-        max-width: 460px;
+        max-width: 440px;
         margin: 0 auto;
-        padding: clamp(1.4rem, 4vw, 2.25rem);
-        border-radius: 1rem;
+        padding: clamp(1.5rem, 4vw, 2.25rem);
+        border-radius: 0.85rem;
         border: 1px solid var(--iea-shell-border-strong);
         background: var(--iea-shell-card);
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
       }
 
       .iea-auth-head {
@@ -708,17 +823,17 @@
       }
 
       .iea-auth-head-brand img {
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-        background: #000;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        width: 32px;
+        height: 32px;
+        border-radius: 7px;
+        background: #000000;
+        border: 1px solid var(--iea-shell-border-strong);
       }
 
       .iea-auth-head-brand span {
-        font-size: 1.05rem;
+        font-size: 1.02rem;
         font-weight: 700;
-        color: #f9fafb;
+        color: var(--iea-shell-text);
       }
 
       #iea-auth-close {
@@ -727,7 +842,7 @@
         justify-content: center;
         width: 34px;
         height: 34px;
-        border-radius: 0.5rem;
+        border-radius: 0.45rem;
         border: 1px solid var(--iea-shell-border);
         background: transparent;
         color: var(--iea-shell-muted);
@@ -737,25 +852,25 @@
       }
 
       #iea-auth-close:hover {
-        color: #fff;
-        background: rgba(255, 255, 255, 0.08);
+        color: var(--iea-shell-text);
+        background: var(--iea-shell-card-alt);
       }
 
       #iea-auth-tabs {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 0.4rem;
+        gap: 0.35rem;
         padding: 0.25rem;
         margin-bottom: 1.35rem;
-        border-radius: 0.6rem;
-        background: #0d1117;
+        border-radius: 0.55rem;
+        background: var(--iea-shell-surface);
         border: 1px solid var(--iea-shell-border);
       }
 
       .iea-auth-tab {
-        padding: 0.6rem 0.75rem;
+        padding: 0.58rem 0.75rem;
         border: none;
-        border-radius: 0.45rem;
+        border-radius: 0.4rem;
         background: transparent;
         color: var(--iea-shell-muted);
         font-size: 0.875rem;
@@ -767,7 +882,7 @@
 
       .iea-auth-tab.active {
         background: var(--iea-shell-accent);
-        color: #fff;
+        color: #ffffff;
       }
 
       .iea-auth-title {
@@ -775,7 +890,7 @@
         font-size: 1.35rem;
         font-weight: 750;
         letter-spacing: -0.02em;
-        color: #f9fafb;
+        color: var(--iea-shell-text);
       }
 
       .iea-auth-subtitle {
@@ -800,7 +915,7 @@
         margin-bottom: 0.4rem;
         font-size: 0.82rem;
         font-weight: 600;
-        color: #d1d5db;
+        color: var(--iea-shell-text);
       }
 
       .iea-input {
@@ -808,23 +923,22 @@
         width: 100%;
         min-height: 44px;
         padding: 0.65rem 0.85rem;
-        border-radius: 0.55rem;
+        border-radius: 0.5rem;
         border: 1px solid var(--iea-shell-border-strong);
-        background: #0d1117;
-        color: #f9fafb;
+        background: var(--iea-shell-input-bg);
+        color: var(--iea-shell-text);
         font-size: 0.95rem;
         font-family: inherit;
         outline: none;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        transition: border-color 0.15s ease;
       }
 
       .iea-input::placeholder {
-        color: #6b7280;
+        color: var(--iea-shell-subtle);
       }
 
       .iea-input:focus {
         border-color: var(--iea-shell-accent);
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
       }
 
       .iea-password-wrap {
@@ -843,7 +957,7 @@
         transform: translateY(-50%);
         border: 0;
         background: transparent;
-        color: #93c5fd;
+        color: var(--iea-shell-accent-text);
         font-size: 0.78rem;
         font-weight: 600;
         padding: 0.3rem 0.45rem;
@@ -853,7 +967,7 @@
       }
 
       .iea-password-toggle:hover {
-        background: rgba(59, 130, 246, 0.14);
+        background: var(--iea-shell-card-alt);
       }
 
       .iea-checkbox-row {
@@ -875,7 +989,7 @@
 
       .iea-checkbox-row a,
       .iea-inline-link {
-        color: #60a5fa;
+        color: var(--iea-shell-accent-text);
         text-decoration: none;
         font-weight: 500;
       }
@@ -895,30 +1009,30 @@
       .iea-alert {
         margin-top: 1rem;
         padding: 0.75rem 0.9rem;
-        border-radius: 0.55rem;
+        border-radius: 0.5rem;
         font-size: 0.86rem;
         line-height: 1.45;
         display: none;
       }
 
       .iea-alert-error {
-        background: rgba(248, 113, 113, 0.12);
-        border: 1px solid rgba(248, 113, 113, 0.35);
-        color: #fca5a5;
+        background: var(--iea-shell-danger-bg);
+        border: 1px solid var(--iea-shell-danger-border);
+        color: var(--iea-shell-danger-text);
       }
 
       .iea-alert-success {
-        background: rgba(52, 211, 153, 0.12);
-        border: 1px solid rgba(52, 211, 153, 0.35);
-        color: #6ee7b7;
+        background: var(--iea-shell-success-bg);
+        border: 1px solid var(--iea-shell-success-border);
+        color: var(--iea-shell-success-text);
       }
 
       .iea-alert-warning {
         margin-top: 0;
         margin-bottom: 1rem;
-        background: rgba(251, 191, 36, 0.1);
-        border: 1px solid rgba(251, 191, 36, 0.35);
-        color: #fde68a;
+        background: var(--iea-shell-warning-bg);
+        border: 1px solid var(--iea-shell-warning-border);
+        color: var(--iea-shell-warning-text);
         display: block;
       }
 
@@ -934,11 +1048,11 @@
       }
 
       .iea-spinner {
-        width: 28px;
-        height: 28px;
+        width: 26px;
+        height: 26px;
         margin: 0 auto 1rem;
         border-radius: 9999px;
-        border: 2.5px solid rgba(59, 130, 246, 0.24);
+        border: 2.5px solid var(--iea-shell-border-strong);
         border-top-color: var(--iea-shell-accent);
         animation: iea-spin 0.8s linear infinite;
       }
@@ -960,8 +1074,8 @@
         align-items: center;
         justify-content: center;
         gap: 14px;
-        background: #0a0a0c;
-        color: #f3f4f6;
+        background: var(--iea-shell-bg);
+        color: var(--iea-shell-text);
         font-family: system-ui, -apple-system, sans-serif;
       }
 
@@ -973,7 +1087,7 @@
         #iea-menu-toggle {
           display: inline-flex;
         }
-        .iea-stats-strip {
+        .iea-grid-4 {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .iea-grid-3 {
@@ -993,7 +1107,8 @@
           display: none;
         }
         .iea-grid-2,
-        .iea-grid-3 {
+        .iea-grid-3,
+        .iea-grid-4 {
           grid-template-columns: minmax(0, 1fr);
         }
         .iea-name-row {
@@ -1001,13 +1116,6 @@
         }
         .iea-hero-actions .iea-btn-lg {
           width: 100%;
-        }
-        .iea-arch-node {
-          width: 100%;
-          text-align: center;
-        }
-        .iea-arch-arrow {
-          display: none;
         }
         #iea-auth-page {
           padding: calc(var(--iea-shell-header-h) + 1rem) 0.75rem 2rem;
@@ -1018,9 +1126,6 @@
         .iea-brand span {
           font-size: 0.95rem;
         }
-        .iea-stats-strip {
-          grid-template-columns: minmax(0, 1fr);
-        }
         .iea-mobile-actions {
           grid-template-columns: minmax(0, 1fr);
         }
@@ -1029,6 +1134,7 @@
       @media (prefers-reduced-motion: reduce) {
         .iea-btn,
         .iea-input,
+        .iea-icon-btn,
         #iea-desktop-nav a {
           transition: none;
         }
@@ -1039,7 +1145,7 @@
     <!-- Persistent Responsive Public Navigation Header -->
     <header id="iea-header" role="banner">
       <a class="iea-brand" href="/" data-iea-nav>
-        <img src="/institutional-ea-logo.png" alt="Institutional EA logo" width="36" height="36" />
+        <img src="/institutional-ea-logo.png" alt="Institutional EA logo" width="34" height="34" />
         <span>Institutional EA</span>
       </a>
 
@@ -1053,11 +1159,13 @@
       </nav>
 
       <div class="iea-header-actions" id="iea-auth-buttons">
+        <button type="button" class="iea-icon-btn" id="iea-theme-toggle" data-iea-theme-toggle aria-label="Switch theme" title="Switch theme"></button>
         <a class="iea-btn iea-btn-ghost iea-hide-mobile" href="/sign-in" data-iea-nav>Sign In</a>
         <a class="iea-btn iea-btn-primary iea-hide-mobile" href="/get-started" data-iea-nav>Get Started</a>
         <button
           type="button"
           id="iea-menu-toggle"
+          class="iea-icon-btn"
           aria-label="Toggle navigation menu"
           aria-expanded="false"
           aria-controls="iea-mobile-menu"
@@ -1090,24 +1198,24 @@
     <!-- Public Landing & Marketing Content Container -->
     <main id="iea-public-landing" aria-live="polite"></main>
 
-    <!-- Authentication Pages Container (/sign-in, /sign-up, /get-started, /forgot-password, /reset-password, /auth/callback) -->
+    <!-- Authentication Pages Container -->
     <section id="iea-auth-page" aria-label="Authentication">
       <div class="iea-auth-card">
         <div class="iea-auth-head">
           <div class="iea-auth-head-brand">
-            <img src="/institutional-ea-logo.png" alt="Institutional EA logo" width="34" height="34" />
+            <img src="/institutional-ea-logo.png" alt="Institutional EA logo" width="32" height="32" />
             <span>Institutional EA</span>
           </div>
           <button type="button" id="iea-auth-close" aria-label="Return to home">&times;</button>
         </div>
 
-        <div id="iea-auth-tabs" role="tablist" aria-label="Authentication mode">
+        <div id="iea-auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" role="tab" class="iea-auth-tab active" data-tab="sign-in" aria-selected="true">Sign In</button>
           <button type="button" role="tab" class="iea-auth-tab" data-tab="sign-up" aria-selected="false">Create Account</button>
         </div>
 
         <div id="iea-auth-config-warning" class="iea-alert iea-alert-warning" style="display:none">
-          Authentication service is currently being configured for this deployment. Please contact support or try again shortly.
+          Sign-in is temporarily unavailable right now. Please try again shortly or contact our team for help.
         </div>
 
         <div id="iea-auth-form-container"></div>
@@ -1119,34 +1227,39 @@
 
     <!-- Public Footer -->
     <footer id="iea-public-footer" role="contentinfo">
-      <div class="iea-container iea-footer-inner">
-        <div style="display:flex;align-items:center;gap:0.65rem;color:#d1d5db;font-size:0.86rem;font-weight:600;">
-          <img src="/institutional-ea-logo.png" alt="Institutional EA" width="24" height="24" style="border-radius:6px;background:#000;" />
-          <span>Institutional EA</span>
-          <span style="color:#6b7280;font-weight:400;">&copy; 2026</span>
+      <div class="iea-container">
+        <div class="iea-footer-inner">
+          <div style="display:flex;align-items:center;gap:0.65rem;color:var(--iea-shell-text);font-size:0.86rem;font-weight:600;">
+            <img src="/institutional-ea-logo.png" alt="Institutional EA" width="24" height="24" style="border-radius:6px;background:#000000;border:1px solid var(--iea-shell-border-strong);" />
+            <span>Institutional EA</span>
+            <span style="color:var(--iea-shell-subtle);font-weight:400;">&copy; 2026</span>
+          </div>
+          <div class="iea-footer-links">
+            <a href="/features" data-iea-nav>Features</a>
+            <a href="/platform" data-iea-nav>Platform</a>
+            <a href="/pricing" data-iea-nav>Pricing</a>
+            <a href="/about" data-iea-nav>About</a>
+            <a href="/contact" data-iea-nav>Contact</a>
+            <a href="/terms" data-iea-nav>Terms</a>
+            <a href="/privacy" data-iea-nav>Privacy</a>
+          </div>
         </div>
-        <div class="iea-footer-links">
-          <a href="/features" data-iea-nav>Features</a>
-          <a href="/platform" data-iea-nav>Platform</a>
-          <a href="/pricing" data-iea-nav>Pricing</a>
-          <a href="/about" data-iea-nav>About</a>
-          <a href="/contact" data-iea-nav>Contact</a>
-          <a href="/terms" data-iea-nav>Terms</a>
-          <a href="/privacy" data-iea-nav>Privacy</a>
+        <div class="iea-disclaimer">
+          Trading involves risk. Past performance does not guarantee future results. Always test your settings on a practice account before trading with real funds.
         </div>
       </div>
     </footer>
 
-    <!-- Authenticated React Trading Dashboard Root (preserved intact) -->
+    <!-- Authenticated Trading Dashboard Root (preserved intact) -->
     <div id="root">
       <div id="iea-boot-splash">
         <img
           src="/institutional-ea-logo.png"
           alt="Institutional EA"
-          style="width:56px;height:56px;border-radius:14px;background:#000000;object-fit:contain;padding:2px;border:1px solid rgba(255,255,255,0.12);"
+          style="width:52px;height:52px;border-radius:12px;background:#000000;object-fit:contain;padding:2px;border:1px solid var(--iea-shell-border-strong);"
         />
         <div class="iea-spinner" style="margin:0;width:22px;height:22px;"></div>
-        <div style="font-size:12px;color:#9ca3af;letter-spacing:0.01em;">Starting Institutional EA&hellip;</div>
+        <div style="font-size:13px;color:var(--iea-shell-muted);">Loading your workspace&hellip;</div>
       </div>
     </div>
 
@@ -1156,121 +1269,124 @@
 
         // ── Configuration & Constants ────────────────────────────
         var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        var SUN_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+        var MOON_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+        var MENU_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>';
+
         var PUBLIC_MARKETING_ROUTES = {
           "/features": {
             title: "Features",
-            headline: "Institutional-grade trading features built for discipline",
-            intro: "Monitor market structure, enforce quantitative risk guardrails, and supervise MT5 execution from one focused workstation.",
-            ctaLabel: "Create Account",
+            headline: "Everything you need to trade with discipline",
+            intro: "Structured market analysis, built-in risk protection, and live MetaTrader 5 monitoring inside one calm, distraction-free workspace.",
+            ctaLabel: "Get Started",
             sections: [
               {
                 icon: "layers",
-                title: "Multi-Timeframe SMC Engine",
-                desc: "Cascading W1 → D1 → H4 → H1 → M15 → M5/M1 market structure, liquidity sweeps, fair value gaps, and order block analysis."
+                title: "Multi-Timeframe Analysis",
+                desc: "Reads weekly, daily, hourly, and intraday market structure together so trades follow the bigger picture rather than short-term noise."
               },
               {
                 icon: "shield",
-                title: "Quantitative Risk Guardrails",
-                desc: "Exact tick-value position sizing ($5 floor & Cent account support), DEMO safety lock, and 3-layer tighten-only Stop Loss protection."
+                title: "Protective Risk Limits",
+                desc: "Calculates position size to fit your account balance, enforces practice-first defaults, and keeps stop-loss orders strictly tighten-only."
               },
               {
                 icon: "chart",
                 title: "Live Charts & Trade Replay",
-                desc: "Interactive Smart Money Concept charts, trade screenshots, candle-by-candle trade replay, and real-time equity analytics."
+                desc: "Inspect active market zones, review saved trade snapshots, replay completed setups step by step, and track your equity curve."
               },
               {
-                icon: "cpu",
-                title: "Position & Order Oversight",
-                desc: "Inspect open positions, pending orders, execution logs, signal history, and emergency kill-switch controls."
+                icon: "activity",
+                title: "Clear Position Oversight",
+                desc: "View open trades, pending orders, and daily profit or loss in one place, with instant pause, stop, and close-all controls."
               },
               {
                 icon: "settings",
-                title: "Versioned Configuration",
-                desc: "Manage trading parameters safely with versioned config updates, diff preview, and rapid rollback support."
+                title: "Simple Configuration",
+                desc: "Adjust risk preferences cleanly and review changes before applying them so you always know how the bot is configured."
               },
               {
                 icon: "bell",
-                title: "Alerts & Telegram Control",
-                desc: "Receive execution notifications, risk alerts, and authenticated status commands through Telegram integration."
+                title: "Instant Trade Alerts",
+                desc: "Stay informed with optional Telegram notifications for new entries, exits, and important account updates."
               }
             ]
           },
           "/platform": {
             title: "Platform",
-            headline: "One connected algorithmic trading platform",
-            intro: "Institutional EA bridges your browser workspace, authenticated cloud identity, VPS gateway, and local MetaTrader 5 execution plane.",
+            headline: "Built around your MetaTrader 5 account",
+            intro: "Monitor your trading activity from the browser, receive instant updates on your phone, and stay in complete control of your broker account.",
             ctaLabel: "Get Started",
-            showArch: true,
             sections: [
               {
+                icon: "check",
+                title: "MetaTrader 5 Compatible",
+                desc: "Connect your MetaTrader 5 practice or supported account to view live balance, equity, open positions, and recent history."
+              },
+              {
                 icon: "lock",
-                title: "Supabase Identity & Access",
-                desc: "Industry-standard email authentication with PKCE callbacks, session persistence across refreshes, and protected dashboard routes."
-              },
-              {
-                icon: "server",
-                title: "Secure VPS Gateway",
-                desc: "Allowlist-only proxy with origin validation, rate limiting, CSRF checks, role-aware commands, and safe trading-enabled gating."
-              },
-              {
-                icon: "cpu",
-                title: "Local MT5 Execution Plane",
-                desc: "MetaTrader 5 communicates via PythonBridgeEA and the Python strategy engine with resilient SQLite WAL persistence."
+                title: "Private & Secure Access",
+                desc: "Your account is protected with email verification and encrypted session handling. Broker passwords are never displayed in the browser."
               },
               {
                 icon: "activity",
-                title: "Real-Time Telemetry & Diagnostics",
-                desc: "Live SSE status updates, engine health checks, event log export with redaction, and operational safety diagnostics."
+                title: "Always-Clear Status",
+                desc: "Plain-language indicators show immediately whether your trading engine is connected, reconnecting, or paused."
+              },
+              {
+                icon: "bell",
+                title: "Desktop, Web & Mobile Ready",
+                desc: "Works cleanly across phones, tablets, and desktop screens with both dark and light themes that remember your preference."
               }
             ]
           },
           "/pricing": {
             title: "Pricing",
-            headline: "Transparent access for active trading operations",
-            intro: "Start with an Institutional EA account and activate full workstation access when your trading setup is ready.",
+            headline: "Simple, transparent pricing",
+            intro: "One straightforward plan with full access to the Institutional EA trading workstation, updates, and risk-management tools.",
             showPricing: true
           },
           "/about": {
             title: "About",
-            headline: "Built for clarity, control, and execution integrity",
-            intro: "Institutional EA is a quantitative trading operations workspace designed to replace fragmented scripts and opaque tools with transparent structure and strict risk safeguards.",
+            headline: "Calm technology for disciplined traders",
+            intro: "Institutional EA was created to help traders move away from emotional decisions and cluttered tools toward structured, rule-based execution.",
             sections: [
               {
                 icon: "shield",
-                title: "Safety-First Architecture",
-                desc: "Emergency controls, DEMO safety locks, and tighten-only stop-loss protections are core design constraints rather than afterthoughts."
+                title: "Safety Comes First",
+                desc: "Practice mode defaults, clear pause controls, and tighten-only stop-loss rules are built into the core experience."
               },
               {
                 icon: "layers",
-                title: "Structured Market Logic",
-                desc: "Every decision flows through an auditable multi-timeframe analysis pipeline grounded in explicit rules and recorded telemetry."
+                title: "Transparent Decisions",
+                desc: "Every trade is backed by clear structure rules, recorded history, and visual charts you can inspect at any time."
               },
               {
                 icon: "lock",
-                title: "Account & Credential Privacy",
-                desc: "Broker execution stays on your controlled MT5 environment. Web authentication uses public anon keys only with zero exposed secrets."
+                title: "Built for Control",
+                desc: "You decide when to connect, start, pause, or stop. Your account remains strictly under your supervision."
               }
             ]
           },
           "/contact": {
             title: "Contact",
-            headline: "Get in touch with Institutional EA",
-            intro: "Reach our team for onboarding questions, account access support, gateway deployment guidance, or subscription verification.",
+            headline: "We're here to help",
+            intro: "Have a question about getting started, managing your account, or connecting MetaTrader 5? Use the options below.",
             sections: [
               {
                 icon: "mail",
-                title: "Account & Sign-In Support",
-                desc: "Need help confirming your email, resetting your password, or verifying access? Sign in to check your account status or use the recovery link."
+                title: "Account & Sign-In Help",
+                desc: "Trouble signing in or verifying your email? Use the password recovery page or sign in to view your account status."
               },
               {
-                icon: "server",
-                title: "Platform & MT5 Onboarding",
-                desc: "For VPS gateway configuration, PythonBridgeEA deployment, and MetaTrader 5 connectivity checks, consult your onboarding package after registration."
+                icon: "check",
+                title: "Onboarding Questions",
+                desc: "Create your account first to access setup guides for connecting your MetaTrader 5 account and choosing your risk settings."
               },
               {
                 icon: "shield",
-                title: "Security & Privacy Requests",
-                desc: "Do not send broker passwords, API keys, or 2FA codes by email. Use authenticated account controls for sensitive device or session changes."
+                title: "Account Safety",
+                desc: "Please never share your broker password, verification codes, or sign-in password with anyone."
               }
             ],
             showContactActions: true
@@ -1278,62 +1394,61 @@
           "/terms": {
             title: "Terms of Use",
             headline: "Terms of Use",
-            intro: "Please review these terms carefully before creating an account or accessing the Institutional EA platform.",
+            intro: "Please read these terms carefully before creating an account or using Institutional EA.",
             prose: [
               {
-                title: "1. Authorized Access",
-                body: "Access to Institutional EA is restricted to registered, authorized users. You are responsible for maintaining the confidentiality of your login credentials and authenticator codes."
+                title: "1. Your Account",
+                body: "You are responsible for keeping your login details private and for any activity carried out under your account."
               },
               {
-                title: "2. Trading Risk Disclosure",
-                body: "Algorithmic and foreign exchange trading carry substantial risk of loss and are not suitable for every trader. Past performance and backtest results do not guarantee future returns. Always verify parameters in a DEMO environment before enabling live execution."
+                title: "2. Risk Disclosure",
+                body: "Trading involves risk. Past performance does not guarantee future results. Always test your settings on a practice account before trading with real funds."
               },
               {
-                title: "3. Platform Configuration & Control",
-                body: "You remain solely responsible for configuring broker accounts, risk limits, stop-loss policies, and trading-enabled switches inside your MT5 and gateway environment."
+                title: "3. Your Responsibility",
+                body: "You remain in full control of your broker account, risk settings, and whether trading is started, paused, or stopped."
               },
               {
-                title: "4. Acceptable Use",
-                body: "You may not attempt to bypass authentication, probe restricted endpoints, share licensed access across unauthorized parties, or interfere with platform availability."
+                title: "4. Fair Use",
+                body: "Please use the platform respectfully and do not attempt to disrupt access or share account credentials with unauthorized parties."
               }
             ]
           },
           "/privacy": {
             title: "Privacy Policy",
             headline: "Privacy Policy",
-            intro: "Institutional EA respects your privacy and limits data collection to what is required to operate secure authentication and platform access.",
+            intro: "We collect only what is needed to keep your account secure and deliver your trading workspace.",
             prose: [
               {
-                title: "1. Account Information",
-                body: "When you register, we process your name, email address, and authentication state via our configured identity provider (Supabase Auth) to verify your account and protect access."
+                title: "1. Information We Use",
+                body: "When you sign up, we use your name and email address to create your account, send confirmations, and help you recover access."
               },
               {
-                title: "2. Session Security",
-                body: "Browser sessions are maintained securely via Supabase Auth tokens with automatic refresh and local sign-out support. We never embed privileged service-role keys in frontend code."
+                title: "2. Keeping You Signed In Safely",
+                body: "Your session stays protected in your browser and ends immediately when you choose Sign Out."
               },
               {
-                title: "3. Broker & Trading Data",
-                body: "MT5 execution and local strategy records remain inside your configured trading environment and authorized VPS gateway. Sensitive credentials are redacted from exported diagnostic logs."
+                title: "3. Trading Information",
+                body: "Your MetaTrader 5 credentials stay inside your own setup and are never shown in plain text inside the web interface."
               },
               {
                 title: "4. Your Choices",
-                body: "You may sign out at any time from the platform controls and revoke connected sessions or devices from your account workspace. Contact support for account deletion or privacy inquiries."
+                body: "You can sign out at any time and manage your notification and theme preferences directly from your workspace."
               }
             ]
           }
         };
 
         var ICONS = {
-          layers: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
-          shield: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
-          cpu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>',
-          chart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
-          lock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
-          server: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>',
-          activity: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
-          settings: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-          bell: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
-          mail: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>'
+          layers: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+          shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+          chart: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+          lock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+          activity: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+          settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+          bell: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+          mail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
+          check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
         };
 
         var AUTH_ROUTES = ["/sign-in", "/sign-up", "/get-started", "/forgot-password", "/reset-password", "/auth/callback"];
@@ -1355,6 +1470,7 @@
           "/auth/reset-password": "/reset-password",
           "/docs": "/platform"
         };
+
         var client = null;
         var currentSession = null;
         var isSubmitting = false;
@@ -1371,19 +1487,33 @@
         var authFooter = document.getElementById("iea-auth-footer");
         var authConfigWarning = document.getElementById("iea-auth-config-warning");
         var mobileMenu = document.getElementById("iea-mobile-menu");
-        var menuToggle = document.getElementById("iea-menu-toggle");
         var root = document.getElementById("root");
         var splash = document.getElementById("iea-boot-splash");
 
-        // ── Helpers ──────────────────────────────────────────────
+        // ── Theme Helpers ────────────────────────────────────────
+        function renderThemeToggleButton(id) {
+          var resolved = window.__IEA_THEME__ ? window.__IEA_THEME__.getResolved() : "dark";
+          var label = resolved === "dark" ? "Switch to light mode" : "Switch to dark mode";
+          var icon = resolved === "dark" ? SUN_ICON : MOON_ICON;
+          return '<button type="button" class="iea-icon-btn" id="' + id + '" data-iea-theme-toggle aria-label="' + label + '" title="' + label + '">' + icon + '</button>';
+        }
+
+        function syncThemeToggleButtons() {
+          var resolved = window.__IEA_THEME__ ? window.__IEA_THEME__.getResolved() : "dark";
+          var label = resolved === "dark" ? "Switch to light mode" : "Switch to dark mode";
+          var icon = resolved === "dark" ? SUN_ICON : MOON_ICON;
+          document.querySelectorAll("[data-iea-theme-toggle]").forEach(function (btn) {
+            btn.innerHTML = icon;
+            btn.setAttribute("aria-label", label);
+            btn.setAttribute("title", label);
+          });
+        }
+
+        // ── Routing Helpers ──────────────────────────────────────
         function normalizePath(path) {
           if (!path || path === "/") return "/";
           var cleaned = path.replace(/\/+$/, "");
           return cleaned || "/";
-        }
-
-        function isMarketingPath(path) {
-          return Object.prototype.hasOwnProperty.call(PUBLIC_MARKETING_ROUTES, normalizePath(path));
         }
 
         function resolveAlias(path) {
@@ -1391,6 +1521,10 @@
           return Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, normalized)
             ? ROUTE_ALIASES[normalized]
             : normalized;
+        }
+
+        function isMarketingPath(path) {
+          return Object.prototype.hasOwnProperty.call(PUBLIC_MARKETING_ROUTES, normalizePath(path));
         }
 
         function isAuthPath(path) {
@@ -1404,6 +1538,29 @@
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#39;");
+        }
+
+        function friendlyAuthError(err, fallback) {
+          var msg = (err && err.message ? String(err.message) : "").toLowerCase();
+          if (msg.includes("invalid login credentials")) {
+            return "We couldn't sign you in. Please check your email and password and try again.";
+          }
+          if (msg.includes("email not confirmed")) {
+            return "Please confirm your email address using the link we sent to your inbox before signing in.";
+          }
+          if (msg.includes("already registered") || msg.includes("already exists")) {
+            return "An account with this email already exists. Try signing in instead.";
+          }
+          if (msg.includes("rate limit") || msg.includes("too many")) {
+            return "Too many attempts right now. Please wait a minute and try again.";
+          }
+          if (msg.includes("network") || msg.includes("fetch")) {
+            return "We couldn't connect right now. Please check your internet connection and try again.";
+          }
+          if (msg.includes("expired") || msg.includes("invalid")) {
+            return fallback;
+          }
+          return fallback;
         }
 
         function getClient() {
@@ -1431,7 +1588,6 @@
             var u = new URL(dest, window.location.origin);
             if (u.origin !== window.location.origin) return "/dashboard";
             if (!u.pathname.startsWith("/") || u.pathname.startsWith("//")) return "/dashboard";
-            // Never bounce back onto an auth page after signing in.
             if (isAuthPath(u.pathname)) return "/dashboard";
             return u.pathname + u.search + u.hash;
           } catch (_) {
@@ -1445,15 +1601,15 @@
         }
 
         function showError(msg) {
-          if (authSuccess) { authSuccess.style.display = "none"; }
+          if (authSuccess) authSuccess.style.display = "none";
           if (authError) {
-            authError.textContent = msg || "An unexpected error occurred.";
+            authError.textContent = msg || "Something went wrong. Please try again.";
             authError.style.display = "block";
           }
         }
 
         function showSuccess(msg) {
-          if (authError) { authError.style.display = "none"; }
+          if (authError) authError.style.display = "none";
           if (authSuccess) {
             authSuccess.textContent = msg || "";
             authSuccess.style.display = "block";
@@ -1461,9 +1617,10 @@
         }
 
         function setMobileMenuOpen(open) {
-          if (!mobileMenu || !menuToggle) return;
+          var toggle = document.getElementById("iea-menu-toggle");
+          if (!mobileMenu || !toggle) return;
           mobileMenu.classList.toggle("open", open);
-          menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          toggle.setAttribute("aria-expanded", open ? "true" : "false");
         }
 
         function updateActiveNav(path) {
@@ -1478,23 +1635,22 @@
         function updateHeaderAuthButtons() {
           var desktopWrap = document.getElementById("iea-auth-buttons");
           var mobileWrap = document.getElementById("iea-mobile-auth-buttons");
-          var toggleHtml = menuToggle ? menuToggle.outerHTML : "";
 
           if (desktopWrap) {
-            if (currentSession) {
-              desktopWrap.innerHTML =
-                '<a class="iea-btn iea-btn-primary iea-hide-mobile" href="/dashboard" data-iea-nav>Go to Dashboard</a>' +
-                '<button type="button" class="iea-btn iea-btn-secondary iea-hide-mobile" id="iea-header-signout">Sign Out</button>' +
-                toggleHtml;
-            } else {
-              desktopWrap.innerHTML =
-                '<a class="iea-btn iea-btn-ghost iea-hide-mobile" href="/sign-in" data-iea-nav>Sign In</a>' +
-                '<a class="iea-btn iea-btn-primary iea-hide-mobile" href="/get-started" data-iea-nav>Get Started</a>' +
-                toggleHtml;
-            }
-            menuToggle = document.getElementById("iea-menu-toggle");
-            if (menuToggle) {
-              menuToggle.addEventListener("click", function () {
+            var toggleHtml =
+              renderThemeToggleButton("iea-theme-toggle") +
+              (currentSession
+                ? '<a class="iea-btn iea-btn-primary iea-hide-mobile" href="/dashboard" data-iea-nav>Go to Dashboard</a>' +
+                  '<button type="button" class="iea-btn iea-btn-secondary iea-hide-mobile" id="iea-header-signout">Sign Out</button>'
+                : '<a class="iea-btn iea-btn-ghost iea-hide-mobile" href="/sign-in" data-iea-nav>Sign In</a>' +
+                  '<a class="iea-btn iea-btn-primary iea-hide-mobile" href="/get-started" data-iea-nav>Get Started</a>') +
+              '<button type="button" id="iea-menu-toggle" class="iea-icon-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="iea-mobile-menu">' + MENU_ICON + '</button>';
+
+            desktopWrap.innerHTML = toggleHtml;
+
+            var menuBtn = document.getElementById("iea-menu-toggle");
+            if (menuBtn) {
+              menuBtn.addEventListener("click", function () {
                 setMobileMenuOpen(!mobileMenu.classList.contains("open"));
               });
             }
@@ -1515,6 +1671,7 @@
                 '<a class="iea-btn iea-btn-primary" href="/get-started" data-iea-nav>Get Started</a>';
             }
           }
+          syncThemeToggleButtons();
         }
 
         function showOnly(which) {
@@ -1528,8 +1685,7 @@
           if (authPage) authPage.style.display = which === "auth" ? "block" : "none";
           if (header) header.style.display = which === "dashboard" ? "none" : "flex";
           if (root) root.style.display = which === "dashboard" ? "block" : "none";
-          if (splash && which !== "dashboard") splash.style.display = "none";
-          if (which === "dashboard" && splash) splash.style.display = "none";
+          if (splash) splash.style.display = "none";
 
           setMobileMenuOpen(false);
           updateHeaderAuthButtons();
@@ -1555,70 +1711,6 @@
         }
 
         // ── Renderers: Public Pages ──────────────────────────────
-        function renderLandingPage() {
-          document.title = "Institutional EA — Algorithmic Trading Platform";
-          var primaryCta = currentSession
-            ? '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/dashboard" data-iea-nav>Go to Dashboard</a>'
-            : '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav>Get Started</a>' +
-              '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav>Sign In</a>';
-
-          landing.innerHTML =
-            '<section class="iea-hero">' +
-              '<div class="iea-container">' +
-                '<div class="iea-badge"><span class="iea-badge-dot"></span>Algorithmic Trading Operations</div>' +
-                '<h1>Institutional-Grade Trading Control, Built for Precision</h1>' +
-                '<p class="iea-hero-subtitle">Combine multi-timeframe Smart Money Concepts, quantitative risk guardrails, live MT5 execution telemetry, and authenticated cloud oversight inside one secure platform.</p>' +
-                '<div class="iea-hero-actions">' + primaryCta + '</div>' +
-              '</div>' +
-            '</section>' +
-            '<section class="iea-container">' +
-              '<div class="iea-stats-strip">' +
-                '<div class="iea-stat-card"><div class="iea-stat-value">6 TFs</div><div class="iea-stat-label">W1 to M1 Cascading Analysis</div></div>' +
-                '<div class="iea-stat-card"><div class="iea-stat-value">3-Layer</div><div class="iea-stat-label">Tighten-Only Stop Protection</div></div>' +
-                '<div class="iea-stat-card"><div class="iea-stat-value">MT5</div><div class="iea-stat-label">Direct PythonBridgeEA Execution</div></div>' +
-                '<div class="iea-stat-card"><div class="iea-stat-value">PKCE</div><div class="iea-stat-label">Protected Supabase Auth</div></div>' +
-              '</div>' +
-            '</section>' +
-            '<section class="iea-section">' +
-              '<div class="iea-container">' +
-                '<div class="iea-section-head">' +
-                  '<h2>Core Capabilities</h2>' +
-                  '<p>Everything required to monitor setups, manage exposure, and supervise algorithmic execution with clarity.</p>' +
-                '</div>' +
-                '<div class="iea-grid-2">' +
-                  renderCard("layers", "Multi-Timeframe SMC Engine", "Cascading W1 → D1 → H4 → H1 → M15 → M5/M1 market structure, liquidity sweeps, fair value gaps, and order block analysis.") +
-                  renderCard("shield", "Quantitative Risk Guardrails", "Exact tick-value sizing ($5 floor & Cent support), DEMO safety lock, and 3-layer tighten-only Stop Loss controls.") +
-                  renderCard("cpu", "Local MT5 Execution Plane", "MetaTrader 5 ⇄ PythonBridgeEA ⇄ Python Engine ⇄ Local Control Service backed by durable SQLite WAL storage.") +
-                  renderCard("chart", "Real-Time Workstation", "Live SMC charts, trade screenshots, candle-by-candle trade replay, equity curves, and Telegram remote alerts.") +
-                '</div>' +
-              '</div>' +
-            '</section>' +
-            '<section class="iea-section">' +
-              '<div class="iea-container">' +
-                '<div class="iea-section-head">' +
-                  '<h2>Connected Platform Architecture</h2>' +
-                  '<p>Clear separation between authenticated web oversight, gateway access policies, and local MT5 execution.</p>' +
-                '</div>' +
-                '<div class="iea-arch-flow">' +
-                  '<div class="iea-arch-node">Web Workstation</div><span class="iea-arch-arrow">→</span>' +
-                  '<div class="iea-arch-node">Supabase Auth</div><span class="iea-arch-arrow">→</span>' +
-                  '<div class="iea-arch-node">Secure VPS Gateway</div><span class="iea-arch-arrow">→</span>' +
-                  '<div class="iea-arch-node">Python Engine</div><span class="iea-arch-arrow">→</span>' +
-                  '<div class="iea-arch-node">MetaTrader 5</div>' +
-                '</div>' +
-              '</div>' +
-            '</section>' +
-            '<section class="iea-container">' +
-              '<div class="iea-cta-panel">' +
-                '<h2>Ready to access your trading workspace?</h2>' +
-                '<p>Create an account or sign in with your existing Institutional EA credentials to continue to the dashboard.</p>' +
-                '<div class="iea-hero-actions">' + primaryCta +
-                  '<a class="iea-btn iea-btn-ghost iea-btn-lg" href="/features" data-iea-nav>Explore Features</a>' +
-                '</div>' +
-              '</div>' +
-            '</section>';
-        }
-
         function renderCard(iconKey, title, desc) {
           return (
             '<article class="iea-card">' +
@@ -1627,6 +1719,116 @@
               '<p>' + escapeHtml(desc) + '</p>' +
             '</article>'
           );
+        }
+
+        function renderLandingPage() {
+          document.title = "Institutional EA — Automated Trading Platform";
+          var primaryCta = currentSession
+            ? '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/dashboard" data-iea-nav>Go to Dashboard</a>'
+            : '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav>Get Started</a>' +
+              '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav>Sign In</a>';
+
+          landing.innerHTML =
+            '<section class="iea-hero">' +
+              '<div class="iea-container">' +
+                '<div class="iea-eyebrow">Automated MetaTrader 5 Trading</div>' +
+                '<h1>Trade with Structure, Discipline, and Built-In Risk Protection</h1>' +
+                '<p class="iea-hero-subtitle">Institutional EA connects to your MetaTrader 5 account to scan market structure, manage position risk automatically, and give you clear, real-time oversight from one clean dashboard.</p>' +
+                '<div class="iea-hero-actions">' + primaryCta + '</div>' +
+                '<p class="iea-hero-note">Starts in practice mode by default. You stay in control at every step.</p>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-section-head">' +
+                  '<h2>Why Traders Choose Institutional EA</h2>' +
+                  '<p>Designed to remove guesswork and keep your trading plan consistent across changing market conditions.</p>' +
+                '</div>' +
+                '<div class="iea-grid-2">' +
+                  renderCard("layers", "Multi-Timeframe Analysis", "Evaluates higher-timeframe direction alongside lower-timeframe entries so every setup aligns with the broader trend.") +
+                  renderCard("shield", "Strict Risk Protection", "Sizes trades according to your account balance and keeps stop-loss orders tighten-only so risk can never be widened accidentally.") +
+                  renderCard("chart", "Clear Visual Monitoring", "Follow live price zones, open positions, trade history, and performance summaries inside a distraction-free workspace.") +
+                  renderCard("bell", "Instant Control & Alerts", "Pause, stop, or close all positions anytime, and receive optional Telegram updates on every trade event.") +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-section-head">' +
+                  '<h2>How It Works</h2>' +
+                  '<p>Go from sign-up to monitoring your first practice session in three straightforward steps.</p>' +
+                '</div>' +
+                '<div class="iea-grid-3">' +
+                  '<article class="iea-card"><div class="iea-step-num">1</div><h3>Create Your Account</h3><p>Sign up in under a minute and verify your email to unlock your personal trading dashboard.</p></article>' +
+                  '<article class="iea-card"><div class="iea-step-num">2</div><h3>Connect MetaTrader 5</h3><p>Link your practice account first and review your preferred risk limits before starting.</p></article>' +
+                  '<article class="iea-card"><div class="iea-step-num">3</div><h3>Monitor & Stay in Control</h3><p>Track open trades, performance history, and alerts in real time. Pause or stop whenever you choose.</p></article>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-section-head">' +
+                  '<h2>Supported Markets & Platform Compatibility</h2>' +
+                  '<p>Focused on liquid instruments with clear price structure on MetaTrader 5.</p>' +
+                '</div>' +
+                '<div class="iea-grid-3">' +
+                  '<article class="iea-card"><span class="iea-symbol-tag">XAUUSD</span><h3>Gold</h3><p>Tracks major session highs, lows, and institutional liquidity shifts on gold markets.</p></article>' +
+                  '<article class="iea-card"><span class="iea-symbol-tag">USDJPY</span><h3>Major Forex</h3><p>Monitors clean trend structure and intraday pullbacks with disciplined stop placement.</p></article>' +
+                  '<article class="iea-card"><span class="iea-symbol-tag">BTCUSD</span><h3>Bitcoin</h3><p>Applies the same structured risk sizing and protective stop rules to digital asset volatility.</p></article>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-section-head">' +
+                  '<h2>Simple Pricing</h2>' +
+                  '<p>One clear plan covering the full dashboard, risk controls, and ongoing improvements.</p>' +
+                '</div>' +
+                '<div class="iea-price-card">' +
+                  '<div class="iea-eyebrow" style="margin-bottom:0.75rem">Institutional EA Pro</div>' +
+                  '<div class="iea-price-value"><span class="iea-price-amount">$50</span><span class="iea-price-period">/ month</span></div>' +
+                  '<p style="color:var(--iea-shell-muted);line-height:1.6;margin:0 0 1.25rem;">Everything included for active MetaTrader 5 traders who value clarity and disciplined risk management.</p>' +
+                  '<ul class="iea-checklist">' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Full trading dashboard with live position and history tracking</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Built-in practice mode and tighten-only stop-loss protection</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Trade replay, snapshots, and equity analytics</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Optional Telegram alerts and dark/light theme support</span></li>' +
+                  '</ul>' +
+                  '<div class="iea-hero-actions" style="margin-top:1.75rem">' +
+                    '<a class="iea-btn iea-btn-primary iea-btn-lg" href="' + (currentSession ? "/dashboard" : "/get-started") + '" data-iea-nav style="width:100%">' + (currentSession ? "Go to Dashboard" : "Get Started") + '</a>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-section-head">' +
+                  '<h2>Frequently Asked Questions</h2>' +
+                  '<p>Quick answers before you begin.</p>' +
+                '</div>' +
+                '<div class="iea-faq-list">' +
+                  '<details class="iea-faq-item"><summary>Can I test Institutional EA safely before using real funds?</summary><p>Yes. Practice mode is enabled by default so you can connect a practice MetaTrader 5 account, observe setups, and verify your comfort level first.</p></details>' +
+                  '<details class="iea-faq-item"><summary>Can I stop or pause trading whenever I want?</summary><p>Yes. You have immediate Start, Pause, Stop, and Close All controls right in the top bar of your dashboard.</p></details>' +
+                  '<details class="iea-faq-item"><summary>Does it guarantee profits?</summary><p>No trading tool can guarantee profits. Trading involves risk and past performance does not guarantee future results. Our focus is structured execution and risk protection.</p></details>' +
+                  '<details class="iea-faq-item"><summary>Can I use it on my phone or switch between dark and light themes?</summary><p>Yes. Every page adapts to phone, tablet, and desktop screens, and your dark or light theme choice is saved across the entire site.</p></details>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="iea-section">' +
+              '<div class="iea-container">' +
+                '<div class="iea-cta-panel">' +
+                  '<h2>Ready to get started?</h2>' +
+                  '<p>Create your account today or sign in to continue straight to your dashboard.</p>' +
+                  '<div class="iea-hero-actions">' + primaryCta + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>';
         }
 
         function renderMarketingPage(path) {
@@ -1639,24 +1841,24 @@
 
           if (page.showPricing) {
             bodyHtml +=
-              '<section class="iea-container" style="padding-bottom:3rem">' +
+              '<section class="iea-container" style="padding-bottom:4rem">' +
                 '<div class="iea-price-card">' +
-                  '<div class="iea-badge" style="margin-bottom:0.75rem">Institutional EA Pro</div>' +
+                  '<div class="iea-eyebrow" style="margin-bottom:0.75rem">Institutional EA Pro</div>' +
                   '<div class="iea-price-value">' +
                     '<span class="iea-price-amount">$50</span>' +
                     '<span class="iea-price-period">/ month &middot; USDT (TRC20)</span>' +
                   '</div>' +
-                  '<p style="color:#a1a9b8;line-height:1.6;margin:0 0 1.25rem;">Full access to the Institutional EA trading workstation, live monitoring, diagnostics, and cloud account synchronization.</p>' +
+                  '<p style="color:var(--iea-shell-muted);line-height:1.6;margin:0 0 1.25rem;">Full access to the trading dashboard, risk-management tools, trade replay, and ongoing platform updates.</p>' +
                   '<ul class="iea-checklist">' +
-                    '<li><span class="iea-checklist-check">✓</span><span>Real-time trading dashboard, live SMC chart &amp; position monitoring</span></li>' +
-                    '<li><span class="iea-checklist-check">✓</span><span>Trade history, chart screenshots, trade replay &amp; equity analytics</span></li>' +
-                    '<li><span class="iea-checklist-check">✓</span><span>MT5 &amp; EA deployment tooling with DEMO safety lock</span></li>' +
-                    '<li><span class="iea-checklist-check">✓</span><span>Versioned configuration management with diff preview &amp; rollback</span></li>' +
-                    '<li><span class="iea-checklist-check">✓</span><span>Quantitative risk guardrails &amp; emergency kill-switch controls</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Real-time trading dashboard and position monitoring</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Trade history, chart snapshots, replay, and analytics</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>MetaTrader 5 connection with practice mode defaults</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Tighten-only stop-loss protection and instant stop controls</span></li>' +
+                    '<li><span class="iea-checklist-check">&#10003;</span><span>Optional Telegram alerts and full dark/light themes</span></li>' +
                   '</ul>' +
                   '<div class="iea-hero-actions" style="margin-top:1.75rem">' +
                     '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav style="width:100%">Get Started</a>' +
-                    '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav style="width:100%">Sign In to Existing Account</a>' +
+                    '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav style="width:100%">Sign In</a>' +
                   '</div>' +
                 '</div>' +
               '</section>';
@@ -1665,28 +1867,11 @@
           if (page.sections) {
             var gridClass = page.sections.length === 3 ? "iea-grid-3" : "iea-grid-2";
             bodyHtml +=
-              '<section class="iea-container" style="padding-bottom:2rem">' +
+              '<section class="iea-container" style="padding-bottom:2.5rem">' +
                 '<div class="' + gridClass + '">' +
                   page.sections.map(function (s) {
                     return renderCard(s.icon, s.title, s.desc);
                   }).join("") +
-                '</div>' +
-              '</section>';
-          }
-
-          if (page.showArch) {
-            bodyHtml +=
-              '<section class="iea-container" style="padding-bottom:2rem">' +
-                '<div class="iea-card" style="text-align:center">' +
-                  '<h3>End-to-End Execution Pipeline</h3>' +
-                  '<p>Every web action is authenticated, validated by the gateway allowlist, and logged before touching the local trading engine.</p>' +
-                  '<div class="iea-arch-flow">' +
-                    '<div class="iea-arch-node">Browser UI</div><span class="iea-arch-arrow">→</span>' +
-                    '<div class="iea-arch-node">VPS Gateway</div><span class="iea-arch-arrow">→</span>' +
-                    '<div class="iea-arch-node">Control Service</div><span class="iea-arch-arrow">→</span>' +
-                    '<div class="iea-arch-node">Python Engine</div><span class="iea-arch-arrow">→</span>' +
-                    '<div class="iea-arch-node">MetaTrader 5</div>' +
-                  '</div>' +
                 '</div>' +
               '</section>';
           }
@@ -1704,13 +1889,13 @@
 
           if (!page.showPricing && !page.prose) {
             bodyHtml +=
-              '<section class="iea-container">' +
+              '<section class="iea-container" style="padding-bottom:4rem">' +
                 '<div class="iea-cta-panel">' +
-                  '<h2>' + (page.showContactActions ? "Need account assistance right now?" : "Start with Institutional EA") + '</h2>' +
-                  '<p>' + (page.showContactActions ? "Access your account, reset a forgotten password, or create a new Institutional EA profile below." : "Sign up in minutes or sign in to continue straight to your authenticated trading dashboard.") + '</p>' +
+                  '<h2>' + (page.showContactActions ? "Need help getting into your account?" : "Ready to start with Institutional EA?") + '</h2>' +
+                  '<p>' + (page.showContactActions ? "Sign in, recover your password, or create a new account below." : "Create your account in under a minute or sign in to continue to your dashboard.") + '</p>' +
                   '<div class="iea-hero-actions">' +
                     '<a class="iea-btn iea-btn-primary iea-btn-lg" href="' + (currentSession ? "/dashboard" : "/get-started") + '" data-iea-nav>' + (currentSession ? "Go to Dashboard" : escapeHtml(page.ctaLabel || "Get Started")) + '</a>' +
-                    '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="' + (page.showContactActions ? "/forgot-password" : "/sign-in") + '" data-iea-nav>' + (page.showContactActions ? "Recover Password" : "Sign In") + '</a>' +
+                    '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="' + (page.showContactActions ? "/forgot-password" : "/sign-in") + '" data-iea-nav>' + (page.showContactActions ? "Reset Password" : "Sign In") + '</a>' +
                   '</div>' +
                 '</div>' +
               '</section>';
@@ -1767,11 +1952,11 @@
 
           authFormContainer.innerHTML =
             '<h1 class="iea-auth-title">Welcome back</h1>' +
-            '<p class="iea-auth-subtitle">Sign in to access your Institutional EA trading dashboard.</p>' +
+            '<p class="iea-auth-subtitle">Sign in to open your trading dashboard.</p>' +
             '<form id="iea-signin-form" novalidate>' +
               '<div class="iea-field">' +
                 '<label for="iea-signin-email">Email address</label>' +
-                '<input class="iea-input" type="email" id="iea-signin-email" name="email" autocomplete="email" placeholder="you@domain.com" required />' +
+                '<input class="iea-input" type="email" id="iea-signin-email" name="email" autocomplete="email" placeholder="you@example.com" required />' +
               '</div>' +
               '<div class="iea-field">' +
                 '<label for="iea-signin-password">Password</label>' +
@@ -1791,8 +1976,7 @@
             '<span><a href="/" class="iea-inline-link" data-iea-nav>&larr; Back to Home</a></span>';
 
           bindPasswordToggles(authFormContainer);
-          var form = document.getElementById("iea-signin-form");
-          form.addEventListener("submit", handleSignInSubmit);
+          document.getElementById("iea-signin-form").addEventListener("submit", handleSignInSubmit);
         }
 
         function renderSignUpForm(isOnboarding) {
@@ -1804,7 +1988,7 @@
 
           authFormContainer.innerHTML =
             '<h1 class="iea-auth-title">' + (isOnboarding ? "Get started" : "Create your account") + '</h1>' +
-            '<p class="iea-auth-subtitle">' + (isOnboarding ? "Register your Institutional EA account to access onboarding and your trading workspace." : "Enter your details below to register for Institutional EA.") + '</p>' +
+            '<p class="iea-auth-subtitle">Enter your details below to open your Institutional EA workspace.</p>' +
             '<form id="iea-signup-form" novalidate>' +
               '<div class="iea-name-row">' +
                 '<div class="iea-field">' +
@@ -1818,12 +2002,12 @@
               '</div>' +
               '<div class="iea-field">' +
                 '<label for="iea-signup-email">Email address</label>' +
-                '<input class="iea-input" type="email" id="iea-signup-email" name="email" autocomplete="email" placeholder="you@domain.com" required />' +
+                '<input class="iea-input" type="email" id="iea-signup-email" name="email" autocomplete="email" placeholder="you@example.com" required />' +
               '</div>' +
               '<div class="iea-field">' +
                 '<label for="iea-signup-password">Password</label>' +
                 '<div class="iea-password-wrap">' +
-                  '<input class="iea-input" type="password" id="iea-signup-password" name="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required />' +
+                  '<input class="iea-input" type="password" id="iea-signup-password" name="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required />' +
                   '<button type="button" class="iea-password-toggle" data-toggle-password="iea-signup-password" aria-label="Show password">Show</button>' +
                 '</div>' +
               '</div>' +
@@ -1846,12 +2030,11 @@
             '<span><a href="/" class="iea-inline-link" data-iea-nav>&larr; Back to Home</a></span>';
 
           bindPasswordToggles(authFormContainer);
-          var form = document.getElementById("iea-signup-form");
-          form.addEventListener("submit", handleSignUpSubmit);
+          document.getElementById("iea-signup-form").addEventListener("submit", handleSignUpSubmit);
         }
 
         function renderForgotPasswordForm() {
-          document.title = "Forgot Password | Institutional EA";
+          document.title = "Reset Password | Institutional EA";
           showOnly("auth");
           clearMessages();
           updateAuthConfigWarning();
@@ -1859,11 +2042,11 @@
 
           authFormContainer.innerHTML =
             '<h1 class="iea-auth-title">Reset your password</h1>' +
-            '<p class="iea-auth-subtitle">Enter the email address associated with your account and we will send you a password reset link.</p>' +
+            '<p class="iea-auth-subtitle">Enter the email for your account and we will send you a link to set a new password.</p>' +
             '<form id="iea-forgot-form" novalidate>' +
               '<div class="iea-field">' +
                 '<label for="iea-forgot-email">Email address</label>' +
-                '<input class="iea-input" type="email" id="iea-forgot-email" name="email" autocomplete="email" placeholder="you@domain.com" required />' +
+                '<input class="iea-input" type="email" id="iea-forgot-email" name="email" autocomplete="email" placeholder="you@example.com" required />' +
               '</div>' +
               '<button type="submit" class="iea-btn iea-btn-primary iea-btn-lg" style="width:100%">Send Reset Link</button>' +
             '</form>';
@@ -1884,12 +2067,12 @@
 
           authFormContainer.innerHTML =
             '<h1 class="iea-auth-title">Choose a new password</h1>' +
-            '<p class="iea-auth-subtitle">Enter and confirm a new password for your Institutional EA account.</p>' +
+            '<p class="iea-auth-subtitle">Enter and confirm your new password below.</p>' +
             '<form id="iea-reset-form" novalidate>' +
               '<div class="iea-field">' +
                 '<label for="iea-reset-password">New password</label>' +
                 '<div class="iea-password-wrap">' +
-                  '<input class="iea-input" type="password" id="iea-reset-password" name="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters" required />' +
+                  '<input class="iea-input" type="password" id="iea-reset-password" name="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required />' +
                   '<button type="button" class="iea-password-toggle" data-toggle-password="iea-reset-password" aria-label="Show password">Show</button>' +
                 '</div>' +
               '</div>' +
@@ -1917,7 +2100,7 @@
           authFormContainer.innerHTML =
             '<div style="text-align:center;padding:0.5rem 0">' +
               '<h1 class="iea-auth-title">Confirm your email</h1>' +
-              '<p class="iea-auth-subtitle">We sent a confirmation link to <strong id="iea-confirm-email" style="color:#f9fafb"></strong>. Open the email and click the link to activate your account.</p>' +
+              '<p class="iea-auth-subtitle">We sent a confirmation link to <strong id="iea-confirm-email" style="color:var(--iea-shell-text)"></strong>. Open that email and follow the link to activate your account.</p>' +
               '<button type="button" id="iea-confirm-resend" class="iea-btn iea-btn-primary iea-btn-lg" style="width:100%;margin-bottom:0.65rem">Resend Confirmation Email</button>' +
               '<a href="/sign-in" data-iea-nav class="iea-btn iea-btn-secondary iea-btn-lg" style="width:100%">Back to Sign In</a>' +
             '</div>';
@@ -1929,7 +2112,7 @@
             resend.addEventListener("click", async function () {
               var supa = getClient();
               if (!supa) {
-                showError("Authentication service is not configured. Please contact support.");
+                showError("We couldn't send the confirmation email right now. Please try again shortly.");
                 return;
               }
               resend.disabled = true;
@@ -1943,7 +2126,7 @@
                 if (result.error) throw result.error;
                 showSuccess("Confirmation email sent. Please check your inbox and spam folder.");
               } catch (err) {
-                showError(err && err.message ? err.message : "Could not resend confirmation email.");
+                showError(friendlyAuthError(err, "We couldn't resend the confirmation email right now. Please try again."));
               } finally {
                 resend.disabled = false;
                 resend.textContent = "Resend Confirmation Email";
@@ -1974,7 +2157,7 @@
 
           var supa = getClient();
           if (!supa) {
-            showError("Authentication service is not configured. Please contact support.");
+            showError("Sign-in is temporarily unavailable. Please try again shortly.");
             return;
           }
 
@@ -1985,12 +2168,12 @@
             var result = await supa.auth.signInWithPassword({ email: email, password: password });
             if (result.error) throw result.error;
             if (!result.data || !result.data.session) {
-              throw new Error("Please confirm your email address before signing in.");
+              showError("Please confirm your email address using the link in your inbox before signing in.");
+              return;
             }
             enterDashboard(result.data.session);
           } catch (err) {
-            var message = (err && err.message) || "Invalid email or password.";
-            showError(message);
+            showError(friendlyAuthError(err, "We couldn't sign you in. Please check your email and password and try again."));
           } finally {
             isSubmitting = false;
             btn.disabled = false;
@@ -2020,21 +2203,21 @@
             return;
           }
           if (password.length < 8) {
-            showError("Password must be at least 8 characters.");
+            showError("Please choose a password with at least 8 characters.");
             return;
           }
           if (password !== confirm) {
-            showError("Passwords do not match.");
+            showError("Those passwords don't match. Please re-enter them.");
             return;
           }
           if (!terms || !terms.checked) {
-            showError("Please accept the Terms of Use and Privacy Policy.");
+            showError("Please accept the Terms of Use and Privacy Policy to continue.");
             return;
           }
 
           var supa = getClient();
           if (!supa) {
-            showError("Authentication service is not configured. Please contact support.");
+            showError("Account creation is temporarily unavailable. Please try again shortly.");
             return;
           }
 
@@ -2057,7 +2240,7 @@
               showConfirmationScreen(email);
             }
           } catch (err) {
-            showError((err && err.message) || "Could not create your account. Please try again.");
+            showError(friendlyAuthError(err, "We couldn't create your account right now. Please try again."));
           } finally {
             isSubmitting = false;
             btn.disabled = false;
@@ -2079,7 +2262,7 @@
 
           var supa = getClient();
           if (!supa) {
-            showError("Authentication service is not configured. Please contact support.");
+            showError("Password reset is temporarily unavailable. Please try again shortly.");
             return;
           }
 
@@ -2091,9 +2274,9 @@
               redirectTo: window.location.origin + "/reset-password"
             });
             if (result.error) throw result.error;
-            showSuccess("If an account exists for that email, a password reset link has been sent.");
+            showSuccess("If an account exists for that email, we've sent a password reset link.");
           } catch (err) {
-            showError((err && err.message) || "Could not send password reset email. Please try again.");
+            showError(friendlyAuthError(err, "We couldn't send the reset link right now. Please try again."));
           } finally {
             isSubmitting = false;
             btn.disabled = false;
@@ -2111,17 +2294,17 @@
           var btn = event.target.querySelector('button[type="submit"]');
 
           if (password.length < 8) {
-            showError("Password must be at least 8 characters.");
+            showError("Please choose a password with at least 8 characters.");
             return;
           }
           if (password !== confirm) {
-            showError("Passwords do not match.");
+            showError("Those passwords don't match. Please re-enter them.");
             return;
           }
 
           var supa = getClient();
           if (!supa) {
-            showError("Authentication service is not configured. Please contact support.");
+            showError("Password update is temporarily unavailable. Please try again shortly.");
             return;
           }
 
@@ -2131,16 +2314,17 @@
           try {
             var sessionResp = await supa.auth.getSession();
             if (!sessionResp.data || !sessionResp.data.session) {
-              throw new Error("Your password reset link is missing or expired. Please request a new reset link.");
+              showError("This reset link has expired. Please request a new password reset email.");
+              return;
             }
             var result = await supa.auth.updateUser({ password: password });
             if (result.error) throw result.error;
-            showSuccess("Password updated successfully. You can now continue to your dashboard.");
+            showSuccess("Your password has been updated. Taking you to your dashboard…");
             setTimeout(function () {
               navigate("/dashboard", true);
             }, 900);
           } catch (err) {
-            showError((err && err.message) || "Could not update password. Please request a new reset link.");
+            showError(friendlyAuthError(err, "We couldn't update your password. Please request a new reset link."));
           } finally {
             isSubmitting = false;
             btn.disabled = false;
@@ -2149,30 +2333,29 @@
         }
 
         async function handleAuthCallback() {
-          document.title = "Completing Sign In | Institutional EA";
+          document.title = "Signing you in | Institutional EA";
           showOnly("auth");
           clearMessages();
           setAuthTabState("callback");
           authFormContainer.innerHTML =
             '<div style="text-align:center;padding:1.5rem 0">' +
               '<div class="iea-spinner"></div>' +
-              '<h1 class="iea-auth-title">Completing authentication…</h1>' +
-              '<p class="iea-auth-subtitle">Please wait while we verify your session securely.</p>' +
+              '<h1 class="iea-auth-title">Signing you in…</h1>' +
+              '<p class="iea-auth-subtitle">Please wait a moment while we confirm your link.</p>' +
             '</div>';
           authFooter.innerHTML = '<span><a href="/sign-in" class="iea-inline-link" data-iea-nav>Back to Sign In</a></span>';
 
           var supa = getClient();
           if (!supa) {
             updateAuthConfigWarning();
-            showError("Authentication service is not configured. Please contact support.");
+            showError("Sign-in is temporarily unavailable. Please try again shortly.");
             return;
           }
 
           var params = new URLSearchParams(window.location.search);
           var hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
-          var callbackError = params.get("error_description") || hashParams.get("error_description") || params.get("error") || hashParams.get("error");
-          if (callbackError) {
-            showError(callbackError);
+          if (params.get("error") || hashParams.get("error")) {
+            showError("That link is no longer valid. Please sign in or request a new email.");
             return;
           }
 
@@ -2203,9 +2386,9 @@
               enterDashboard(sessionResp.data.session);
               return;
             }
-            showError("No active verification session was found. Please sign in or request a new link.");
+            showError("That link may have expired. Please sign in or request a new link.");
           } catch (err) {
-            showError((err && err.message) || "Authentication verification failed. Please try signing in again.");
+            showError("We couldn't confirm that link. Please sign in or try requesting a new one.");
           }
         }
 
@@ -2269,7 +2452,7 @@
             return;
           }
 
-          // All other routes (including /dashboard) require a valid Supabase session.
+          // Protected routes require an active session.
           if (currentSession) {
             document.title = "Dashboard | Institutional EA";
             showOnly("dashboard");
@@ -2281,7 +2464,7 @@
           }
         }
 
-        // ── Global Public API (compat with existing integrations) ─
+        // ── Global Public API ────────────────────────────────────
         window.getSupabase = getClient;
         window.showAuthPage = function () { navigate("/sign-in", false); };
         window.hideAuthPage = function () { if (currentSession) showOnly("dashboard"); else showOnly("landing"); };
@@ -2307,11 +2490,11 @@
             }
           } catch (err) {
             signOutError = err;
-            console.error("Institutional EA sign-out failed:", err);
+            console.error("Sign out failed:", err);
           }
           if (signOutError) {
             var friendlyMsg = "We couldn't sign you out right now. Please check your connection and try again.";
-            if (authError) {
+            if (authError && authPage && authPage.style.display === "block") {
               showError(friendlyMsg);
             } else {
               var banner = document.getElementById("iea-global-notice");
@@ -2319,7 +2502,7 @@
                 banner = document.createElement("div");
                 banner.id = "iea-global-notice";
                 banner.setAttribute("role", "alert");
-                banner.style.cssText = "position:fixed;bottom:1.25rem;right:1.25rem;z-index:9999;max-width:360px;padding:0.85rem 1.1rem;border-radius:0.5rem;border:1px solid #dc2626;background:#1a0a0a;color:#fecaca;font-size:0.875rem;line-height:1.45;font-family:system-ui,-apple-system,sans-serif;";
+                banner.style.cssText = "position:fixed;bottom:1.25rem;right:1.25rem;z-index:9999;max-width:360px;padding:0.85rem 1.1rem;border-radius:0.5rem;border:1px solid var(--iea-shell-danger-border);background:var(--iea-shell-danger-bg);color:var(--iea-shell-danger-text);font-size:0.875rem;line-height:1.45;font-family:system-ui,-apple-system,sans-serif;";
                 document.body.appendChild(banner);
               }
               banner.textContent = friendlyMsg;
@@ -2337,13 +2520,20 @@
             sessionStorage.clear();
           } catch (_) {}
           window.dispatchEvent(new Event("supabase:sign-out"));
-          // Hard navigation with replace so the Back button cannot restore the dashboard.
           window.location.replace("/");
           return { ok: true };
         };
 
         // ── Event Wiring ─────────────────────────────────────────
         document.addEventListener("click", function (event) {
+          var themeBtn = event.target.closest("[data-iea-theme-toggle]");
+          if (themeBtn) {
+            if (window.__IEA_THEME__) {
+              window.__IEA_THEME__.toggle();
+              syncThemeToggleButtons();
+            }
+            return;
+          }
           var link = event.target.closest("a[data-iea-nav]");
           if (!link) return;
           if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -2369,17 +2559,10 @@
           });
         }
 
-        if (menuToggle) {
-          menuToggle.addEventListener("click", function () {
-            setMobileMenuOpen(!mobileMenu.classList.contains("open"));
-          });
-        }
-
         window.addEventListener("popstate", function () {
           routeCurrentUrl();
         });
 
-        // Prevent bfcache from exposing protected dashboard content after sign-out.
         window.addEventListener("pageshow", function (event) {
           if (event.persisted) {
             boot();
@@ -2390,8 +2573,22 @@
           if (event.key === "Escape") setMobileMenuOpen(false);
         });
 
+        // Follow system theme automatically while user preference is "system".
+        if (window.matchMedia) {
+          var mq = window.matchMedia("(prefers-color-scheme: dark)");
+          var handleSchemeChange = function () {
+            if (window.__IEA_THEME__ && window.__IEA_THEME__.getPreference() === "system") {
+              window.__IEA_THEME__.apply(window.__IEA_THEME__.getSystem());
+              syncThemeToggleButtons();
+            }
+          };
+          if (mq.addEventListener) mq.addEventListener("change", handleSchemeChange);
+          else if (mq.addListener) mq.addListener(handleSchemeChange);
+        }
+
         // ── Boot Lifecycle ───────────────────────────────────────
         async function boot() {
+          syncThemeToggleButtons();
           var supa = getClient();
           if (!supa) {
             currentSession = null;
@@ -2402,7 +2599,6 @@
           }
 
           try {
-            // Check URL for auth callback before normal routing so PKCE code isn't overwritten.
             if (normalizePath(window.location.pathname) === "/auth/callback") {
               await handleAuthCallback();
             } else {
@@ -2414,7 +2610,7 @@
               routeCurrentUrl();
             }
           } catch (err) {
-            console.error("Institutional EA authentication initialization failed:", err);
+            console.error("Session check failed:", err);
             currentSession = null;
             window.__IEA_SUPABASE_SESSION = null;
             routeCurrentUrl();
