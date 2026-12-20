@@ -97,11 +97,14 @@
     <!-- Web adapter -->
     <script src="/electron-api-web.js"></script>
 
+    <!-- Entitlement & subscription access controller (server-verified via Supabase RPCs) -->
+    <script src="/entitlements.js"></script>
+
     <!-- Auth SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- Dashboard bundle (root-relative paths) -->
-    <script type="module" crossorigin src="/assets/index-bad240de.js"></script>
+    <script type="module" crossorigin src="/assets/index-3dc15d44.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-1dd25618.css" />
 
     <style id="iea-shell-layout-fixes">
@@ -802,6 +805,103 @@
         font-size: 0.98rem;
       }
 
+      .iea-pricing-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.25rem;
+        align-items: stretch;
+      }
+
+      .iea-tier-card {
+        display: flex;
+        flex-direction: column;
+        padding: 1.75rem;
+        border-radius: 0.85rem;
+        border: 1px solid var(--iea-shell-border-strong);
+        background: var(--iea-shell-card);
+        min-width: 0;
+      }
+
+      .iea-tier-card.recommended {
+        border: 2px solid var(--iea-shell-accent);
+      }
+
+      .iea-tier-badge {
+        display: inline-block;
+        align-self: flex-start;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 0.75rem;
+        background: var(--iea-shell-card-alt);
+        color: var(--iea-shell-muted);
+        border: 1px solid var(--iea-shell-border-strong);
+      }
+
+      .iea-tier-card.recommended .iea-tier-badge {
+        background: var(--iea-shell-accent);
+        color: #ffffff;
+        border-color: var(--iea-shell-accent);
+      }
+
+      .iea-tier-card .iea-hero-actions {
+        margin-top: auto;
+        padding-top: 1.5rem;
+      }
+
+      .iea-compare-wrap {
+        overflow-x: auto;
+        margin-top: 2.5rem;
+        border: 1px solid var(--iea-shell-border-strong);
+        border-radius: 0.75rem;
+        background: var(--iea-shell-card);
+      }
+
+      .iea-compare-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 580px;
+        font-size: 0.9rem;
+      }
+
+      .iea-compare-table th,
+      .iea-compare-table td {
+        padding: 0.9rem 1.1rem;
+        text-align: center;
+        border-bottom: 1px solid var(--iea-shell-border);
+      }
+
+      .iea-compare-table th:first-child,
+      .iea-compare-table td:first-child {
+        text-align: left;
+        font-weight: 600;
+        color: var(--iea-shell-text);
+      }
+
+      .iea-compare-table thead th {
+        font-weight: 700;
+        color: var(--iea-shell-text);
+        background: var(--iea-shell-card-alt);
+      }
+
+      .iea-compare-table tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .iea-cross {
+        color: var(--iea-shell-subtle);
+        font-weight: 700;
+      }
+
+      @media (max-width: 960px) {
+        .iea-pricing-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
       .iea-page-header {
         padding: clamp(3rem, 7vh, 4.5rem) 0 1.75rem;
         text-align: center;
@@ -1450,7 +1550,7 @@
           "/pricing": {
             title: "Pricing",
             headline: "Simple, transparent pricing",
-            intro: "One straightforward plan with full access to the Institutional EA trading workstation, updates, and risk-management tools.",
+            intro: "Start with a 24-hour free trial, then choose the one-time plan that fits how you trade.",
             showPricing: true
           },
           "/about": {
@@ -1828,6 +1928,89 @@
           );
         }
 
+        function renderPricingBlock(includeFaq) {
+          var cards =
+            '<div class="iea-pricing-grid">' +
+              '<article class="iea-tier-card">' +
+                '<span class="iea-tier-badge">Try Everything</span>' +
+                '<h3 style="margin:0;font-size:1.2rem;font-weight:750;">Free Trial</h3>' +
+                '<div class="iea-price-value"><span class="iea-price-amount">$0</span><span class="iea-price-period">/ 24 hours</span></div>' +
+                '<p style="color:var(--iea-shell-muted);font-size:0.9rem;line-height:1.55;margin:0 0 1rem;">24 hours of full access. No payment required.</p>' +
+                '<ul class="iea-checklist">' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Unlimited trade entries</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Live charts and full market analysis</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Complete dashboard and risk protection</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>One trial per account, starts automatically</span></li>' +
+                '</ul>' +
+                '<div class="iea-hero-actions">' +
+                  '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="' + (currentSession ? "/dashboard" : "/get-started") + '" data-iea-nav style="width:100%">Start Free Trial</a>' +
+                '</div>' +
+              '</article>' +
+
+              '<article class="iea-tier-card">' +
+                '<span class="iea-tier-badge">One-Time Payment</span>' +
+                '<h3 style="margin:0;font-size:1.2rem;font-weight:750;">Starter</h3>' +
+                '<div class="iea-price-value"><span class="iea-price-amount">$499</span><span class="iea-price-period">one-time</span></div>' +
+                '<p style="color:var(--iea-shell-muted);font-size:0.9rem;line-height:1.55;margin:0 0 1rem;">$499 one-time payment. 3 trade entries per day. Does not include live charts and market analysis.</p>' +
+                '<ul class="iea-checklist">' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>3 trade entries per UTC day</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Dashboard, positions, history &amp; alerts</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Built-in risk protection controls</span></li>' +
+                  '<li><span class="iea-cross">&#10005;</span><span style="color:var(--iea-shell-subtle)">No live charts or market analysis</span></li>' +
+                '</ul>' +
+                '<div class="iea-hero-actions">' +
+                  (currentSession
+                    ? '<button type="button" class="iea-btn iea-btn-secondary iea-btn-lg" data-open-upgrade="starter" style="width:100%">Get Starter</button>'
+                    : '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-up" data-iea-nav style="width:100%">Get Starter</a>') +
+                '</div>' +
+              '</article>' +
+
+              '<article class="iea-tier-card recommended">' +
+                '<span class="iea-tier-badge">Most Popular</span>' +
+                '<h3 style="margin:0;font-size:1.2rem;font-weight:750;">Unlimited</h3>' +
+                '<div class="iea-price-value"><span class="iea-price-amount">$999</span><span class="iea-price-period">one-time</span></div>' +
+                '<p style="color:var(--iea-shell-muted);font-size:0.9rem;line-height:1.55;margin:0 0 1rem;">$999 one-time payment. Unlimited trade entries. Every feature, including live charts and full market analysis.</p>' +
+                '<ul class="iea-checklist">' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Unlimited trade entries every day</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Live charts &amp; full zone analysis</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Every dashboard feature, zero limits</span></li>' +
+                  '<li><span class="iea-checklist-check">&#10003;</span><span>Upgrade from Starter for just $500</span></li>' +
+                '</ul>' +
+                '<div class="iea-hero-actions">' +
+                  (currentSession
+                    ? '<button type="button" class="iea-btn iea-btn-primary iea-btn-lg" data-open-upgrade="unlimited" style="width:100%">Get Unlimited</button>'
+                    : '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/sign-up" data-iea-nav style="width:100%">Get Unlimited</a>') +
+                '</div>' +
+              '</article>' +
+            '</div>' +
+
+            '<div class="iea-compare-wrap">' +
+              '<table class="iea-compare-table" aria-label="Plan feature comparison">' +
+                '<thead><tr><th>Feature</th><th>Free Trial (24h)</th><th>Starter ($499)</th><th>Unlimited ($999)</th></tr></thead>' +
+                '<tbody>' +
+                  '<tr><td>Trade entries per day</td><td>Unlimited</td><td>3 (resets 00:00 UTC)</td><td>Unlimited</td></tr>' +
+                  '<tr><td>Live charts &amp; market analysis</td><td><span class="iea-checklist-check">&#10003;</span></td><td><span class="iea-cross">&#10005;</span></td><td><span class="iea-checklist-check">&#10003;</span></td></tr>' +
+                  '<tr><td>Trading dashboard &amp; history</td><td><span class="iea-checklist-check">&#10003;</span></td><td><span class="iea-checklist-check">&#10003;</span></td><td><span class="iea-checklist-check">&#10003;</span></td></tr>' +
+                  '<tr><td>Built-in risk protection</td><td><span class="iea-checklist-check">&#10003;</span></td><td><span class="iea-checklist-check">&#10003;</span></td><td><span class="iea-checklist-check">&#10003;</span></td></tr>' +
+                  '<tr><td>Support &amp; platform updates</td><td><span class="iea-checklist-check">&#10003;</span></td><td><span class="iea-checklist-check">&#10003;</span></td><td><span class="iea-checklist-check">&#10003;</span></td></tr>' +
+                '</tbody>' +
+              '</table>' +
+            '</div>' +
+            '<p style="text-align:center;color:var(--iea-shell-subtle);font-size:0.84rem;margin:1rem 0 0;">All payments are one-time in USDT (TRC20). Starter daily entry allowances reset at 00:00 UTC. Starter members can upgrade to Unlimited anytime by paying the $500 difference.</p>';
+
+          if (!includeFaq) return cards;
+
+          return cards +
+            '<div class="iea-section-head" style="margin-top:3.5rem"><h2>Pricing Questions</h2><p>Clear answers before you choose a plan.</p></div>' +
+            '<div class="iea-faq-list">' +
+              '<details class="iea-faq-item"><summary>How does the 24-hour free trial work?</summary><p>Your 24-hour trial starts automatically the first time you open the dashboard after verifying your account. You get full access to every feature with no payment required. Each account receives one trial.</p></details>' +
+              '<details class="iea-faq-item"><summary>What happens when my free trial ends?</summary><p>After 24 hours, dashboard access pauses and you will see a screen to choose either Starter ($499 one-time) or Unlimited ($999 one-time). Your account and history stay safe.</p></details>' +
+              '<details class="iea-faq-item"><summary>What does one-time payment mean?</summary><p>You pay once with no recurring monthly charge. Starter and Unlimited are both one-time purchases confirmed after we verify your payment reference.</p></details>' +
+              '<details class="iea-faq-item"><summary>When does the daily entry limit reset?</summary><p>On the Starter plan, your 3 trade entries reset every day at 00:00 UTC. The Unlimited plan has no daily limits.</p></details>' +
+              '<details class="iea-faq-item"><summary>Can I upgrade from Starter to Unlimited later?</summary><p>Yes. Active Starter members pay only the $500 difference to upgrade to Unlimited and unlock live charts, full market analysis, and unlimited daily entries.</p></details>' +
+            '</div>';
+        }
+
         function renderLandingPage() {
           document.title = "Institutional EA — Automated Trading Platform";
           var primaryCta = currentSession
@@ -1911,23 +2094,10 @@
             '<section class="iea-section">' +
               '<div class="iea-container">' +
                 '<div class="iea-section-head">' +
-                  '<h2>Simple Pricing</h2>' +
-                  '<p>One clear plan covering the full dashboard, risk controls, and ongoing improvements.</p>' +
+                  '<h2>Simple, Transparent Pricing</h2>' +
+                  '<p>Start with a full 24-hour free trial, then choose a one-time plan that fits how you trade.</p>' +
                 '</div>' +
-                '<div class="iea-price-card">' +
-                  '<div class="iea-eyebrow" style="margin-bottom:0.75rem">Institutional EA Pro</div>' +
-                  '<div class="iea-price-value"><span class="iea-price-amount">$50</span><span class="iea-price-period">/ month</span></div>' +
-                  '<p style="color:var(--iea-shell-muted);line-height:1.6;margin:0 0 1.25rem;">Everything included for active MetaTrader 5 traders who value clarity and disciplined risk management.</p>' +
-                  '<ul class="iea-checklist">' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Full trading dashboard with live position and history tracking</span></li>' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Built-in practice mode and tighten-only stop-loss protection</span></li>' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Trade replay, snapshots, and equity analytics</span></li>' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Optional Telegram alerts and dark/light theme support</span></li>' +
-                  '</ul>' +
-                  '<div class="iea-hero-actions" style="margin-top:1.75rem">' +
-                    '<a class="iea-btn iea-btn-primary iea-btn-lg" href="' + (currentSession ? "/dashboard" : "/get-started") + '" data-iea-nav style="width:100%">' + (currentSession ? "Go to Dashboard" : "Get Started") + '</a>' +
-                  '</div>' +
-                '</div>' +
+                renderPricingBlock(false) +
               '</div>' +
             '</section>' +
 
@@ -1968,25 +2138,7 @@
           if (page.showPricing) {
             bodyHtml +=
               '<section class="iea-container" style="padding-bottom:4rem">' +
-                '<div class="iea-price-card">' +
-                  '<div class="iea-eyebrow" style="margin-bottom:0.75rem">Institutional EA Pro</div>' +
-                  '<div class="iea-price-value">' +
-                    '<span class="iea-price-amount">$50</span>' +
-                    '<span class="iea-price-period">/ month &middot; USDT (TRC20)</span>' +
-                  '</div>' +
-                  '<p style="color:var(--iea-shell-muted);line-height:1.6;margin:0 0 1.25rem;">Full access to the trading dashboard, risk-management tools, trade replay, and ongoing platform updates.</p>' +
-                  '<ul class="iea-checklist">' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Real-time trading dashboard and position monitoring</span></li>' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Trade history, chart snapshots, replay, and analytics</span></li>' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>MetaTrader 5 connection with practice mode defaults</span></li>' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Tighten-only stop-loss protection and instant stop controls</span></li>' +
-                    '<li><span class="iea-checklist-check">&#10003;</span><span>Optional Telegram alerts and full dark/light themes</span></li>' +
-                  '</ul>' +
-                  '<div class="iea-hero-actions" style="margin-top:1.75rem">' +
-                    '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav style="width:100%">Get Started</a>' +
-                    '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav style="width:100%">Sign In</a>' +
-                  '</div>' +
-                '</div>' +
+                renderPricingBlock(true) +
               '</section>';
           }
 
@@ -2529,6 +2681,9 @@
           }
           document.title = "Dashboard | Institutional EA";
           showOnly("dashboard");
+          if (window.__IEA_ENTITLEMENT__ && window.__IEA_ENTITLEMENT__.refresh) {
+            window.__IEA_ENTITLEMENT__.refresh(true);
+          }
           window.dispatchEvent(new Event("supabase:sign-in"));
           window.dispatchEvent(new Event("locationchange"));
         }
@@ -2582,6 +2737,9 @@
           if (currentSession) {
             document.title = "Dashboard | Institutional EA";
             showOnly("dashboard");
+            if (window.__IEA_ENTITLEMENT__ && window.__IEA_ENTITLEMENT__.refresh) {
+              window.__IEA_ENTITLEMENT__.refresh(true);
+            }
           } else {
             var intended = window.location.pathname + window.location.search;
             var redirectUrl = "/sign-in?redirectTo=" + encodeURIComponent(intended);
@@ -2639,6 +2797,13 @@
 
         // ── Event Wiring ─────────────────────────────────────────
         document.addEventListener("click", function (event) {
+          var upBtn = event.target.closest("[data-open-upgrade]");
+          if (upBtn) {
+            if (window.__IEA_ENTITLEMENT__ && window.__IEA_ENTITLEMENT__.openUpgradeModal) {
+              window.__IEA_ENTITLEMENT__.openUpgradeModal(upBtn.getAttribute("data-open-upgrade"));
+            }
+            return;
+          }
           var themeBtn = event.target.closest("[data-iea-theme-toggle]");
           if (themeBtn) {
             if (window.__IEA_THEME__) {
