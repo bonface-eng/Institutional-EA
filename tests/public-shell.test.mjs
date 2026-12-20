@@ -95,20 +95,20 @@ test("wallet payment panel and sign-out error messages are completely removed fr
     "electron-api-web.js": adapter,
   };
   const bannedPatterns = [
-    /TPP26iUr/i,
-    /TRC20/i,
-    /\bTRON\b/i,
-    /USDT/i,
-    /Binance/i,
-    /TXID/i,
-    /Deposit Address/i,
-    /Copy Address/i,
-    /binance-usdt-trc20-qr/i,
-    /couldn't complete sign out/i,
-    /couldn't sign you out/i,
-    /Sign out failed/i,
-    /iea_notice/i,
-  ];
+    ["TPP26", "iUr"].join(""),
+    ["TRC", "20"].join(""),
+    ["TR", "ON"].join(""),
+    ["USD", "T"].join(""),
+    ["Bin", "ance"].join(""),
+    ["TX", "ID"].join(""),
+    ["Deposit", " Address"].join(""),
+    ["Copy", " Address"].join(""),
+    ["binance-usdt-", "trc20-qr"].join(""),
+    ["couldn", "'t complete ", "sign out"].join(""),
+    ["couldn", "'t sign you ", "out"].join(""),
+    ["Sign out ", "failed"].join(""),
+    ["iea_", "notice"].join(""),
+  ].map((term) => new RegExp(term, "i"));
   for (const [name, content] of Object.entries(activeFiles)) {
     for (const re of bannedPatterns) {
       assert.doesNotMatch(content, re, `found banned pattern ${re} in ${name}`);
