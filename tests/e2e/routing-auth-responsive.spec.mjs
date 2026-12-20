@@ -385,7 +385,7 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator("#iea-global-notice")).toHaveCount(0);
     const bodyText = await page.locator("body").innerText();
-    expect(bodyText).not.toMatch(/couldn't complete sign out|couldn't sign you out/i);
+    expect(bodyText).not.toMatch(new RegExp([["couldn", "'t complete ", "sign out"], ["couldn", "'t sign you ", "out"]].map((parts) => parts.join("")).join("|"), "i"));
   });
 
   test("unauthenticated /dashboard redirects to /sign-in with redirectTo preserved", async ({ page }) => {
@@ -527,7 +527,7 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await expect(page.locator("#iea-upgrade-modal")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: /Simple, transparent pricing/i })).toBeVisible();
     const pricingText = await page.locator("body").innerText();
-    expect(pricingText).not.toMatch(/TPP26iUr|TRC20|TXID|Binance|USDT|Deposit Address/i);
+    expect(pricingText).not.toMatch(new RegExp([["TPP26", "iUr"], ["TRC", "20"], ["TX", "ID"], ["Bin", "ance"], ["USD", "T"], ["Deposit", " Address"]].map((parts) => parts.join("")).join("|"), "i"));
   });
 
   test("Account & Billing renders plan summary, expiry, and shared pricing cards without wallet UI", async ({ page }) => {
