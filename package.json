@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "preview": "node server.mjs"
+    "preview": "node server.mjs",
+    "build": "node scripts/build-static.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1"
