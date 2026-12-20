@@ -257,7 +257,7 @@
       expiryLine = formatLocalDate(snap.trialEndsAt);
       subNote = "Time remaining: " + (snap.trialTimeRemaining || "00:00:00");
     } else if (snap.status === "expired") {
-      expiryLine = snap.trialEndsAt ? formatLocalDate(snap.trialEndsAt) : "Ended";
+      expiryLine = snap.expiresAt || snap.trialEndsAt ? formatLocalDate(snap.expiresAt || snap.trialEndsAt) : "Ended";
       subNote = "Your access has ended";
     } else if ((snap.plan === "starter" || snap.plan === "unlimited") && snap.status === "active") {
       expiryLine = snap.expiresAt ? formatLocalDate(snap.expiresAt) : "Lifetime access, no expiry";
