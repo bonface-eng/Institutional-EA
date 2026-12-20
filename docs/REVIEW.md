@@ -16,7 +16,6 @@ desktop-reference/electron/main.cjs
 desktop-reference/electron/preload.cjs
 package-lock.json
 package.json
-public/assets/binance-usdt-trc20-qr.jpg
 public/assets/index-CDnS1tZn.css
 public/assets/index-ZucdWRb2.js
 public/assets/jetbrains-mono-*.woff2
