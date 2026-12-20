@@ -67,6 +67,24 @@
       })();
     </script>
 
+    <script>
+      // Ensure stale service workers or CacheStorage entries never pin an old bundle.
+      (function () {
+        try {
+          if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (reg) { reg.unregister(); });
+            }).catch(function () {});
+          }
+          if ("caches" in window && window.caches.keys) {
+            window.caches.keys().then(function (keys) {
+              keys.forEach(function (k) { window.caches.delete(k); });
+            }).catch(function () {});
+          }
+        } catch (_) {}
+      })();
+    </script>
+
     <!-- Runtime config (root-relative so nested routes work) -->
     <script src="/runtime-config.js"></script>
     <script>
@@ -83,8 +101,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- Dashboard bundle (root-relative paths) -->
-    <script type="module" crossorigin src="/assets/index-ZucdWRb2.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CDnS1tZn.css" />
+    <script type="module" crossorigin src="/assets/index-bad240de.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-1dd25618.css" />
 
     <style id="iea-shell-layout-fixes">
       /* ── Minimalist Design Tokens (Solid Colors Only) ── */
@@ -2492,24 +2510,6 @@
             signOutError = err;
             console.error("Sign out failed:", err);
           }
-          if (signOutError) {
-            var friendlyMsg = "We couldn't sign you out right now. Please check your connection and try again.";
-            if (authError && authPage && authPage.style.display === "block") {
-              showError(friendlyMsg);
-            } else {
-              var banner = document.getElementById("iea-global-notice");
-              if (!banner) {
-                banner = document.createElement("div");
-                banner.id = "iea-global-notice";
-                banner.setAttribute("role", "alert");
-                banner.style.cssText = "position:fixed;bottom:1.25rem;right:1.25rem;z-index:9999;max-width:360px;padding:0.85rem 1.1rem;border-radius:0.5rem;border:1px solid var(--iea-shell-danger-border);background:var(--iea-shell-danger-bg);color:var(--iea-shell-danger-text);font-size:0.875rem;line-height:1.45;font-family:system-ui,-apple-system,sans-serif;";
-                document.body.appendChild(banner);
-              }
-              banner.textContent = friendlyMsg;
-              setTimeout(function () { if (banner && banner.parentNode) banner.parentNode.removeChild(banner); }, 5000);
-            }
-            return { ok: false };
-          }
           currentSession = null;
           window.__IEA_SUPABASE_SESSION = null;
           window.__IEA_SHOW_LOGIN_ON_BOOT = true;
@@ -2518,10 +2518,15 @@
               if (k !== "institutional_ea_theme") localStorage.removeItem(k);
             });
             sessionStorage.clear();
+            if (signOutError) {
+              sessionStorage.setItem("iea_notice", "We couldn't complete sign out. Please try again.");
+            } else {
+              sessionStorage.setItem("iea_notice", "You have been signed out.");
+            }
           } catch (_) {}
           window.dispatchEvent(new Event("supabase:sign-out"));
           window.location.replace("/");
-          return { ok: true };
+          return { ok: !signOutError };
         };
 
         // ── Event Wiring ─────────────────────────────────────────
@@ -2589,6 +2594,22 @@
         // ── Boot Lifecycle ───────────────────────────────────────
         async function boot() {
           syncThemeToggleButtons();
+          try {
+            var notice = sessionStorage.getItem("iea_notice");
+            if (notice) {
+              sessionStorage.removeItem("iea_notice");
+              var isErr = /couldn't/i.test(notice);
+              var nEl = document.createElement("div");
+              nEl.id = "iea-global-notice";
+              nEl.setAttribute("role", "status");
+              nEl.style.cssText =
+                "position:fixed;bottom:1.25rem;right:1.25rem;z-index:9999;max-width:360px;padding:0.85rem 1.1rem;border-radius:0.5rem;font-size:0.875rem;line-height:1.45;font-family:system-ui,-apple-system,sans-serif;border:1px solid " +
+                (isErr ? "var(--iea-shell-danger-border);background:var(--iea-shell-danger-bg);color:var(--iea-shell-danger-text);" : "var(--iea-shell-success-border);background:var(--iea-shell-success-bg);color:var(--iea-shell-success-text);");
+              nEl.textContent = notice;
+              document.body.appendChild(nEl);
+              setTimeout(function () { if (nEl && nEl.parentNode) nEl.parentNode.removeChild(nEl); }, 4500);
+            }
+          } catch (_) {}
           var supa = getClient();
           if (!supa) {
             currentSession = null;

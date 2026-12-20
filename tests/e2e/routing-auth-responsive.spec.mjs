@@ -293,6 +293,31 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await expect(page).not.toHaveURL(/\/dashboard$/);
   });
 
+  test("sign out clears state even when remote signOut throws and redirects to /", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.evaluate(() => {
+      const orig = window.__IEA_SUPABASE_CLIENT.auth.signOut;
+      window.__IEA_SUPABASE_CLIENT.auth.signOut = async () => {
+        throw new Error("Simulated network failure");
+      };
+      // Also clear mock storage after throwing to verify guard on /dashboard
+      window.addEventListener("beforeunload", () => {
+        localStorage.removeItem("mock_iea_session");
+      });
+      void orig;
+    });
+
+    await page.locator('[data-testid="sidebar-sign-out-button"]').click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("#iea-global-notice")).toContainText(/couldn't complete sign out/i);
+  });
+
   test("unauthenticated /dashboard redirects to /sign-in with redirectTo preserved", async ({ page }) => {
     await installMockSupabase(page);
     await page.goto("/dashboard?tab=positions");

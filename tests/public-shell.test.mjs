@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-const css = await readFile(new URL("../public/assets/index-CDnS1tZn.css", import.meta.url), "utf8");
-const js = await readFile(new URL("../public/assets/index-ZucdWRb2.js", import.meta.url), "utf8");
+const css = await readFile(new URL("../public/assets/index-1dd25618.css", import.meta.url), "utf8");
+const js = await readFile(new URL("../public/assets/index-bad240de.js", import.meta.url), "utf8");
 const adapter = await readFile(new URL("../public/electron-api-web.js", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 const build = await readFile(new URL("../scripts/build-static.mjs", import.meta.url), "utf8");
@@ -40,8 +40,8 @@ test("all asset references in index.html are root-relative for nested routes", (
   assert.doesNotMatch(html, /(src|href)="\.\//);
   assert.match(html, /src="\/runtime-config\.js"/);
   assert.match(html, /src="\/electron-api-web\.js"/);
-  assert.match(html, /src="\/assets\/index-ZucdWRb2\.js"/);
-  assert.match(html, /href="\/assets\/index-CDnS1tZn\.css"/);
+  assert.match(html, /src="\/assets\/index-bad240de\.js"/);
+  assert.match(html, /href="\/assets\/index-1dd25618\.css"/);
   assert.match(html, /src="\/institutional-ea-logo\.png"/);
 });
 
@@ -83,6 +83,10 @@ test("Cloud Pairing modal, triggers, and API methods are completely removed", ()
     assert.ok(!html.toLowerCase().includes(term.toLowerCase()), "found removed term in index.html: " + term);
     assert.ok(!adapter.toLowerCase().includes(term.toLowerCase()), "found removed term in adapter: " + term);
   }
+  assert.ok(!js.includes("PairingModal"), "found PairingModal in bundle");
+  assert.ok(!js.includes("isPairingOpen"), "found isPairingOpen in bundle");
+  assert.ok(js.includes("iea:stop-background"), "bundle must listen to iea:stop-background");
+  assert.ok(html.includes("navigator.serviceWorker.getRegistrations"), "defensive SW/cache cleanup missing");
 });
 
 test("zero CSS gradients remain and theme toggle shares institutional_ea_theme", () => {
@@ -153,7 +157,7 @@ test("Vercel disables cleanUrls conflict and rewrites SPA routes cleanly without
   assert.ok(re.test("/positions"));
   assert.ok(re.test("/sign-in"));
   assert.ok(!re.test("/api/health"));
-  assert.ok(!re.test("/assets/index-ZucdWRb2.js"));
+  assert.ok(!re.test("/assets/index-bad240de.js"));
   assert.ok(!re.test("/runtime-config.js"));
   assert.ok(!re.test("/institutional-ea-logo.png"));
 });
