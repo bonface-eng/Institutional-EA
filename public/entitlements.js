@@ -2,13 +2,10 @@
  * Central entitlement manager for Institutional EA web app.
  * Uses Supabase RPC functions as the single source of truth (never the client clock).
  * Exposes window.__IEA_ENTITLEMENT__ with plan, status, chartAccess, entriesRemaining,
- * trialTimeRemaining, and gating helpers for charts, trading entries, and payments.
+ * trialTimeRemaining, and gating helpers for charts, trading entries, and navigation to /pricing.
  */
 (function () {
   "use strict";
-
-  var BINANCE_USDT_TRC20_ADDRESS = "TPP26iUrsJmstHVGh38rHYBipo6drZvj9D";
-  var BINANCE_QR_URL = "/assets/binance-usdt-trc20-qr.jpg";
 
   var state = {
     loaded: false,
@@ -19,6 +16,7 @@
     trialStartedAt: null,
     trialEndsAt: null,
     activatedAt: null,
+    expiresAt: null,
     paymentReference: null,
     amount: null,
     currency: "USD",
@@ -44,10 +42,12 @@
   var overlayEl = null;
   var bannerEl = null;
   var chartLockEl = null;
+  var billingObserver = null;
 
   function emit() {
+    var snap = getSnapshot();
     listeners.forEach(function (fn) {
-      try { fn(getSnapshot()); } catch (_) {}
+      try { fn(snap); } catch (_) {}
     });
     renderOverlays();
   }
@@ -89,6 +89,7 @@
       trialStartedAt: state.trialStartedAt,
       trialEndsAt: state.trialEndsAt,
       activatedAt: state.activatedAt,
+      expiresAt: state.expiresAt,
       paymentReference: state.paymentReference,
       amount: state.amount,
       currency: state.currency,
@@ -114,11 +115,20 @@
     state.loaded = true;
     state.authenticated = Boolean(data.authenticated);
     state.plan = data.plan || null;
-    state.planName = data.plan_name || (data.plan === "free_trial" ? "Free Trial" : data.plan === "starter" ? "Starter" : data.plan === "unlimited" ? "Unlimited" : null);
+    state.planName =
+      data.plan_name ||
+      (data.plan === "free_trial"
+        ? "Free Trial"
+        : data.plan === "starter"
+          ? "Starter"
+          : data.plan === "unlimited"
+            ? "Unlimited"
+            : null);
     state.status = data.status || "none";
     state.trialStartedAt = data.trial_started_at || null;
     state.trialEndsAt = data.trial_ends_at || null;
     state.activatedAt = data.activated_at || null;
+    state.expiresAt = data.expires_at || null;
     state.paymentReference = data.payment_reference || null;
     state.amount = data.amount !== undefined ? data.amount : null;
     state.currency = data.currency || "USD";
@@ -141,6 +151,14 @@
 
   function getSupa() {
     return typeof window.getSupabase === "function" ? window.getSupabase() : null;
+  }
+
+  function goToPricing() {
+    if (typeof window.__IEA_NAVIGATE__ === "function") {
+      window.__IEA_NAVIGATE__("/pricing");
+    } else {
+      window.location.assign("/pricing");
+    }
   }
 
   async function refresh(startTrialIfNeeded) {
@@ -166,7 +184,7 @@
           applyServerPayload(res.data);
         }
       }
-    } catch (err) {
+    } catch (_) {
       state.error = "We couldn't verify your plan right now. Please refresh to try again.";
       state.loaded = true;
       emit();
@@ -185,138 +203,48 @@
       var payload = res && res.data ? res.data : { allowed: false, message: "Unable to verify your entry limit right now." };
       await refresh(false);
       return payload;
-    } catch (err) {
+    } catch (_) {
       return { allowed: false, message: "We couldn't verify your daily entry limit right now. Please try again." };
     }
   }
 
-  async function submitPayment(planCode, reference) {
-    var supa = getSupa();
-    if (!supa || !window.__IEA_SUPABASE_SESSION) {
-      return { ok: false, message: "Please sign in before submitting a payment." };
-    }
-    try {
-      var res = await supa.rpc("submit_iea_payment", {
-        p_plan_code: planCode,
-        p_reference: String(reference || "").trim(),
-        p_payment_method: "usdt_trc20",
-      });
-      if (res && res.error) throw res.error;
-      var payload = res && res.data ? res.data : { ok: false, message: "We couldn't save your payment reference. Please try again." };
-      await refresh(false);
-      return payload;
-    } catch (err) {
-      return { ok: false, message: "We couldn't submit your payment right now. Please check your connection and try again." };
-    }
-  }
-
   function isDashboardVisible() {
-    return document.body && document.body.classList.contains("iea-mode-dashboard");
+    return Boolean(document.body && document.body.classList.contains("iea-mode-dashboard"));
   }
 
-  function openUpgradeModal(defaultPlan) {
-    var existing = document.getElementById("iea-upgrade-modal");
-    if (existing) existing.parentNode.removeChild(existing);
+  function renderAccountBillingPanel(snap) {
+    var mount = document.getElementById("iea-account-billing-mount");
+    if (!mount || !window.__IEA_PRICING__) return;
 
-    var snap = getSnapshot();
-    var starterPrice = 499;
-    var unlimitedPrice = snap.plan === "starter" && snap.status === "active" ? 500 : 999;
-    var selected = defaultPlan === "starter" && snap.plan !== "starter" ? "starter" : "unlimited";
+    var summary = window.__IEA_PRICING__.renderAccountSummaryCard(snap);
+    var cards = window.__IEA_PRICING__.renderPricingSection({
+      signedIn: true,
+      isAccountView: true,
+      currentPlan: snap.plan,
+      currentStatus: snap.status,
+      includeComparison: true,
+      includeFaq: false,
+    });
 
-    var modal = document.createElement("div");
-    modal.id = "iea-upgrade-modal";
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-modal", "true");
-    modal.setAttribute("aria-label", "Choose a Plan");
-    modal.style.cssText =
-      "position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,0.82);font-family:'Plus Jakarta Sans Variable','Plus Jakarta Sans',system-ui,sans-serif;";
+    var nextHtml =
+      summary +
+      '<div style="margin-top:1.75rem;">' +
+        '<h3 style="margin:0 0 1rem;font-size:1.1rem;font-weight:750;color:var(--iea-text-primary,#fafafa);">Plans &amp; Comparison</h3>' +
+        cards +
+      "</div>";
 
-    function renderModalInner() {
-      var amount = selected === "starter" ? starterPrice : unlimitedPrice;
-      var planLabel = selected === "starter" ? "Starter ($499 one-time)" : (unlimitedPrice === 500 ? "Unlimited Upgrade ($500 one-time)" : "Unlimited ($999 one-time)");
-      modal.innerHTML =
-        '<div style="width:100%;max-width:540px;max-height:92vh;overflow-y:auto;background:var(--iea-surface-card,#0a0a0a);border:1px solid var(--iea-border-strong,#333);border-radius:14px;padding:1.5rem;color:var(--iea-text-primary,#fafafa);">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">' +
-            '<h2 style="margin:0;font-size:1.25rem;font-weight:750;">Choose Your Plan</h2>' +
-            '<button type="button" id="iea-up-close" aria-label="Close" style="background:transparent;border:1px solid var(--iea-border-strong,#333);color:inherit;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:1.2rem;line-height:1;">&times;</button>' +
-          '</div>' +
-          '<div style="display:grid;grid-template-columns:' + (snap.plan === "starter" && snap.status === "active" ? "1fr" : "1fr 1fr") + ';gap:0.75rem;margin-bottom:1.25rem;">' +
-            (snap.plan === "starter" && snap.status === "active"
-              ? ""
-              : '<button type="button" data-plan="starter" style="text-align:left;padding:0.9rem;border-radius:10px;cursor:pointer;background:' + (selected === "starter" ? "#111827" : "transparent") + ';border:1px solid ' + (selected === "starter" ? "#2563eb" : "var(--iea-border-strong,#333)") + ';color:inherit;">' +
-                  '<div style="font-weight:700;font-size:0.95rem;">Starter</div>' +
-                  '<div style="font-size:1.2rem;font-weight:800;margin:0.2rem 0;">$499 <span style="font-size:0.75rem;font-weight:500;opacity:0.75;">one-time</span></div>' +
-                  '<div style="font-size:0.78rem;opacity:0.75;">3 entries/day &middot; No live charts</div>' +
-                '</button>') +
-            '<button type="button" data-plan="unlimited" style="text-align:left;padding:0.9rem;border-radius:10px;cursor:pointer;background:' + (selected === "unlimited" ? "#111827" : "transparent") + ';border:1px solid ' + (selected === "unlimited" ? "#2563eb" : "var(--iea-border-strong,#333)") + ';color:inherit;">' +
-              '<div style="font-weight:700;font-size:0.95rem;">Unlimited <span style="font-size:0.68rem;padding:0.12rem 0.4rem;border-radius:999px;background:#2563eb;color:#fff;margin-left:0.3rem;">Best Value</span></div>' +
-              '<div style="font-size:1.2rem;font-weight:800;margin:0.2rem 0;">$' + unlimitedPrice + ' <span style="font-size:0.75rem;font-weight:500;opacity:0.75;">one-time</span></div>' +
-              '<div style="font-size:0.78rem;opacity:0.75;">Unlimited entries &middot; All charts &amp; analysis</div>' +
-            '</button>' +
-          '</div>' +
-          '<div style="padding:1rem;border-radius:10px;border:1px solid var(--iea-border-default,#262626);background:var(--iea-surface-inset,#050505);margin-bottom:1rem;">' +
-            '<div style="font-size:0.82rem;font-weight:700;margin-bottom:0.5rem;">Pay ' + amount + ' USDT (TRON TRC20) for ' + planLabel + '</div>' +
-            '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">' +
-              '<img src="' + BINANCE_QR_URL + '" alt="USDT TRC20 deposit QR code" style="width:96px;height:96px;border-radius:8px;background:#fff;padding:4px;" />' +
-              '<div style="flex:1;min-width:180px;">' +
-                '<div style="font-size:0.72rem;opacity:0.7;margin-bottom:0.25rem;">Deposit Address (TRC20)</div>' +
-                '<div style="font-family:monospace;font-size:0.78rem;word-break:break-all;padding:0.45rem 0.6rem;border-radius:6px;border:1px solid var(--iea-border-strong,#333);">' + BINANCE_USDT_TRC20_ADDRESS + '</div>' +
-                '<button type="button" id="iea-up-copy" style="margin-top:0.4rem;padding:0.35rem 0.7rem;border-radius:6px;border:1px solid var(--iea-border-strong,#333);background:transparent;color:inherit;font-size:0.75rem;cursor:pointer;">Copy Address</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          '<form id="iea-up-form" style="display:flex;flex-direction:column;gap:0.75rem;">' +
-            '<label style="font-size:0.82rem;font-weight:600;">Transaction Reference (TXID)' +
-              '<input type="text" id="iea-up-ref" required placeholder="Paste your transaction ID after sending" style="display:block;width:100%;margin-top:0.35rem;padding:0.65rem 0.85rem;border-radius:8px;border:1px solid var(--iea-border-strong,#333);background:var(--iea-surface-inset,#050505);color:inherit;font-size:0.9rem;box-sizing:border-box;" />' +
-            '</label>' +
-            '<div id="iea-up-msg" style="display:none;padding:0.65rem 0.8rem;border-radius:8px;font-size:0.84rem;line-height:1.45;"></div>' +
-            '<button type="submit" id="iea-up-submit" style="padding:0.75rem 1rem;border-radius:8px;border:0;background:#2563eb;color:#fff;font-size:0.92rem;font-weight:700;cursor:pointer;">Submit Payment Reference</button>' +
-          '</form>' +
-          '<p style="margin:0.85rem 0 0;font-size:0.75rem;opacity:0.68;line-height:1.45;">Your plan activates automatically once we verify your payment. Daily Starter limits reset at 00:00 UTC.</p>' +
-        '</div>';
-
-      modal.querySelector("#iea-up-close").onclick = function () {
-        if (modal.parentNode) modal.parentNode.removeChild(modal);
-      };
-      modal.querySelectorAll("[data-plan]").forEach(function (btn) {
-        btn.onclick = function () {
-          selected = btn.getAttribute("data-plan");
-          renderModalInner();
-        };
-      });
-      modal.querySelector("#iea-up-copy").onclick = function () {
-        if (navigator.clipboard) navigator.clipboard.writeText(BINANCE_USDT_TRC20_ADDRESS).catch(function () {});
-        var b = modal.querySelector("#iea-up-copy");
-        if (b) b.textContent = "Copied!";
-      };
-      modal.querySelector("#iea-up-form").onsubmit = async function (e) {
-        e.preventDefault();
-        var refInput = modal.querySelector("#iea-up-ref");
-        var msgEl = modal.querySelector("#iea-up-msg");
-        var submitBtn = modal.querySelector("#iea-up-submit");
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Submitting…";
-        var res = await submitPayment(selected, refInput.value);
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Submit Payment Reference";
-        msgEl.style.display = "block";
-        if (res.ok) {
-          msgEl.style.background = "#052e16";
-          msgEl.style.border = "1px solid #166534";
-          msgEl.style.color = "#86efac";
-          msgEl.textContent = "Thank you. We are confirming your payment and will activate your plan shortly.";
-          refInput.value = "";
-        } else {
-          msgEl.style.background = "#2a0a0a";
-          msgEl.style.border = "1px solid #7f1d1d";
-          msgEl.style.color = "#fca5a5";
-          msgEl.textContent = res.message || "We couldn't submit your payment right now. Please try again.";
-        }
-      };
+    var renderKey = [
+      nextHtml.length,
+      snap.loaded ? 1 : 0,
+      snap.plan || "",
+      snap.status || "",
+      snap.trialTimeRemaining || "",
+      snap.entriesUsedToday || 0,
+    ].join(":");
+    if (mount.getAttribute("data-iea-rendered-key") !== renderKey) {
+      mount.innerHTML = nextHtml;
+      mount.setAttribute("data-iea-rendered-key", renderKey);
     }
-
-    renderModalInner();
-    document.body.appendChild(modal);
   }
 
   function renderBanner(snap) {
@@ -344,30 +272,26 @@
 
     if (snap.status === "trialing") {
       var low = snap.trialSecondsRemaining > 0 && snap.trialSecondsRemaining < 7200;
-      bannerEl.style.background = low ? "#261a05" : "#0a0a0a";
-      bannerEl.style.border = "1px solid " + (low ? "#854d0e" : "#333333");
-      bannerEl.style.color = low ? "#fde68a" : "#fafafa";
+      bannerEl.style.background = low ? "var(--iea-warning-soft,#261a05)" : "var(--iea-surface-card,#0a0a0a)";
+      bannerEl.style.border = "1px solid " + (low ? "var(--iea-warning-border,#854d0e)" : "var(--iea-border-default,#333333)");
+      bannerEl.style.color = low ? "var(--iea-warning,#fde68a)" : "var(--iea-text-primary,#fafafa)";
       bannerEl.innerHTML =
-        '<span>Your 24-hour free trial is active. Time remaining: <strong style="font-family:monospace">' + snap.trialTimeRemaining + '</strong>' +
+        '<span>Your 24-hour free trial is active. Time remaining: <strong style="font-family:monospace">' + snap.trialTimeRemaining + "</strong>" +
         (low ? " &mdash; Ending soon." : "") +
-        '</span>' +
-        '<button type="button" id="iea-banner-upgrade" style="padding:0.32rem 0.75rem;border-radius:6px;border:0;background:#2563eb;color:#fff;font-size:0.76rem;font-weight:700;cursor:pointer;">Upgrade</button>';
-      var btn = bannerEl.querySelector("#iea-banner-upgrade");
-      if (btn) btn.onclick = function () { openUpgradeModal("unlimited"); };
+        "</span>" +
+        '<a href="/pricing" data-iea-nav id="iea-banner-upgrade" style="padding:0.32rem 0.75rem;border-radius:6px;background:#2563eb;color:#fff;font-size:0.76rem;font-weight:700;text-decoration:none;">Upgrade</a>';
     } else if (snap.plan === "starter") {
       var limitReached = snap.entriesRemaining <= 0;
-      bannerEl.style.background = limitReached ? "#2a0a0a" : "#0a0a0a";
-      bannerEl.style.border = "1px solid " + (limitReached ? "#7f1d1d" : "#333333");
-      bannerEl.style.color = limitReached ? "#fca5a5" : "#fafafa";
+      bannerEl.style.background = limitReached ? "var(--iea-danger-soft,#2a0a0a)" : "var(--iea-surface-card,#0a0a0a)";
+      bannerEl.style.border = "1px solid " + (limitReached ? "var(--iea-danger-border,#7f1d1d)" : "var(--iea-border-default,#333333)");
+      bannerEl.style.color = limitReached ? "var(--iea-danger,#fca5a5)" : "var(--iea-text-primary,#fafafa)";
       bannerEl.innerHTML =
-        '<span>' +
+        "<span>" +
         (limitReached
           ? "You have reached today's entry limit. Your allowance resets at 00:00 UTC, or upgrade to Unlimited for no daily limits."
           : snap.entriesUsedToday + " of 3 entries used today") +
-        '</span>' +
-        '<button type="button" id="iea-banner-upgrade" style="padding:0.32rem 0.75rem;border-radius:6px;border:0;background:#2563eb;color:#fff;font-size:0.76rem;font-weight:700;cursor:pointer;">Upgrade</button>';
-      var sBtn = bannerEl.querySelector("#iea-banner-upgrade");
-      if (sBtn) sBtn.onclick = function () { openUpgradeModal("unlimited"); };
+        "</span>" +
+        '<a href="/pricing" data-iea-nav id="iea-banner-upgrade" style="padding:0.32rem 0.75rem;border-radius:6px;background:#2563eb;color:#fff;font-size:0.76rem;font-weight:700;text-decoration:none;">Upgrade</a>';
     }
   }
 
@@ -402,27 +326,26 @@
         '<p style="margin:0 auto 2rem;max-width:560px;color:#a1a1aa;font-size:1rem;line-height:1.6;">' +
         (snap.hasPendingPayment
           ? "Thank you. We are confirming your payment and will activate your plan shortly."
-          : "Choose Starter or Unlimited below to unlock your dashboard and keep trading with Institutional EA.") +
-        '</p>' +
+          : "To continue using Institutional EA, choose a plan on our pricing page.") +
+        "</p>" +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;text-align:left;margin-bottom:2rem;">' +
           '<div style="padding:1.5rem;border-radius:12px;border:1px solid #262626;background:#0a0a0a;">' +
             '<div style="font-size:1.05rem;font-weight:700;">Starter</div>' +
             '<div style="font-size:2rem;font-weight:800;margin:0.35rem 0;">$499 <span style="font-size:0.85rem;font-weight:500;color:#a1a1aa;">one-time</span></div>' +
             '<p style="color:#a1a1aa;font-size:0.88rem;line-height:1.5;margin:0 0 1rem;">3 trade entries per day. Does not include live charts and market analysis.</p>' +
-            '<button type="button" id="iea-lock-starter" style="width:100%;padding:0.75rem;border-radius:8px;border:1px solid #3f3f46;background:#141414;color:#fff;font-weight:700;cursor:pointer;">Get Starter</button>' +
-          '</div>' +
+            '<a href="/pricing" data-iea-nav id="iea-lock-starter" style="display:block;text-align:center;width:100%;padding:0.75rem;border-radius:8px;border:1px solid #3f3f46;background:#141414;color:#fff;font-weight:700;text-decoration:none;">Get Starter</a>' +
+          "</div>" +
           '<div style="padding:1.5rem;border-radius:12px;border:1px solid #2563eb;background:#0a0a0a;">' +
             '<div style="font-size:1.05rem;font-weight:700;">Unlimited <span style="font-size:0.7rem;padding:0.15rem 0.5rem;border-radius:999px;background:#2563eb;color:#fff;margin-left:0.4rem;">Most Popular</span></div>' +
             '<div style="font-size:2rem;font-weight:800;margin:0.35rem 0;">$999 <span style="font-size:0.85rem;font-weight:500;color:#a1a1aa;">one-time</span></div>' +
             '<p style="color:#a1a1aa;font-size:0.88rem;line-height:1.5;margin:0 0 1rem;">Unlimited trade entries. Every feature, including live charts and full market analysis.</p>' +
-            '<button type="button" id="iea-lock-unlimited" style="width:100%;padding:0.75rem;border-radius:8px;border:0;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">Get Unlimited</button>' +
-          '</div>' +
-        '</div>' +
+            '<a href="/pricing" data-iea-nav id="iea-lock-unlimited" style="display:block;text-align:center;width:100%;padding:0.75rem;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;text-decoration:none;">Get Unlimited</a>' +
+          "</div>" +
+        "</div>" +
+        '<p style="margin:0 0 1rem;font-size:0.85rem;color:#a1a1aa;">Need help? <a href="/contact" data-iea-nav style="color:#60a5fa;text-decoration:underline;">Contact our support team.</a></p>' +
         '<button type="button" id="iea-lock-signout" style="background:transparent;border:0;color:#a1a1aa;text-decoration:underline;cursor:pointer;font-size:0.9rem;">Sign Out</button>' +
-      '</div>';
+      "</div>";
 
-    overlayEl.querySelector("#iea-lock-starter").onclick = function () { openUpgradeModal("starter"); };
-    overlayEl.querySelector("#iea-lock-unlimited").onclick = function () { openUpgradeModal("unlimited"); };
     overlayEl.querySelector("#iea-lock-signout").onclick = function () {
       if (typeof window.signOut === "function") window.signOut();
     };
@@ -462,11 +385,8 @@
       chartLockEl.innerHTML =
         '<h3 style="margin:0 0 0.5rem;font-size:1.25rem;font-weight:750;">Unlock live charts and market analysis with the Unlimited plan</h3>' +
         '<p style="margin:0 0 1.25rem;max-width:440px;color:var(--iea-text-secondary,#a1a1aa);font-size:0.92rem;line-height:1.55;">Upgrade from Starter by paying the $500 one-time difference to unlock live charts, zone analysis, and unlimited daily trade entries.</p>' +
-        '<button type="button" id="iea-chart-upgrade-btn" style="padding:0.7rem 1.4rem;border-radius:8px;border:0;background:#2563eb;color:#fff;font-size:0.9rem;font-weight:700;cursor:pointer;">Upgrade to Unlimited</button>';
+        '<a href="/pricing" data-iea-nav id="iea-chart-upgrade-btn" style="padding:0.7rem 1.4rem;border-radius:8px;background:#2563eb;color:#fff;font-size:0.9rem;font-weight:700;text-decoration:none;">Upgrade to Unlimited</a>';
       chartHost.appendChild(chartLockEl);
-      chartLockEl.querySelector("#iea-chart-upgrade-btn").onclick = function () {
-        openUpgradeModal("unlimited");
-      };
     }
   }
 
@@ -475,25 +395,42 @@
     renderExpiryLock(snap);
     renderBanner(snap);
     renderChartGate(snap);
+    renderAccountBillingPanel(snap);
   }
 
   function startTimers() {
     if (ticker) return;
     ticker = setInterval(function () {
-      if (state.status === "trialing" && isDashboardVisible()) {
-        renderOverlays();
-      } else if (state.plan === "starter" && isDashboardVisible()) {
-        renderChartGate(getSnapshot());
+      if (isDashboardVisible()) {
+        if (state.status === "trialing" || document.getElementById("iea-account-billing-mount")) {
+          renderOverlays();
+        } else if (state.plan === "starter") {
+          renderChartGate(getSnapshot());
+        }
       }
     }, 1000);
     refreshTimer = setInterval(function () {
-      if (window.__IEA_SUPABASE_SESSION) refresh(false);
+      if (window.__IEA_SUPABASE_SESSION && document.visibilityState !== "hidden") {
+        refresh(false);
+      }
     }, 60000);
+
+    if (!billingObserver && typeof MutationObserver === "function") {
+      billingObserver = new MutationObserver(function () {
+        if (isDashboardVisible() && document.getElementById("iea-account-billing-mount")) {
+          renderAccountBillingPanel(getSnapshot());
+        }
+      });
+      if (document.body) {
+        billingObserver.observe(document.body, { childList: true, subtree: true });
+      }
+    }
   }
 
   function stopTimers() {
     if (ticker) { clearInterval(ticker); ticker = null; }
     if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+    if (billingObserver) { billingObserver.disconnect(); billingObserver = null; }
     if (overlayEl && overlayEl.parentNode) overlayEl.parentNode.removeChild(overlayEl);
     if (bannerEl && bannerEl.parentNode) bannerEl.parentNode.removeChild(bannerEl);
     if (chartLockEl && chartLockEl.parentNode) chartLockEl.parentNode.removeChild(chartLockEl);
@@ -512,13 +449,15 @@
     renderOverlays();
   });
 
-  // Public API (matches useEntitlement shape)
   window.__IEA_ENTITLEMENT__ = {
     refresh: refresh,
     getSnapshot: getSnapshot,
     consumeEntry: consumeEntry,
-    submitPayment: submitPayment,
-    openUpgradeModal: openUpgradeModal,
+    openUpgradeModal: goToPricing, // Route all upgrade actions cleanly to /pricing (no modal)
+    goToPricing: goToPricing,
+    renderAccountBilling: function () {
+      renderAccountBillingPanel(getSnapshot());
+    },
     subscribe: function (fn) {
       listeners.push(fn);
       return function () {
