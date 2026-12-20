@@ -7,7 +7,7 @@ const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.u
 const build = await readFile(new URL("../scripts/build-static.mjs", import.meta.url), "utf8");
 
 test("public landing page is present and links to both auth routes", () => {
-  assert.match(html, /id="iea-public-landing"/);
+  assert.match(html, /landing\.id = "iea-public-landing"/);
   assert.match(html, /href="\/sign-up"/);
   assert.match(html, /href="\/sign-in"/);
 });
