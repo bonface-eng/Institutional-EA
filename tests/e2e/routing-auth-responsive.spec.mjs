@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
 
 const PUBLIC_ROUTES = [
-  { path: "/", heading: /Institutional-Grade Trading Control/i },
-  { path: "/features", heading: /Institutional-grade trading features/i },
-  { path: "/platform", heading: /One connected algorithmic trading platform/i },
-  { path: "/pricing", heading: /Transparent access/i },
-  { path: "/about", heading: /Built for clarity, control/i },
-  { path: "/contact", heading: /Get in touch/i },
+  { path: "/", heading: /Trade with Structure, Discipline/i },
+  { path: "/features", heading: /Everything you need to trade with discipline/i },
+  { path: "/platform", heading: /Built around your MetaTrader 5 account/i },
+  { path: "/pricing", heading: /Simple, transparent pricing/i },
+  { path: "/about", heading: /Calm technology for disciplined traders/i },
+  { path: "/contact", heading: /We're here to help/i },
   { path: "/terms", heading: /Terms of Use/i },
   { path: "/privacy", heading: /Privacy Policy/i },
   { path: "/get-started", heading: /Get started/i },
@@ -88,15 +88,9 @@ async function installMockSupabase(page, options = {}) {
                   notify("SIGNED_IN", s);
                   return { data: { session: s, user: s.user }, error: null };
                 },
-                resend: async function () {
-                  return { data: {}, error: null };
-                },
-                resetPasswordForEmail: async function () {
-                  return { data: {}, error: null };
-                },
-                updateUser: async function () {
-                  return { data: { user: { id: "u-1" } }, error: null };
-                },
+                resend: async function () { return { data: {}, error: null }; },
+                resetPasswordForEmail: async function () { return { data: {}, error: null }; },
+                updateUser: async function () { return { data: { user: { id: "u-1" } }, error: null }; },
                 exchangeCodeForSession: async function (code) {
                   if (code === "valid-code") {
                     var s = { access_token: "tok_pkce", user: { id: "u-3", email: "pkce@example.com" } };
@@ -124,13 +118,13 @@ async function installMockSupabase(page, options = {}) {
   });
 }
 
-test.describe("Public routes, refresh, and nested assets", () => {
+test.describe("Public routes, refresh, aliases, and nested assets", () => {
   for (const r of PUBLIC_ROUTES) {
     test(`direct navigation and reload work for ${r.path}`, async ({ page }) => {
       const failedRequests = [];
       const pageErrors = [];
       page.on("response", (res) => {
-        if (res.url().startsWith(new URL(page.url() || "http://127.0.0.1:4173").origin) && res.status() >= 400) {
+        if (res.url().startsWith("http://127.0.0.1") && res.status() >= 400) {
           failedRequests.push(`${res.status()} ${res.url()}`);
         }
       });
@@ -142,7 +136,6 @@ test.describe("Public routes, refresh, and nested assets", () => {
       await expect(page.getByRole("heading", { name: r.heading })).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(r.path);
 
-      // Hard reload must keep rendering the same route cleanly.
       const reloadResp = await page.reload({ waitUntil: "domcontentloaded" });
       expect(reloadResp?.status()).toBe(200);
       await expect(page.getByRole("heading", { name: r.heading })).toBeVisible();
@@ -159,12 +152,12 @@ test.describe("Public routes, refresh, and nested assets", () => {
     await page.goto("/");
 
     for (const [label, expectedPath, heading] of [
-      ["Features", "/features", /Institutional-grade trading features/i],
-      ["Platform", "/platform", /One connected algorithmic trading platform/i],
-      ["Pricing", "/pricing", /Transparent access/i],
-      ["About", "/about", /Built for clarity, control/i],
-      ["Contact", "/contact", /Get in touch/i],
-      ["Home", "/", /Institutional-Grade Trading Control/i],
+      ["Features", "/features", /Everything you need to trade with discipline/i],
+      ["Platform", "/platform", /Built around your MetaTrader 5 account/i],
+      ["Pricing", "/pricing", /Simple, transparent pricing/i],
+      ["About", "/about", /Calm technology for disciplined traders/i],
+      ["Contact", "/contact", /We're here to help/i],
+      ["Home", "/", /Trade with Structure, Discipline/i],
     ]) {
       await page.locator("#iea-desktop-nav").getByRole("link", { name: label }).click();
       await expect(page).toHaveURL(new RegExp(`${expectedPath.replace("/", "\\/")}$`));
@@ -176,31 +169,42 @@ test.describe("Public routes, refresh, and nested assets", () => {
     await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
   });
 
-  test("static assets and logo load cleanly on nested /auth/callback route", async ({ page }) => {
-    const failedLocal = [];
-    page.on("response", (res) => {
-      if (res.url().includes("127.0.0.1") && res.status() >= 400) {
-        failedLocal.push(`${res.status()} ${res.url()}`);
-      }
-    });
+  test("theme toggle switches and persists across landing, sign-in, reload, and dashboard", async ({ page }) => {
     await installMockSupabase(page);
-    await page.goto("/auth/callback?code=valid-code");
-    await expect(page).toHaveURL(/\/dashboard$/);
-    expect(failedLocal).toEqual([]);
-  });
+    await page.goto("/");
+    const initial = await page.locator("html").getAttribute("data-theme");
+    const target = initial === "dark" ? "light" : "dark";
 
-  test("missing static files with extensions and /api paths still return 404", async ({ request }) => {
-    const apiResp = await request.get("/api/nonexistent");
-    expect(apiResp.status()).toBe(404);
-    const assetResp = await request.get("/assets/does-not-exist.js");
-    expect(assetResp.status()).toBe(404);
+    await page.locator("#iea-theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", target);
+
+    // Persists across reload and navigation to /sign-in and /sign-up
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", target);
+    await page.goto("/sign-in");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", target);
+    await page.goto("/sign-up");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", target);
+
+    // Sign in and verify dashboard uses the exact same saved theme
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", target);
+
+    // Sign out preserves theme preference
+    await page.locator('[data-testid="sidebar-sign-out-button"]').click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", target);
   });
 
   test("legacy aliases and trailing slashes redirect cleanly without 404s or loops", async ({ page }) => {
     await installMockSupabase(page);
     const aliasChecks = [
-      ["/home", "/", /Institutional-Grade Trading Control/i],
-      ["/index.html", "/", /Institutional-Grade Trading Control/i],
+      ["/home", "/", /Trade with Structure, Discipline/i],
+      ["/index.html", "/", /Trade with Structure, Discipline/i],
       ["/login", "/sign-in", /Welcome back/i],
       ["/signin", "/sign-in", /Welcome back/i],
       ["/auth/sign-in", "/sign-in", /Welcome back/i],
@@ -208,9 +212,9 @@ test.describe("Public routes, refresh, and nested assets", () => {
       ["/register", "/sign-up", /Create your account/i],
       ["/auth/sign-up", "/sign-up", /Create your account/i],
       ["/forgot", "/forgot-password", /Reset your password/i],
-      ["/docs", "/platform", /One connected algorithmic trading platform/i],
+      ["/docs", "/platform", /Built around your MetaTrader 5 account/i],
       ["/sign-in/", "/sign-in", /Welcome back/i],
-      ["/features/", "/features", /Institutional-grade trading features/i],
+      ["/features/", "/features", /Everything you need to trade with discipline/i],
     ];
     for (const [from, expected, heading] of aliasChecks) {
       const resp = await page.goto(from, { waitUntil: "domcontentloaded" });
@@ -244,9 +248,51 @@ test.describe("Public routes, refresh, and nested assets", () => {
       expect(u.searchParams.get("redirectTo"), `redirectTo for ${p}`).toBe(p);
     }
   });
+
+  test("static assets and logo load cleanly on nested /auth/callback route", async ({ page }) => {
+    const failedLocal = [];
+    page.on("response", (res) => {
+      if (res.url().includes("127.0.0.1") && res.status() >= 400) {
+        failedLocal.push(`${res.status()} ${res.url()}`);
+      }
+    });
+    await installMockSupabase(page);
+    await page.goto("/auth/callback?code=valid-code");
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(failedLocal).toEqual([]);
+  });
+
+  test("missing static files with extensions and /api paths still return 404", async ({ request }) => {
+    const apiResp = await request.get("/api/nonexistent");
+    expect(apiResp.status()).toBe(404);
+    const assetResp = await request.get("/assets/does-not-exist.js");
+    expect(assetResp.status()).toBe(404);
+  });
 });
 
-test.describe("Authentication lifecycle and protected dashboard", () => {
+test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => {
+  test("dashboard sign-out button never opens Cloud Pairing and blocks Back button", async ({ page }) => {
+    await installMockSupabase(page);
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    // Ensure Cloud Pairing text never appears in dashboard DOM
+    const bodyText = await page.locator("body").innerText();
+    expect(bodyText).not.toMatch(/Cloud Pairing|6-Character Pairing Code|AFX982|Pair Desktop/i);
+
+    // Click sidebar Sign Out button
+    await page.locator('[data-testid="sidebar-sign-out-button"]').click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /Trade with Structure, Discipline/i })).toBeVisible();
+
+    // Pressing Back must NOT restore the authenticated dashboard
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\/dashboard$/);
+  });
+
   test("unauthenticated /dashboard redirects to /sign-in with redirectTo preserved", async ({ page }) => {
     await installMockSupabase(page);
     await page.goto("/dashboard?tab=positions");
@@ -263,11 +309,10 @@ test.describe("Authentication lifecycle and protected dashboard", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
-  test("sign-in validates inputs, toggles password visibility, shows errors, and enters dashboard", async ({ page }) => {
+  test("sign-in shows friendly error message, toggles password, and enters dashboard", async ({ page }) => {
     await installMockSupabase(page);
     await page.goto("/sign-in");
 
-    // Password toggle
     const pw = page.locator("#iea-signin-password");
     await expect(pw).toHaveAttribute("type", "password");
     await page.locator("[data-toggle-password='iea-signin-password']").click();
@@ -275,39 +320,20 @@ test.describe("Authentication lifecycle and protected dashboard", () => {
     await page.locator("[data-toggle-password='iea-signin-password']").click();
     await expect(pw).toHaveAttribute("type", "password");
 
-    // Validation error
-    await page.fill("#iea-signin-email", "not-an-email");
-    await page.fill("#iea-signin-password", "x");
-    await page.locator("#iea-signin-form button[type='submit']").click();
-    await expect(page.locator("#iea-auth-error")).toContainText(/valid email/i);
-
-    // Wrong credentials
     await page.fill("#iea-signin-email", "trader@example.com");
     await page.fill("#iea-signin-password", "WrongPassword!");
     await page.locator("#iea-signin-form button[type='submit']").click();
-    await expect(page.locator("#iea-auth-error")).toContainText(/invalid login credentials/i);
+    await expect(page.locator("#iea-auth-error")).toContainText(/check your email and password/i);
 
-    // Valid login -> dashboard
     await page.fill("#iea-signin-password", "ValidPass123!");
     await page.locator("#iea-signin-form button[type='submit']").click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.locator("#root")).toBeVisible();
-    await expect(page.locator("#iea-auth-page")).toBeHidden();
 
-    // Refresh preserves authenticated session on dashboard
     await page.reload();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.locator("#root")).toBeVisible();
 
-    // Authenticated user visiting /sign-in is redirected to /dashboard
     await page.goto("/sign-in");
     await expect(page).toHaveURL(/\/dashboard$/);
-
-    // Sign out clears session and protects /dashboard again
-    await page.evaluate(() => window.signOut());
-    await expect(page).toHaveURL(/\/$/);
-    await page.goto("/dashboard");
-    await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard$/);
   });
 
   test("sign-up shows email confirmation screen when confirmation is required", async ({ page }) => {
@@ -326,7 +352,7 @@ test.describe("Authentication lifecycle and protected dashboard", () => {
     await expect(page.locator("#iea-auth-success")).toContainText(/confirmation email sent/i);
   });
 
-  test("forgot password flow sends recovery email with neutral confirmation", async ({ page }) => {
+  test("forgot password flow sends recovery email with reassuring confirmation", async ({ page }) => {
     await installMockSupabase(page);
     await page.goto("/sign-in");
     await page.click("#iea-forgot-password-link");

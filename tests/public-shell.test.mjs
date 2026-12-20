@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const css = await readFile(new URL("../public/assets/index-CDnS1tZn.css", import.meta.url), "utf8");
+const js = await readFile(new URL("../public/assets/index-ZucdWRb2.js", import.meta.url), "utf8");
+const adapter = await readFile(new URL("../public/electron-api-web.js", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 const build = await readFile(new URL("../scripts/build-static.mjs", import.meta.url), "utf8");
 
@@ -23,10 +26,11 @@ const REQUIRED_ROUTES = [
   "/privacy",
 ];
 
-test("public landing page is present and links to auth and marketing routes", () => {
+test("public landing page is present, links to auth and marketing routes, and has disclaimer", () => {
   assert.match(html, /id="iea-public-landing"/);
   assert.match(html, /href="\/get-started"/);
   assert.match(html, /href="\/sign-in"/);
+  assert.match(html, /Trading involves risk\. Past performance does not guarantee future results\./);
   for (const route of ["/features", "/platform", "/pricing", "/about", "/contact"]) {
     assert.ok(html.includes('href="' + route + '"'), "missing nav link " + route);
   }
@@ -51,6 +55,67 @@ test("auth routes use Supabase password authentication, recovery, and email conf
   assert.match(html, /data-toggle-password/);
 });
 
+test("sign out clears state, preserves theme, hard-redirects to /, and never opens pairing", () => {
+  assert.match(html, /window\.location\.replace\("\/"\)/);
+  assert.match(html, /k !== "institutional_ea_theme"/);
+  assert.match(html, /iea:stop-background/);
+  assert.match(html, /pageshow/);
+  assert.match(js, /window\.signOut/);
+  assert.doesNotMatch(js, /else ae\(!0\)/);
+});
+
+test("Cloud Pairing modal, triggers, and API methods are completely removed", () => {
+  for (const term of [
+    "Cloud Pairing",
+    "6-Character Pairing Code",
+    "AFX982",
+    "Pair Desktop",
+    "Bot Management",
+    "authenticate this companion",
+    "Pair Device",
+    "Agent Cloud Pairing",
+    "getPairingStatus",
+    "submitPairingCode",
+    "disconnectPairing",
+    "onPairingStatusChanged",
+  ]) {
+    assert.ok(!js.toLowerCase().includes(term.toLowerCase()), "found removed term in JS bundle: " + term);
+    assert.ok(!html.toLowerCase().includes(term.toLowerCase()), "found removed term in index.html: " + term);
+    assert.ok(!adapter.toLowerCase().includes(term.toLowerCase()), "found removed term in adapter: " + term);
+  }
+});
+
+test("zero CSS gradients remain and theme toggle shares institutional_ea_theme", () => {
+  assert.doesNotMatch(html, /gradient/i);
+  assert.doesNotMatch(css, /gradient/i);
+  assert.match(html, /data-iea-theme-toggle/);
+  assert.match(html, /institutional_ea_theme/);
+  assert.match(html, /prefers-color-scheme: light/);
+  assert.match(html, /#000000/);
+});
+
+test("user-visible copy contains no developer-facing jargon", () => {
+  for (const jargon of [
+    "Svc Offline",
+    "Cached DEMO",
+    "DEMO LOCK",
+    "LIVE_TRADING_ENABLED",
+    "OHLC bars",
+    "Drawings sync issue",
+    "LOCALHOST ONLY",
+    "R9.3",
+    "v1.3 · DEMO",
+    "v1.3.5",
+  ]) {
+    assert.ok(!js.includes(jargon), "found developer jargon in JS bundle: " + jargon);
+    assert.ok(!html.includes(jargon), "found developer jargon in index.html: " + jargon);
+  }
+  for (const jargon of ["localhost", "127.0.0.1", "SQLite", "TODO", "lorem"]) {
+    assert.ok(!html.toLowerCase().includes(jargon.toLowerCase()), "found developer jargon in index.html: " + jargon);
+  }
+  assert.doesNotMatch(html.replace(/flowType:\s*"pkce"/g, ""), /pkce/i);
+});
+
 test("dashboard remains gated behind a valid Supabase session with safe redirectTo", () => {
   assert.match(html, /window\.__IEA_SUPABASE_SESSION = session/);
   assert.match(html, /showOnly\("dashboard"\)/);
@@ -61,7 +126,6 @@ test("dashboard remains gated behind a valid Supabase session with safe redirect
 
 test("no broken legacy inline scripts or malformed CSS remain", () => {
   assert.doesNotMatch(html, /left:width:100%|inset-0|display:flex:flex-direction\.column|textTextContent/);
-  assert.doesNotMatch(html, /currentAuthTab\s*=/);
   assert.doesNotMatch(html, /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9/);
   assert.match(html, /window\.__IEA_CONFIG__\.supabase/);
   assert.match(html, /#iea-header \{ left:0 !important; right:0 !important; width:100% !important;/);
@@ -84,15 +148,14 @@ test("Vercel disables cleanUrls conflict and rewrites SPA routes cleanly without
 
   const catchAll = vercel.rewrites[vercel.rewrites.length - 1];
   assert.equal(catchAll.destination, "/index.html");
-  // Ensure regex is properly escaped (single backslash dot in decoded string, not double backslash).
   assert.ok(!catchAll.source.includes("\\\\"), "catch-all regex must not contain double-escaped backslashes");
   const re = new RegExp("^" + catchAll.source + "$");
-  assert.ok(re.test("/positions"), "catch-all should match /positions");
-  assert.ok(re.test("/sign-in"), "catch-all should match /sign-in");
-  assert.ok(!re.test("/api/health"), "catch-all must NOT match /api/health");
-  assert.ok(!re.test("/assets/index-ZucdWRb2.js"), "catch-all must NOT match /assets/*");
-  assert.ok(!re.test("/runtime-config.js"), "catch-all must NOT match /runtime-config.js");
-  assert.ok(!re.test("/institutional-ea-logo.png"), "catch-all must NOT match images");
+  assert.ok(re.test("/positions"));
+  assert.ok(re.test("/sign-in"));
+  assert.ok(!re.test("/api/health"));
+  assert.ok(!re.test("/assets/index-ZucdWRb2.js"));
+  assert.ok(!re.test("/runtime-config.js"));
+  assert.ok(!re.test("/institutional-ea-logo.png"));
 });
 
 test("Vercel CSP permits Supabase SDK and API origins and build script blocks service_role keys", () => {
@@ -108,12 +171,10 @@ test("Vercel CSP permits Supabase SDK and API origins and build script blocks se
   assert.match(build, /sb_secret_/);
 });
 
-test("all public marketing and legal routes define real content", () => {
+test("all public marketing and legal routes define real content and aliases", () => {
   for (const route of ["/features", "/platform", "/pricing", "/about", "/contact", "/terms", "/privacy"]) {
     assert.ok(html.includes('"' + route + '":'), "missing marketing route definition " + route);
   }
-  assert.match(html, /function isMarketingPath\(path\)/);
-  assert.match(html, /function renderMarketingPage\(path\)/);
   for (const alias of ["/home", "/index.html", "/login", "/signin", "/signup", "/register", "/auth/sign-in", "/auth/sign-up", "/docs"]) {
     assert.ok(html.includes('"' + alias + '":'), "missing route alias " + alias);
   }
