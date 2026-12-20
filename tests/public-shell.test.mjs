@@ -4,8 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/index-1dd25618.css", import.meta.url), "utf8");
-const js = await readFile(new URL("../public/assets/index-3dc15d44.js", import.meta.url), "utf8");
+const js = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const entJs = await readFile(new URL("../public/entitlements.js", import.meta.url), "utf8");
+const pricingJs = await readFile(new URL("../public/pricing-shared.js", import.meta.url), "utf8");
+const localMgrJs = await readFile(new URL("../public/local-service-manager.js", import.meta.url), "utf8");
 const adapter = await readFile(new URL("../public/electron-api-web.js", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 const build = await readFile(new URL("../scripts/build-static.mjs", import.meta.url), "utf8");
@@ -37,7 +39,7 @@ test("public landing page is present, links to auth and marketing routes, and ha
   }
 });
 
-test("three-tier pricing model replaces legacy $50/month plan completely with no gradients", () => {
+test("three-tier pricing model uses shared pricing-shared.js with no legacy $50/month or gradients", () => {
   for (const required of [
     "Free Trial",
     "24 hours of full access. No payment required.",
@@ -51,26 +53,69 @@ test("three-tier pricing model replaces legacy $50/month plan completely with no
     "Most Popular",
     "00:00 UTC",
     "$500",
+    "Lifetime access, no expiry",
+    "Your access has ended",
   ]) {
-    assert.ok(html.includes(required), "missing pricing text in index.html: " + required);
+    assert.ok(pricingJs.includes(required), "missing pricing text in pricing-shared.js: " + required);
   }
+  assert.match(html, /src="\/pricing-shared\.js"/);
+  assert.match(html, /src="\/local-service-manager\.js"/);
   assert.match(html, /src="\/entitlements\.js"/);
+  assert.match(html, /window\.__IEA_PRICING__\.renderPricingSection/);
   assert.match(entJs, /start_iea_trial/);
   assert.match(entJs, /get_iea_access/);
   assert.match(entJs, /consume_iea_entry/);
-  assert.match(entJs, /submit_iea_payment/);
   assert.match(entJs, /Your free trial has ended/);
   assert.match(entJs, /Unlock live charts and market analysis with the Unlimited plan/);
-  assert.match(entJs, /Thank you\. We are confirming your payment and will activate your plan shortly\./);
+  assert.match(entJs, /renderAccountSummaryCard/);
+  assert.match(entJs, /renderPricingSection/);
+  assert.doesNotMatch(entJs, /iea-upgrade-modal|submit_iea_payment/);
   assert.doesNotMatch(entJs, /gradient/i);
+  assert.doesNotMatch(pricingJs, /gradient/i);
+  assert.doesNotMatch(localMgrJs, /gradient/i);
 
-  for (const banned of ["$50 ", "$50/", "$50<", "50 USDT", "50 USD", "/month", "per month", "Monthly UTC"]) {
+  for (const banned of ["$50 ", "$50/", "$50<", "50 USD", "/month", "per month", "Monthly UTC"]) {
     assert.ok(!html.toLowerCase().includes(banned.toLowerCase()), "found legacy pricing in index.html: " + banned);
     assert.ok(!js.toLowerCase().includes(banned.toLowerCase()), "found legacy pricing in JS bundle: " + banned);
     assert.ok(!entJs.toLowerCase().includes(banned.toLowerCase()), "found legacy pricing in entitlements.js: " + banned);
+    assert.ok(!pricingJs.toLowerCase().includes(banned.toLowerCase()), "found legacy pricing in pricing-shared.js: " + banned);
   }
   assert.ok(!/\$50\b/.test(html), "found bare $50 in index.html");
   assert.ok(!/\$50\b/.test(js), "found bare $50 in JS bundle");
+  assert.ok(!/\$50\b/.test(pricingJs), "found bare $50 in pricing-shared.js");
+});
+
+test("wallet payment panel and sign-out error messages are completely removed from active web files", () => {
+  const activeFiles = {
+    "index.html": html,
+    "index-a574b316.js": js,
+    "entitlements.js": entJs,
+    "pricing-shared.js": pricingJs,
+    "local-service-manager.js": localMgrJs,
+    "electron-api-web.js": adapter,
+  };
+  const bannedPatterns = [
+    /TPP26iUr/i,
+    /TRC20/i,
+    /\bTRON\b/i,
+    /USDT/i,
+    /Binance/i,
+    /TXID/i,
+    /Deposit Address/i,
+    /Copy Address/i,
+    /binance-usdt-trc20-qr/i,
+    /couldn't complete sign out/i,
+    /couldn't sign you out/i,
+    /Sign out failed/i,
+    /iea_notice/i,
+  ];
+  for (const [name, content] of Object.entries(activeFiles)) {
+    for (const re of bannedPatterns) {
+      assert.doesNotMatch(content, re, `found banned pattern ${re} in ${name}`);
+    }
+  }
+  assert.match(localMgrJs, /BACKOFF_STEPS_MS = \[2000, 4000, 8000, 16000, 32000, 60000\]/);
+  assert.match(localMgrJs, /Open the Institutional EA desktop app on this computer to connect your trading engine\./);
 });
 
 test("hero background video, poster, blur, solid overlay, and exact copy are present with no gradients", () => {
@@ -91,8 +136,10 @@ test("hero background video, poster, blur, solid overlay, and exact copy are pre
 test("all asset references in index.html are root-relative for nested routes", () => {
   assert.doesNotMatch(html, /(src|href)="\.\//);
   assert.match(html, /src="\/runtime-config\.js"/);
+  assert.match(html, /src="\/pricing-shared\.js"/);
+  assert.match(html, /src="\/local-service-manager\.js"/);
   assert.match(html, /src="\/electron-api-web\.js"/);
-  assert.match(html, /src="\/assets\/index-3dc15d44\.js"/);
+  assert.match(html, /src="\/assets\/index-a574b316\.js"/);
   assert.match(html, /href="\/assets\/index-1dd25618\.css"/);
   assert.match(html, /src="\/institutional-ea-logo\.png"/);
 });
@@ -209,7 +256,7 @@ test("Vercel disables cleanUrls conflict and rewrites SPA routes cleanly without
   assert.ok(re.test("/positions"));
   assert.ok(re.test("/sign-in"));
   assert.ok(!re.test("/api/health"));
-  assert.ok(!re.test("/assets/index-3dc15d44.js"));
+  assert.ok(!re.test("/assets/index-a574b316.js"));
   assert.ok(!re.test("/runtime-config.js"));
   assert.ok(!re.test("/institutional-ea-logo.png"));
 });
@@ -221,6 +268,10 @@ test("Vercel CSP permits Supabase SDK and API origins and build script blocks se
   assert.match(csp, /https:\/\/cdn\.jsdelivr\.net/);
   assert.match(csp, /https:\/\/\*\.supabase\.co/);
   assert.match(csp, /wss:\/\/\*\.supabase\.co/);
+  assert.match(csp, /http:\/\/127\.0\.0\.1:8765/);
+  assert.match(csp, /ws:\/\/127\.0\.0\.1:8765/);
+  assert.match(csp, /http:\/\/localhost:8765/);
+  assert.match(csp, /ws:\/\/localhost:8765/);
   assert.match(build, /VITE_SUPABASE_URL/);
   assert.match(build, /VITE_SUPABASE_ANON_KEY/);
   assert.match(build, /service_role/);

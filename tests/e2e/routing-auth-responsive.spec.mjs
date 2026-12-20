@@ -383,7 +383,9 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
 
     await page.locator('[data-testid="sidebar-sign-out-button"]').click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator("#iea-global-notice")).toContainText(/couldn't complete sign out/i);
+    await expect(page.locator("#iea-global-notice")).toHaveCount(0);
+    const bodyText = await page.locator("body").innerText();
+    expect(bodyText).not.toMatch(/couldn't complete sign out|couldn't sign you out/i);
   });
 
   test("unauthenticated /dashboard redirects to /sign-in with redirectTo preserved", async ({ page }) => {
@@ -521,11 +523,109 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await expect(page.locator("#iea-starter-chart-lock")).toBeVisible();
     await expect(page.locator("#iea-starter-chart-lock")).toContainText(/Unlock live charts and market analysis with the Unlimited plan/i);
     await page.locator("#iea-chart-upgrade-btn").click();
-    await expect(page.locator("#iea-upgrade-modal")).toBeVisible();
-    await expect(page.locator("#iea-upgrade-modal")).toContainText(/\$500/);
-    await page.fill("#iea-up-ref", "TESTTXID1234567890");
-    await page.click("#iea-up-submit");
-    await expect(page.locator("#iea-up-msg")).toContainText(/Thank you\. We are confirming your payment/i);
+    await expect(page).toHaveURL(/\/pricing$/);
+    await expect(page.locator("#iea-upgrade-modal")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /Simple, transparent pricing/i })).toBeVisible();
+    const pricingText = await page.locator("body").innerText();
+    expect(pricingText).not.toMatch(/TPP26iUr|TRC20|TXID|Binance|USDT|Deposit Address/i);
+  });
+
+  test("Account & Billing renders plan summary, expiry, and shared pricing cards without wallet UI", async ({ page }) => {
+    const trialEnds = new Date(Date.now() + 20 * 3600 * 1000).toISOString();
+    await installMockSupabase(page, {
+      mockAccess: {
+        authenticated: true,
+        plan: "starter",
+        plan_name: "Starter",
+        status: "active",
+        activated_at: "2026-12-01T10:00:00.000Z",
+        expires_at: null,
+        seconds_remaining: 0,
+        chart_access: false,
+        daily_entry_limit: 3,
+        entries_used_today: 2,
+        entries_remaining_today: 1,
+        can_enter_trade: true,
+        has_pending_payment: false,
+        unlimited_upgrade_price: 500,
+      },
+    });
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    // Open Account & Billing in sidebar
+    await page.getByRole("button", { name: /Account & Billing/i }).click();
+    const mount = page.locator("#iea-account-billing-mount");
+    await expect(mount).toBeVisible();
+    await expect(mount).toContainText(/Your plan/i);
+    await expect(mount).toContainText(/Starter/);
+    await expect(mount).toContainText(/Lifetime access, no expiry/i);
+    await expect(mount).toContainText(/2 of 3 entries used today/i);
+    await expect(mount).toContainText(/Current plan/i);
+    await expect(mount).toContainText(/\$500/);
+    const mountText = await mount.innerText();
+    expect(mountText).not.toMatch(/TPP26iUr|TRC20|TXID|Binance|USDT|Deposit Address/i);
+
+    // Verify Free Trial, Unlimited, and Expired summary rendering via shared component
+    const states = await page.evaluate((endsAt) => {
+      const p = window.__IEA_PRICING__;
+      return {
+        trial: p.renderAccountSummaryCard({
+          loaded: true, plan: "free_trial", planName: "Free Trial", status: "trialing",
+          trialStartedAt: "2026-12-20T00:00:00.000Z", trialEndsAt: endsAt, trialTimeRemaining: "19:59:59",
+        }),
+        unlimited: p.renderAccountSummaryCard({
+          loaded: true, plan: "unlimited", planName: "Unlimited", status: "active",
+          activatedAt: "2026-12-01T10:00:00.000Z", expiresAt: null,
+        }),
+        expired: p.renderAccountSummaryCard({
+          loaded: true, plan: "free_trial", planName: "Free Trial", status: "expired",
+          trialStartedAt: "2026-12-18T00:00:00.000Z", trialEndsAt: "2026-12-19T00:00:00.000Z",
+        }),
+      };
+    }, trialEnds);
+
+    expect(states.trial).toContain("Time remaining: 19:59:59");
+    expect(states.unlimited).toContain("Lifetime access, no expiry");
+    expect(states.unlimited).toContain("Unlimited");
+    expect(states.expired).toContain("Your access has ended");
+
+    // Clicking Upgrade goes straight to /pricing
+    await mount.getByRole("link", { name: /^Upgrade$/i }).click();
+    await expect(page).toHaveURL(/\/pricing$/);
+  });
+
+  test("no CSP violations or page errors on public pages or dashboard with local service offline", async ({ page }) => {
+    const cspErrors = [];
+    const pageErrors = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && /Content Security Policy|Refused to connect|violates/i.test(msg.text())) {
+        cspErrors.push(msg.text());
+      }
+    });
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await installMockSupabase(page);
+    for (const p of ["/", "/sign-in", "/sign-up", "/pricing"]) {
+      await page.goto(p, { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(150);
+    }
+
+    // Sign in and inspect dashboard with local service offline
+    await page.goto("/sign-in");
+    await page.fill("#iea-signin-email", "trader@example.com");
+    await page.fill("#iea-signin-password", "ValidPass123!");
+    await page.locator("#iea-signin-form button[type='submit']").click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.waitForTimeout(400);
+
+    const mgrState = await page.evaluate(() => window.__IEA_LOCAL_SERVICE__?.getState());
+    expect(["offline", "connecting", "connected"]).toContain(mgrState);
+    expect(cspErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 
   test("unlimited plan shows no banners, no limits, and no lock overlays", async ({ page }) => {
