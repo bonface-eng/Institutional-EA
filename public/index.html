@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Institutional EA</title>
     <script>
+      // Theme handling (unchanged)
       (function() {
         try {
           var saved = localStorage.getItem('institutional_ea_theme');
@@ -42,10 +43,78 @@
         } catch (e) {}
       })();
     </script>
+
+    <!-- Runtime config -- MUST be loaded before the minified bundle -->
+    <script src="./runtime-config.js"></script>
+
+    <!-- Electron API web adapter -- forwards to VPS gateway, falls back to mock mode -->
+    <script src="./electron-api-web.js"></script>
+
     <script type="module" crossorigin src="./assets/index-ZucdWRb2.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-CDnS1tZn.css">
   </head>
   <body class="bg-institutional-ea-bg text-institutional-ea-text select-none antialiased overflow-hidden font-sans">
+    <!-- Login overlay container (initially hidden) -->
+    <div id="iea-login-overlay" style="display:none;position:fixed;inset-0;background:var(--iea-bg-canvas,#0A0A0C);z-index:1000;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);">
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--iea-card-bg,#161B22);padding:2rem 2.5rem;border-radius:0.75rem;border:1px solid var(--iea-border-subtle,#30363d);width:90%;max-width:420px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
+        <div style="display:flex;align-items:center;justify-content-between;margin-bottom:1.5rem;">
+          <span style="color:var(--iea-text-primary,#F3F4F6);font-size:1.25rem;">Institutional EA</span>
+          <button id="iea-login-close" style="background:none;border:none;color:var(--iea-text-muted,#6E7681);font-size:1.5rem;cursor:pointer;">×</button>
+        </div>
+        <h3 style="margin:0 0 1rem 0;color:var(--iea-text-primary,#F3F4F6);font-size:1.1rem;text-align:center;">Sign in to Institutional EA</h3>
+        <p style="margin:0 0 1.5rem 0;color:var(--iea-text-muted,#6E7681);font-size:0.875rem;text-align:center;">Enter your credentials to access trading controls.</p>
+
+        <form id="iea-login-form" style="display:flex:flex-direction.column gap:1rem;">
+          <div>
+            <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">Password</label>
+            <input
+              type="password"
+              id="iea-login-password"
+              required
+              style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;::placeholder{color:var(--iea-text-muted)};"
+            />
+          </div>
+
+          <div>
+            <label style="display:block;font-size:0.875rem;color:var(--iea-text-muted,#6E7681);margin-bottom:0.5rem;">2FA Code (TOTP)</label>
+            <input
+              type="number"
+              id="iea-login-totp"
+              min="0"
+              max="999999"
+              required
+              inputmode="numeric"
+              style="width:100%;padding:0.75rem 1rem;font-size:1rem;border:1px solid var(--iea-border,#30363d);background:var(--iea-input-bg,#21262d);color:var(--iea-text-primary,#F3F4F6);border-radius:0.5rem;"
+            />
+            <small style="color:var(--iea-text-muted);font-size:0.75rem;display:block;">6-digit code from your authenticator app</small>
+          </div>
+
+          <button
+            type="submit"
+            style="
+              width:100%;
+              padding:0.875rem 1rem;
+              background:var(--iea-accent,#3B82F6);
+              border:none;
+              border-radius:0.5rem;
+              font-size:1rem;
+              font-weight:600;
+              color:white;
+              cursor:pointer;
+            "
+          >
+            Sign in
+          </button>
+        </form>
+
+        <div id="iea-login-error" style="margin-top:1rem;text-align:center;color:#f87171;font-size:0.875rem;display:none;"></div>
+
+        <p style="margin-top:2rem;font-size:0.75rem;color:var(--iea-text-muted);text-align:center;">
+          <!-- If you don't have an account, use the desktop app -->
+        </p>
+      </div>
+    </div>
+
     <div id="root">
       <div
         id="iea-boot-splash"
@@ -61,5 +130,134 @@
         <style>@keyframes iea-spin { to { transform: rotate(360deg); } }</style>
       </div>
     </div>
+
+    <script>
+      // ============================================================
+      // Login / Authentication Flow
+      // ============================================================
+      (() => {
+        const overlay = document.getElementById("iea-login-overlay");
+        const loginForm = document.getElementById("iea-login-form");
+        const loginError = document.getElementById("iea-login-error");
+        const loginClose = document.getElementById("iea-login-close");
+        const loginPassword = document.getElementById("iea-login-password");
+        const loginTotp = document.getElementById("iea-login-totp");
+
+        // Show login overlay
+        function showLogin() {
+          overlay.style.display = "block";
+          // Focus password field after a short delay
+          setTimeout(() => {
+            loginPassword.focus();
+          }, 100);
+        }
+
+        // Hide login overlay
+        function hideLogin() {
+          overlay.style.display = "none";
+          overlay.classList.remove("show");
+        }
+
+        // Show error message
+        function showError(msg) {
+          loginError.textContent = msg;
+          loginError.style.display = "block";
+          setTimeout(() => {
+            loginError.style.display = "none";
+          }, 5000);
+        }
+
+        // Hide error message
+        function hideError() {
+          loginError.style.display = "none";
+        }
+
+        // Attempt login
+        async function attemptLogin() {
+          const password = loginPassword.value.trim();
+          const totp = loginTotp.value.trim();
+
+          if (!password) {
+            showError("Please enter your password.");
+            return;
+          }
+
+          if (!totp || totp.length !== 6) {
+            showError("Please enter a valid 6-digit 2FA code.");
+            return;
+          }
+
+          // Show button loading state
+          const submitBtn = loginForm.querySelector("button[type='submit']");
+          const originalText = submitBtn.textContent;
+          submitBtn.textContent = "Signing in…";
+          submitBtn.disabled = true;
+
+          try {
+            // Call the gateway login endpoint
+            const resp = await fetch("http://127.0.0.1:8765/api/login", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({password, totp}),
+              credentials: "include", // send/receive session cookie
+            });
+
+            const data = await resp.json();
+
+            if (resp.ok && data.authenticated) {
+              // Login successful — hide overlay and allow app to function
+              hideLogin();
+              // Refresh the page to let the new session take full effect
+              // (or just re-run the auth check below)
+              // location.reload();
+            } else {
+              showError(data.error || "Invalid credentials. Please try again.");
+              submitBtn.textContent = "Sign in";
+              submitBtn.disabled = false;
+            }
+          } catch (err) {
+            console.error("Login error:", err);
+            showError("Could not connect to gateway. Is the VPS gateway running?");
+            submitBtn.textContent = "Sign in";
+            submitBtn.disabled = false;
+          }
+        }
+
+        // Form submission
+        loginForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          attemptLogin();
+        });
+
+        // Close button
+        loginClose.addEventListener("click", () => {
+          // In a real deployment, this would redirect to a proper login page
+          // or show a message. For now, just hide the overlay.
+          hideLogin();
+        });
+
+        // Optional: auto-show login on boot if not authenticated
+        // We'll check after the boot splash finishes
+        window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+      })();
+
+      // ============================================================
+      // Handle 401/403 — redirect to login
+      // ============================================================
+      // Override the fetch wrapper to catch auth errors and show login
+      // The electron-api-web.js already wraps fetch; we add a global handler here.
+      (() => {
+        // Listen for fetch responses that are 401/403
+        // We can't easily interceptor the wrapped fetch, so we rely on
+        // the UI checking authentication status periodically.
+        // For now, we'll show the login overlay if the user navigates away
+        // or if the app detects an auth failure.
+
+        // Expose a helper for the app to call when it detects auth failure
+        window.__IEA_handleAuthFailure = function() {
+          showLogin();
+        };
+      })();
+    </script>
   </body>
 </html>

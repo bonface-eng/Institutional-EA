@@ -4,10 +4,15 @@
   "private": true,
   "description": "Institutional EA web UI (static build) for local dev and Vercel",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "preview": "node server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }
