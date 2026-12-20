@@ -50,3 +50,7 @@ IEA-Staged-Assets-Backup/
 IEA-Untracked-Backup/
 Institutional-EA-Source-Recovery-parts/
 IEA-Before-GitHub-Push-20261220-162443/
+
+# Playwright artifacts
+test-results/
+playwright-report/
