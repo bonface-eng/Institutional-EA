@@ -2297,22 +2297,49 @@
           renderSignInForm();
         };
         window.signOut = async function () {
+          var signOutError = null;
           try {
+            window.dispatchEvent(new Event("iea:stop-background"));
             var supa = getClient();
             if (supa) {
               var res = await supa.auth.signOut({ scope: "local" });
               if (res && res.error) throw res.error;
             }
           } catch (err) {
+            signOutError = err;
             console.error("Institutional EA sign-out failed:", err);
+          }
+          if (signOutError) {
+            var friendlyMsg = "We couldn't sign you out right now. Please check your connection and try again.";
+            if (authError) {
+              showError(friendlyMsg);
+            } else {
+              var banner = document.getElementById("iea-global-notice");
+              if (!banner) {
+                banner = document.createElement("div");
+                banner.id = "iea-global-notice";
+                banner.setAttribute("role", "alert");
+                banner.style.cssText = "position:fixed;bottom:1.25rem;right:1.25rem;z-index:9999;max-width:360px;padding:0.85rem 1.1rem;border-radius:0.5rem;border:1px solid #dc2626;background:#1a0a0a;color:#fecaca;font-size:0.875rem;line-height:1.45;font-family:system-ui,-apple-system,sans-serif;";
+                document.body.appendChild(banner);
+              }
+              banner.textContent = friendlyMsg;
+              setTimeout(function () { if (banner && banner.parentNode) banner.parentNode.removeChild(banner); }, 5000);
+            }
+            return { ok: false };
           }
           currentSession = null;
           window.__IEA_SUPABASE_SESSION = null;
           window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-          window.history.replaceState({}, document.title, "/");
-          renderLandingPage();
-          showOnly("landing");
+          try {
+            Object.keys(localStorage).forEach(function (k) {
+              if (k !== "institutional_ea_theme") localStorage.removeItem(k);
+            });
+            sessionStorage.clear();
+          } catch (_) {}
           window.dispatchEvent(new Event("supabase:sign-out"));
+          // Hard navigation with replace so the Back button cannot restore the dashboard.
+          window.location.replace("/");
+          return { ok: true };
         };
 
         // ── Event Wiring ─────────────────────────────────────────
@@ -2350,6 +2377,13 @@
 
         window.addEventListener("popstate", function () {
           routeCurrentUrl();
+        });
+
+        // Prevent bfcache from exposing protected dashboard content after sign-out.
+        window.addEventListener("pageshow", function (event) {
+          if (event.persisted) {
+            boot();
+          }
         });
 
         document.addEventListener("keydown", function (event) {
@@ -2392,11 +2426,21 @@
               currentSession = session || null;
               window.__IEA_SUPABASE_SESSION = currentSession;
               if (event === "SIGNED_OUT") {
+                window.dispatchEvent(new Event("iea:stop-background"));
                 window.__IEA_SHOW_LOGIN_ON_BOOT = true;
-                window.history.replaceState({}, document.title, "/");
-                renderLandingPage();
-                showOnly("landing");
+                try {
+                  Object.keys(localStorage).forEach(function (k) {
+                    if (k !== "institutional_ea_theme") localStorage.removeItem(k);
+                  });
+                  sessionStorage.clear();
+                } catch (_) {}
                 window.dispatchEvent(new Event("supabase:sign-out"));
+                if (normalizePath(window.location.pathname) !== "/") {
+                  window.location.replace("/");
+                } else {
+                  renderLandingPage();
+                  showOnly("landing");
+                }
               } else if (event === "PASSWORD_RECOVERY") {
                 navigate("/reset-password", true);
                 window.dispatchEvent(new Event("supabase:password-recovery"));
