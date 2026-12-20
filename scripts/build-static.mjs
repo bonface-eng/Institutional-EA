@@ -1,9 +1,42 @@
+import { existsSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
-const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "")
-  .trim()
-  .replace(/\/+$/, "");
-const supabaseAnonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || "").trim();
+// Load local .env.local / .env files without overriding existing process.env (e.g., Vercel env vars).
+function loadLocalEnvFiles() {
+  const candidates = [resolve(process.cwd(), ".env.local"), resolve(process.cwd(), ".env")];
+  for (const filePath of candidates) {
+    if (!existsSync(filePath)) continue;
+    const lines = readFileSync(filePath, "utf8").split(/\r?\n/);
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) continue;
+      const eq = line.indexOf("=");
+      if (eq <= 0) continue;
+      const key = line.slice(0, eq).trim();
+      let val = line.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (key && !(key in process.env)) {
+        process.env[key] = val;
+      }
+    }
+  }
+}
+
+loadLocalEnvFiles();
+
+// Only read public, browser-safe configuration keys. Never touch SUPABASE_SECRET_KEY or DATABASE_URL.
+const rawSupabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "").trim();
+const supabaseUrl = rawSupabaseUrl.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+const supabaseAnonKey = (
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  ""
+).trim();
 const apiBase = (process.env.VITE_GATEWAY_API_BASE || process.env.GATEWAY_API_BASE || "")
   .trim()
   .replace(/\/+$/, "");
@@ -17,7 +50,7 @@ if (
   );
 }
 
-// Guard against accidentally exposing a Supabase service_role key in public config.
+// Guard against accidentally exposing a Supabase service_role or secret key in public config.
 if (supabaseAnonKey && supabaseAnonKey.startsWith("eyJ")) {
   try {
     const payload = JSON.parse(Buffer.from(supabaseAnonKey.split(".")[1] || "", "base64url").toString("utf8"));

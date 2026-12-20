@@ -1,3 +1,7 @@
 desktop-reference
 README.md
 server.mjs
+.env
+.env.*
+test-results
+playwright-report
