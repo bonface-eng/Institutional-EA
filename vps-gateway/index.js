@@ -353,67 +353,107 @@ app.get("/api/events", ensureViewerOrTrader, (req, res) => {
 });
 
 // --- Status endpoint ---
-app.get("/api/status", ensureViewerOrTrader, (req, res) => {
-  // Mock engine state
-  const mockEngineState = {
-    status: "STOPPED",
-    uptime: 0,
-    memoryMb: 0,
-  };
-  return res.json(mockEngineState);
+app.get("/api/status", ensureViewerOrTrader, async (req, res) => {
+  try {
+    const engineRes = await fetch(`http://${env.bindIp}:${env.port}/api/status`, {
+      method: "GET",
+      headers: {"Authorization": `Bearer ${req.session?.user?.email || ""}`},
+      timeout: 5000,
+    });
+    const status = await engineRes.json();
+    return res.json(status);
+  } catch (err) {
+    console.error("Gateway: Engine status unreachable:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
+  }
 });
 
 // --- Metrics endpoint ---
-app.get("/api/metrics", ensureViewerOrTrader, (req, res) => {
-  const mockMetrics = {
-    positionsCount: 0,
-    openPositions: 0,
-    pendingOrders: 0,
-    dailyPnl: 0,
-    balance: 10000,
-    equity: 10000,
-  };
-  return res.json(mockMetrics);
+app.get("/api/metrics", ensureViewerOrTrader, async (req, res) => {
+  try {
+    const engineRes = await fetch(`http://${env.bindIp}:${env.port}/api/metrics`, {
+      method: "GET",
+      headers: {"Authorization": `Bearer ${req.session?.user?.email || ""}`},
+      timeout: 5000,
+    });
+    const metrics = await engineRes.json();
+    return res.json(metrics);
+  } catch (err) {
+    console.error("Gateway: Engine metrics unreachable:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
+  }
 });
 
 // --- Positions endpoint ---
-app.get("/api/positions", ensureViewerOrTrader, (req, res) => {
-  return res.json({positions: [], total: 0});
+app.get("/api/positions", ensureViewerOrTrader, async (req, res) => {
+  try {
+    const engineRes = await fetch(`http://${env.bindIp}:${env.port}/api/positions`, {
+      method: "GET",
+      headers: {"Authorization": `Bearer ${req.session?.user?.email || ""}`},
+      timeout: 5000,
+    });
+    const data = await engineRes.json();
+    return res.json(data);
+  } catch (err) {
+    console.error("Gateway: Engine positions unreachable:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
+  }
 });
 
 // --- Pending orders endpoint ---
-app.get("/api/pending-orders", ensureViewerOrTrader, (req, res) => {
-  return res.json({orders: [], total: 0});
+app.get("/api/pending-orders", ensureViewerOrTrader, async (req, res) => {
+  try {
+    const engineRes = await fetch(`http://${env.bindIp}:${env.port}/api/pending-orders`, {
+      method: "GET",
+      headers: {"Authorization": `Bearer ${req.session?.user?.email || ""}`},
+      timeout: 5000,
+    });
+    const data = await engineRes.json();
+    return res.json(data);
+  } catch (err) {
+    console.error("Engine pending-orders unreachable:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
+  }
 });
 
-// --- Trade order (requires trader role + TRADING_ENABLED) ---
+// --- Trade order (forwards to engine API) ---
 app.post("/api/trade/order", authLimiter, ensureAuthenticated, ensureTrader, validateCsrfToken, validateBody(z.object({
   method: z.string().min(1),
   apiPath: z.string().min(1),
   body: z.any().optional(),
 })), async (req, res) => {
-  if (!env.tradingEnabled) {
-    return res.status(403).json({
-      error: "Live trading is disabled. Set TRADING_ENABLED=true in .env to enable.",
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/order`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Trade order forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
     });
   }
-
-  const {method, apiPath, body} = req.body;
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: `trade:${method}`,
-    outcome: "success",
-    details: body ? JSON.stringify(body).slice(0, 200) : "",
-  });
-
-  return res.json({
-    success: true,
-    message: `Order executed via ${method}:${apiPath}`,
-  });
 });
 
 // --- Close position ---
@@ -421,59 +461,53 @@ app.post("/api/trade/close-position", authLimiter, ensureAuthenticated, ensureTr
   method: z.string().min(1),
   apiPath: z.string().min(1),
   body: z.any().optional(),
-})), (req, res) => {
-  if (!env.tradingEnabled) {
-    return res.status(403).json({error: "Live trading is disabled."});
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/close-position`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Close position forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
   }
-
-  const {method, apiPath, body} = req.body;
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:close-position",
-    outcome: "success",
-    details: body ? JSON.stringify(body).slice(0, 200) : "",
-  });
-
-  return res.json({success: true, message: "Position closed"});
 });
 
-// --- Close all positions (requires confirm flag) ---
+// --- Close all positions ---
 app.post("/api/trade/close-all", authLimiter, ensureAuthenticated, ensureTrader, validateCsrfToken, validateBody(z.object({
   confirm: z.boolean(),
-})), (req, res) => {
-  const {confirm} = req.body;
-
-  if (!confirm) {
-    return res.status(400).json({
-      error: "Missing confirm flag. Set confirm=true to close all positions.",
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/close-all`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Close-all forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
     });
   }
-
-  if (!env.tradingEnabled) {
-    return res.status(403).json({
-      error: "Live trading is disabled. Close-all blocked when TRADING_ENABLED=false.",
-    });
-  }
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:close-all",
-    outcome: "success",
-    details: "User-confirmed close-all",
-  });
-
-  return res.json({
-    success: true,
-    closed_count: 0,
-    message: "All positions closed (confirmed)",
-  });
 });
 
 // --- Set break even ---
@@ -481,24 +515,27 @@ app.post("/api/trade/set-breakeven", authLimiter, ensureAuthenticated, ensureTra
   method: z.string().min(1),
   apiPath: z.string().min(1),
   body: z.any().optional(),
-})), (req, res) => {
-  if (!env.tradingEnabled) {
-    return res.status(403).json({error: "Live trading is disabled."});
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/set-breakeven`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Set break-even forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
   }
-
-  const {method, apiPath, body} = req.body;
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:set-breakeven",
-    outcome: "success",
-    details: body ? JSON.stringify(body).slice(0, 200) : "",
-  });
-
-  return res.json({success: true, message: "Break-even set"});
 });
 
 // --- Set trailing stop ---
@@ -506,24 +543,27 @@ app.post("/api/trade/set-trailing-stop", authLimiter, ensureAuthenticated, ensur
   method: z.string().min(1),
   apiPath: z.string().min(1),
   body: z.any().optional(),
-})), (req, res) => {
-  if (!env.tradingEnabled) {
-    return res.status(403).json({error: "Live trading is disabled."});
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/set-trailing-stop`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Set trailing stop forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
   }
-
-  const {method, apiPath, body} = req.body;
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:set-trailing-stop",
-    outcome: "success",
-    details: body ? JSON.stringify(body).slice(0, 200) : "",
-  });
-
-  return res.json({success: true, message: "Trailing stop set"});
 });
 
 // --- Modify position ---
@@ -531,24 +571,27 @@ app.post("/api/trade/modify-position", authLimiter, ensureAuthenticated, ensureT
   method: z.string().min(1),
   apiPath: z.string().min(1),
   body: z.any().optional(),
-})), (req, res) => {
-  if (!env.tradingEnabled) {
-    return res.status(403).json({error: "Live trading is disabled."});
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/modify-position`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Modify position forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
   }
-
-  const {method, apiPath, body} = req.body;
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:modify-position",
-    outcome: "success",
-    details: body ? JSON.stringify(body).slice(0, 200) : "",
-  });
-
-  return res.json({success: true, message: "Position modified"});
 });
 
 // --- Place pending order ---
@@ -559,27 +602,27 @@ app.post("/api/trade/place-pending", authLimiter, ensureAuthenticated, ensureTra
   price: z.number().optional(),
   sl: z.number().optional(),
   tp: z.number().optional(),
-})), (req, res) => {
-  if (!env.tradingEnabled) {
-    return res.status(403).json({error: "Live trading is disabled."});
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/place-pending`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Place pending order forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
   }
-
-  const order = req.body;
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:place-pending",
-    outcome: "success",
-    details: JSON.stringify(order).slice(0, 200),
-  });
-
-  return res.json({
-    success: true,
-    message: `Pending order placed: ${order.symbol} ${order.type}`,
-  });
 });
 
 // --- Cancel pending order ---
@@ -587,105 +630,114 @@ app.post("/api/trade/cancel-pending", authLimiter, ensureAuthenticated, ensureTr
   method: z.string().min(1),
   apiPath: z.string().min(1),
   body: z.any().optional(),
-})), (req, res) => {
-  if (!env.tradingEnabled) {
-    return res.status(403).json({error: "Live trading is disabled."});
-  }
-
-  const {method, apiPath, body} = req.body;
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:cancel-pending",
-    outcome: "success",
-    details: body ? JSON.stringify(body).slice(0, 200) : "",
-  });
-
-  return res.json({success: true, message: "Pending order cancelled"});
-});
-
-// --- Cancel all pending orders (requires confirm) ---
-app.post("/api/trade/cancel-all", authLimiter, ensureAuthenticated, ensureTrader, validateCsrfToken, validateBody(z.object({
-  confirm: z.boolean(),
-})), (req, res) => {
-  const {confirm} = req.body;
-
-  if (!confirm) {
-    return res.status(400).json({
-      error: "Missing confirm flag. Set confirm=true to cancel all pending orders.",
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/cancel-pending`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Cancel pending order forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
     });
   }
-
-  if (!env.tradingEnabled) {
-    return res.status(403).json({error: "Live trading is disabled."});
-  }
-
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:cancel-all-pending",
-    outcome: "success",
-    details: "User-confirmed cancel-all",
-  });
-
-  return res.json({
-    success: true,
-    cancelled_count: 0,
-    message: "All pending orders cancelled (confirmed)",
-  });
 });
 
-// --- Emergency kill switch (always allowed for authenticated users) ---
+// --- Cancel all pending orders ---
+app.post("/api/trade/cancel-all", authLimiter, ensureAuthenticated, ensureTrader, validateCsrfToken, validateBody(z.object({
+  confirm: z.boolean(),
+})), async (req, res) => {
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/cancel-all`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      body: JSON.stringify(req.body),
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Cancel-all forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
+  }
+});
+
+// --- Emergency kill switch (forwards to engine) ---
 app.post("/api/trade/emergency-kill-switch", authLimiter, ensureAuthenticated, validateCsrfToken, async (req, res) => {
-  // Emergency kill switch ALWAYS works for authenticated users,
-  // regardless of TRADING_ENABLED flag
-  appendAuditLog({
-    id: uuidv4(),
-    timestamp: new Date().toISOString(),
-    ip: req.ip || "unknown",
-    userEmail: req.session?.user?.email || "unknown",
-    action: "trade:emergency-kill-switch",
-    outcome: "success",
-    details: "",
-  });
-
-  // Reset mock engine state to STOPPED
-  // (in real implementation, send command to engine)
-
-  return res.json({
-    success: true,
-    message: "Emergency kill switch activated",
-  });
+  try {
+    const targetUrl = `http://${env.bindIp}:${env.port}/api/trade/emergency-kill-switch`;
+    const engineRes = await fetch(targetUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${req.session?.user?.email || ""}`,
+      },
+      timeout: 10000,
+    });
+    const result = await engineRes.json();
+    return res.json(result);
+  } catch (err) {
+    console.error("Gateway: Emergency kill switch forwarding error:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
+  }
 });
 
 // --- Logs endpoint ---
-app.get("/api/logs", ensureViewerOrTrader, (req, res) => {
-  return res.json({logs: [], total: 0});
+app.get("/api/logs", ensureViewerOrTrader, async (req, res) => {
+  try {
+    const engineRes = await fetch(`http://${env.bindIp}:${env.port}/api/logs`, {
+      method: "GET",
+      headers: {"Authorization": `Bearer ${req.session?.user?.email || ""}`},
+      timeout: 5000,
+    });
+    const data = await engineRes.json();
+    return res.json(data);
+  } catch (err) {
+    console.error("Engine logs unreachable:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
+  }
 });
 
 // --- Audit log endpoint ---
-app.get("/api/audit", ensureViewerOrTrader, (req, res) => {
-  const logPath = AUDIT_LOG_PATH;
-  if (!fs.existsSync(logPath)) {
-    return res.json({entries: [], total: 0});
+app.get("/api/audit", ensureViewerOrTrader, async (req, res) => {
+  try {
+    const engineRes = await fetch(`http://${env.bindIp}:${env.port}/api/audit`, {
+      method: "GET",
+      headers: {"Authorization": `Bearer ${req.session?.user?.email || ""}`},
+      timeout: 5000,
+    });
+    const data = await engineRes.json();
+    return res.json(data);
+  } catch (err) {
+    console.error("Engine audit unreachable:", err.message);
+    return res.status(503).json({
+      error: "Engine unreachable",
+      details: "Could not connect to trading engine",
+    });
   }
-  const lines = fs
-    .readFileSync(logPath, "utf8")
-    .split("\n")
-    .filter((l) => l.trim().length > 0);
-  const entries = lines.map((line) => {
-    try {
-      return JSON.parse(line);
-    } catch {
-      return {raw: line};
-    }
-  });
-  return res.json({entries, total: entries.length});
 });
 
 // ---------------------------------------------------------------------------
