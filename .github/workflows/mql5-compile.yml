@@ -1,0 +1,133 @@
+name: Compile MQL5 Expert Advisor
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "resources/mql5/Experts/**"
+      - "resources/mql5/Sounds/**"
+      - ".github/workflows/mql5-compile.yml"
+  push:
+    branches: [main, security/multi-account-ubuntu-runtime]
+    paths:
+      - "resources/mql5/Experts/**"
+      - "resources/mql5/Sounds/**"
+      - ".github/workflows/mql5-compile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout EA source
+        uses: actions/checkout@v4
+
+      - name: Download and install MetaTrader 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = Join-Path $env:RUNNER_TEMP "mt5setup.exe"
+          Invoke-WebRequest -Uri "https://download.mql5.com/cdn/web/metaquotes.software.corp/mt5/mt5setup.exe" -OutFile $installer
+          $item = Get-Item $installer
+          if ($item.Length -lt 100000) { throw "Downloaded MetaTrader installer is unexpectedly small ($($item.Length) bytes)." }
+          $signature = Get-AuthenticodeSignature $installer
+          if ($signature.Status -ne "Valid") { throw "MetaTrader installer signature validation failed: $($signature.Status)." }
+
+          $installDir = Join-Path $env:RUNNER_TEMP "MetaTrader5"
+          New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+          $quotedPath = '"/path:"' + $installDir + '"'
+          $p = Start-Process -FilePath $installer -ArgumentList @("/auto", $quotedPath) -Wait -PassThru
+
+          # Some MetaQuotes installer builds return a non-zero process code even
+          # after completing installation. The executable presence is the decisive check.
+          $editor = Join-Path $installDir "metaeditor64.exe"
+          if (!(Test-Path $editor)) {
+            $editor = Get-ChildItem $env:LOCALAPPDATA -Filter metaeditor64.exe -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (!$editor -or !(Test-Path $editor)) {
+            throw "MetaEditor was not installed. Installer exit code: $($p.ExitCode)."
+          }
+          Write-Host "MetaEditor found at: $editor"
+
+          # Launch the matching terminal once in portable mode so MT5 creates
+          # its MQL5 data tree, including the vendor standard Include library.
+          $terminal = Join-Path (Split-Path $editor -Parent) "terminal64.exe"
+          if (!(Test-Path $terminal)) {
+            throw "MetaTrader terminal64.exe was not installed alongside MetaEditor."
+          }
+          $terminalProcess = Start-Process -FilePath $terminal -ArgumentList "/portable" -PassThru
+          Start-Sleep -Seconds 15
+          if (!$terminalProcess.HasExited) {
+            Stop-Process -Id $terminalProcess.Id -Force
+          }
+          "METAEDITOR_PATH=$editor" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Stage EA and bundled resources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $mql = Join-Path $env:RUNNER_TEMP "MQL5"
+          $experts = Join-Path $mql "Experts"
+          $sounds = Join-Path $mql "Sounds"
+          $include = Join-Path $mql "Include"
+          New-Item -ItemType Directory -Force -Path $experts, $sounds, $include | Out-Null
+
+          # MetaEditor is installed separately from its terminal data folder on
+          # some runner images. Locate the vendor-supplied standard Include tree.
+          $searchRoots = @($env:RUNNER_TEMP, (Join-Path $env:APPDATA "MetaQuotes/Terminal")) |
+            Where-Object { Test-Path $_ }
+          $tradeHeader = $null
+          foreach ($root in $searchRoots) {
+            $tradeHeader = Get-ChildItem $root -Filter "Trade.mqh" -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match "[\\/]Include[\\/]Trade[\\/]Trade\.mqh$" } |
+              Select-Object -First 1
+            if ($tradeHeader) { break }
+          }
+          if (!$tradeHeader) { throw "MetaTrader standard Include tree was not found; Trade/Trade.mqh is required." }
+          $vendorInclude = Split-Path (Split-Path $tradeHeader.FullName -Parent) -Parent
+          Copy-Item (Join-Path $vendorInclude "*") $include -Recurse -Force
+          if (!(Test-Path (Join-Path $include "Trade/Trade.mqh"))) {
+            throw "Failed to stage MetaTrader standard header Trade/Trade.mqh."
+          }
+
+          Copy-Item "resources/mql5/Experts/PythonBridgeEA.mq5" (Join-Path $experts "PythonBridgeEA.mq5")
+          $wavFiles = @(Get-ChildItem "resources/mql5/Sounds" -Filter "*.wav" -File -ErrorAction SilentlyContinue)
+          if ($wavFiles.Count -gt 0) {
+            $wavFiles | Copy-Item -Destination $sounds
+          }
+          "MQL5_STAGE=$mql" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Compile EA with MetaEditor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $source = Join-Path $env:MQL5_STAGE "Experts/PythonBridgeEA.mq5"
+          $log = Join-Path $env:MQL5_STAGE "Experts/PythonBridgeEA.log"
+          $compileArgs = @("/compile:`"$source`"", "/include:`"$env:MQL5_STAGE`"", "/log")
+          $process = Start-Process -FilePath $env:METAEDITOR_PATH -ArgumentList $compileArgs -Wait -PassThru
+          Start-Sleep -Seconds 2
+          if (!(Test-Path $log)) { throw "MetaEditor did not produce a compile log (process exit $($process.ExitCode))." }
+
+          # MetaEditor writes UTF-16 logs. Its process exit code is not a reliable
+          # compilation verdict; inspect the compiler's result text and EX5 output.
+          $content = Get-Content $log -Raw -Encoding Unicode
+          Write-Host $content
+          if ($content -notmatch "(?i)0 errors") { throw "EA compilation did not report zero errors." }
+          $ex5 = Join-Path $env:MQL5_STAGE "Experts/PythonBridgeEA.ex5"
+          if (!(Test-Path $ex5)) { throw "MetaEditor did not produce PythonBridgeEA.ex5." }
+          if ((Get-Item $ex5).Length -le 0) { throw "PythonBridgeEA.ex5 is empty." }
+
+      - name: Upload compiled EA and compiler log
+        uses: actions/upload-artifact@v4
+        with:
+          name: PythonBridgeEA-compiled
+          path: |
+            ${{ runner.temp }}/MQL5/Experts/PythonBridgeEA.ex5
+            ${{ runner.temp }}/MQL5/Experts/PythonBridgeEA.log
+          if-no-files-found: error
+          retention-days: 14

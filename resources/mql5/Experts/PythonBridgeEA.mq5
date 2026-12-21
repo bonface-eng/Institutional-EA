@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 #property copyright "Institutional EA"
 #property link      "https://github.com/gackstone/Institutional-EA"
-#property version   "3.10"
+#property version   "3.11"
 #property description "Institutional MT5-Python TCP Bridge with Full Lifecycle, Single-Instance Guard & Adaptive Management"
 
 //--- Sound Resources
@@ -1939,8 +1939,8 @@ bool EnsureConnection()
    g_last_error_name = "NONE";
 
    // Send initial identification handshake (HELLO) with active per-symbol magic
-   string handshake = StringFormat("{\"action\":\"HELLO\",\"client\":\"PythonBridgeEA\",\"version\":\"3.10\",\"symbol\":\"%s\",\"account\":%d,\"magic\":%d,\"broker_utc_offset\":%d}\n",
-                                   _Symbol, (int)AccountInfoInteger(ACCOUNT_LOGIN), g_active_magic, g_broker_utc_offset);
+   string handshake = StringFormat("{\"action\":\"HELLO\",\"client\":\"PythonBridgeEA\",\"version\":\"3.10\",\"symbol\":\"%s\",\"account\":%d,\"broker_server\":\"%s\",\"magic\":%d,\"broker_utc_offset\":%d}\n",
+                                   _Symbol, (int)AccountInfoInteger(ACCOUNT_LOGIN), AccountInfoString(ACCOUNT_SERVER), g_active_magic, g_broker_utc_offset);
    uchar send_buffer[];
    StringToCharArray(handshake, send_buffer, 0, StringLen(handshake));
    SocketSend(g_socket, send_buffer, ArraySize(send_buffer));
