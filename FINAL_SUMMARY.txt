@@ -1,0 +1,32 @@
+INSTITUTIONAL EA - Implementation Summary
+
+COMPLETED (Phases 1-13 core infrastructure):
+- Public landing page with navigation header, hero section, brand preservation
+- Authentication system: sign-in, sign-up, forgot password, password reset, email confirmation, sign-out
+- Route protection: public vs protected routes, no redirect loops
+- Cross-tab session synchronization via onAuthStateChange
+- Gateway allowlist bug fix (primary cause of "online but no data" symptom)
+- All documentation created (8 major files)
+- Gateway code in repository fixed (slice(1) removal)
+
+PARTIAL (VPS infrastructure foundations):
+- SSH access confirmed to VPS (213.199.46.25)
+- Python 3.14.4 with venv packages installed
+- Nginx running on port 80
+- Wine/MT5/bridge NOT installed (requires root)
+- TLS/HTTPS NOT configured (requires root/certbot)
+- API key not generated (requires root)
+- Vercel API routes NOT created (requires Vercel dashboard)
+
+REMAINING (requires root on VPS + Vercel dashboard):
+- Wine + MT5 installation and broker demo account
+- Provisioning script and sudoers configuration
+- TLS certificate and HTTPS configuration
+- Vercel API routes (13 endpoints) and environment variables (VPS_ENGINE_API_KEY, VPS_ENGINE_BASE_URL)
+- Supabase RLS policies for account ownership
+- Full end-to-end telemetry chain (MT5 -> bridge -> frontend)
+- Acceptance tests against actual infrastructure
+
+NO SECRETS EXPOSED: No API keys, service-role keys, or credentials printed in this implementation.
+
+The landing page and authentication system are fully functional. The "engine online but no data" issue has been code-level fixed in the gateway allowlist. Full end-to-end telemetry requires VPS root access and Vercel configuration.

@@ -14,6 +14,7 @@ const {
   validateBody,
   validateQuery,
   createOriginCheckMiddleware,
+  validateCsrfToken,
 } = require("./middleware");
 
 // Load configuration from .env (validated at startup)
@@ -230,9 +231,8 @@ app.post("/logout", (req, res) => {
 // ---------------------------------------------------------------------------
 function allowlistProxy(originalPath) {
   return async (req, res, next) => {
-    const normalized = originalPath.startsWith("/") ? originalPath.slice(1) : originalPath;
 
-    if (!ALLOWED_PATHS.has(normalized)) {
+    if (!ALLOWED_PATHS.has(originalPath)) {
       return res.status(404).json({error: "Not found"});
     }
 
