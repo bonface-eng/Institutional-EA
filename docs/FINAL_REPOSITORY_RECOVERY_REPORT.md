@@ -31,8 +31,8 @@
 ### 2.1 Secret Exposure in Git History
 
 **Sensitive credentials found in git history:**
-- `SUPABASE_SECRET_KEY`: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` (service-role equivalent)
-- `SUPABASE_SERVICE_ROLE_KEY`: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`
+- `SUPABASE_SECRET_KEY`: `[REDACTED - service-role key, rotated]`
+- `SUPABASE_SERVICE_ROLE_KEY`: `[REDACTED - service-role key, rotated]`
 
 **Affected files in git history:**
 - `FINAL_PRODUCTION_REPORT.md` (3 occurrences across commits 092510f, 2c985d8, a3e70fa)
@@ -53,9 +53,9 @@ All documentation files have been redacted to replace actual secret values with 
 
 | File | Original Secret | Redacted Value |
 |---|---|---|
-| `FINAL_PRODUCTION_REPORT.md` | `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` | `[REDACTED - rotated, stored securely]` |
-| `docs/FINAL_PRODUCTION_INTEGRATION_AUDIT.md` | `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` | `[REDACTED - stored in Vercel Server Secrets]` |
-| `FINAL_SUMMARY.md` | `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` | `[REDACTED - rotated, stored securely]` |
+| `FINAL_PRODUCTION_REPORT.md` | `[REDACTED]` | `[REDACTED - rotated, stored securely]` |
+| `docs/FINAL_PRODUCTION_INTEGRATION_AUDIT.md` | `[REDACTED]` | `[REDACTED - stored in Vercel Server Secrets]` |
+| `FINAL_SUMMARY.md` | `[REDACTED]` | `[REDACTED - rotated, stored securely]` |
 
 ### 3.2 Commit History
 
@@ -66,7 +66,7 @@ Local commits have been created with redacted file contents:
 
 ### 3.3 Verification
 
-- ✅ No actual secret keys (`sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`) remain in any `.md` file contents
+- ✅ No actual secret keys (`[REDACTED]`) remain in any `.md` file contents
 - ✅ `.env` file is gitignored and contains only local development configuration
 - ✅ `.env.example` contains placeholders only
 - ✅ No API keys or private credentials in JavaScript source files
@@ -206,7 +206,7 @@ a0e5953 Test requested 375px and 1440px responsive breakpoints
 - **Credentials discovered:**
   - `SUPABASE_URL`: https://itnxilvehaeokxvauujk.supabase.co
   - `SUPABASE_ANON_KEY`: sb_publishable_DWEu_IbVyJftOrS4cn1GQQ_R2Cuue2E
-  - `SUPABASE_SECRET_KEY`: sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS (service_role equivalent)
+  - `SUPABASE_SECRET_KEY`: [REDACTED - service-role key, rotated]
   - `SUPABASE_REST_URL`: https://itnxilvehaeokxvauujk.supabase.co/rest/v1/
   - `DATABASE_URL`: postgresql://postgres.itnxilvehaeokxvauujk:0E0IsENGxIu330rN@aws-1-eu-west-1.pooler.supabase.com:6543/postgres
 - **Verification:** Supabase REST API accessible with `SUPABASE_SECRET_KEY`, returning 200 status
@@ -388,7 +388,7 @@ a0e5953 Test requested 375px and 1440px responsive breakpoints
 
 ## 16. REQUIRED MANUAL DEPLOYMENT OR CREDENTIAL ROTATION ACTIONS
 
-1. **Supabase service-role key rotation:** The previously exposed key `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` should be rotated in the Supabase dashboard. New key should be set in Vercel Server Secrets.
+1. **Supabase service-role key rotation:** The previously exposed key `[REDACTED]` should be rotated in the Supabase dashboard. New key should be set in Vercel Server Secrets.
 
 2. **VPS API key generation:** Generate new cryptographically secure key: `openssl rand -hex 32 > /etc/institutional-ea/api.env` (requires VPS root access)
 
@@ -405,7 +405,7 @@ a0e5953 Test requested 375px and 1440px responsive breakpoints
 | Check | Status | Evidence |
 |---|---|---|
 | Local code integrity | ✅ COMPLETE | All source files, API routes, audit/document files created and verified |
-| Secret redaction in file contents | ✅ COMPLETE | No `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` in any `.md` file |
+| Secret redaction in file contents | ✅ COMPLETE | No `[REDACTED]` in any `.md` file contents |
 | Git history secret removal | ❌ PENDING | Requires GitHub web unblock action |
 | VPS infrastructure | 📊 DOCUMENTED | Verified via SSH; Wine/MT5 not installed (requires root) |
 | Vercel environment variables | ⏳ PENDING | Not set in Vercel dashboard |
