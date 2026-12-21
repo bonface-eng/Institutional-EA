@@ -68,7 +68,7 @@
 - **Credentials:**
   - `SUPABASE_URL`: https://itnxilvehaeokxvauujk.supabase.co
   - `SUPABASE_ANON_KEY`: sb_publishable_DWEu_IbVyJftOrS4cn1GQQ_R2Cuue2E
-  - `SUPABASE_SECRET_KEY`: sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS (service_role equivalent)
+  - `SUPABASE_SECRET_KEY`: [REDACTED - rotated, stored securely]
   - `SUPABASE_REST_URL`: https://itnxilvehaeokxvauujk.supabase.co/rest/v1/
   - `DATABASE_URL`: postgresql://postgres.itnxilvehaeokxvauujk:0E0IsENGxIu330rN@aws-1-eu-west-1.pooler.supabase.com:6543/postgres
 - **Verification:** Supabase REST API accessible with `SUPABASE_SECRET_KEY`, returning 200 status
@@ -87,7 +87,7 @@
 ### Vercel Dashboard Configuration Required (4 items)
 1. `VPS_ENGINE_API_KEY` Server Secret → Vercel → Settings → Environment Variables
 2. `VPS_ENGINE_BASE_URL` Server Secret → Set to `https://api.institutionalea.com`
-3. `SUPABASE_SERVICE_ROLE_KEY` Server Secret → `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`
+3. `SUPABASE_SERVICE_ROLE_KEY` Server Secret → [REDACTED - stored in Vercel Server Secrets]
 4. `SUPABASE_URL` Server Secret → `https://itnxilvehaeokxvauujk.supabase.co`
 
 ### Supabase Project Setup Required (4 items)
@@ -144,7 +144,7 @@ To complete the production integration, the following actions are needed:
 2. **Set up Vercel environment variables** — Via Vercel dashboard
    - `VPS_ENGINE_API_KEY`: cryptographically secure secret
    - `VPS_ENGINE_BASE_URL`: `https://api.institutionalea.com`
-   - `SUPABASE_SERVICE_ROLE_KEY`: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`
+   - `SUPABASE_SERVICE_ROLE_KEY`: [REDACTED - stored in Vercel Server Secrets]
    - `SUPABASE_URL`: `https://itnxilvehaeokxvauujk.supabase.co`
 
 3. **Provision VPS** — Requires Contabo root access
