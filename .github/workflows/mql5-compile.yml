@@ -53,6 +53,18 @@ jobs:
             throw "MetaEditor was not installed. Installer exit code: $($p.ExitCode)."
           }
           Write-Host "MetaEditor found at: $editor"
+
+          # Launch the matching terminal once in portable mode so MT5 creates
+          # its MQL5 data tree, including the vendor standard Include library.
+          $terminal = Join-Path (Split-Path $editor -Parent) "terminal64.exe"
+          if (!(Test-Path $terminal)) {
+            throw "MetaTrader terminal64.exe was not installed alongside MetaEditor."
+          }
+          $terminalProcess = Start-Process -FilePath $terminal -ArgumentList "/portable" -PassThru
+          Start-Sleep -Seconds 15
+          if (!$terminalProcess.HasExited) {
+            Stop-Process -Id $terminalProcess.Id -Force
+          }
           "METAEDITOR_PATH=$editor" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Stage EA and bundled resources
