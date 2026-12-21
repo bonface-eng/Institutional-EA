@@ -62,7 +62,27 @@ jobs:
           $mql = Join-Path $env:RUNNER_TEMP "MQL5"
           $experts = Join-Path $mql "Experts"
           $sounds = Join-Path $mql "Sounds"
-          New-Item -ItemType Directory -Force -Path $experts, $sounds | Out-Null
+          $include = Join-Path $mql "Include"
+          New-Item -ItemType Directory -Force -Path $experts, $sounds, $include | Out-Null
+
+          # MetaEditor is installed separately from its terminal data folder on
+          # some runner images. Locate the vendor-supplied standard Include tree.
+          $searchRoots = @($env:RUNNER_TEMP, (Join-Path $env:APPDATA "MetaQuotes/Terminal")) |
+            Where-Object { Test-Path $_ }
+          $tradeHeader = $null
+          foreach ($root in $searchRoots) {
+            $tradeHeader = Get-ChildItem $root -Filter "Trade.mqh" -File -Recurse -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match "[\\/]Include[\\/]Trade[\\/]Trade\.mqh$" } |
+              Select-Object -First 1
+            if ($tradeHeader) { break }
+          }
+          if (!$tradeHeader) { throw "MetaTrader standard Include tree was not found; Trade/Trade.mqh is required." }
+          $vendorInclude = Split-Path (Split-Path $tradeHeader.FullName -Parent) -Parent
+          Copy-Item (Join-Path $vendorInclude "*") $include -Recurse -Force
+          if (!(Test-Path (Join-Path $include "Trade/Trade.mqh"))) {
+            throw "Failed to stage MetaTrader standard header Trade/Trade.mqh."
+          }
+
           Copy-Item "resources/mql5/Experts/PythonBridgeEA.mq5" (Join-Path $experts "PythonBridgeEA.mq5")
           $wavFiles = @(Get-ChildItem "resources/mql5/Sounds" -Filter "*.wav" -File -ErrorAction SilentlyContinue)
           if ($wavFiles.Count -gt 0) {
