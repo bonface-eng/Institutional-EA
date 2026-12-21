@@ -93,7 +93,7 @@ The Institutional EA production system has been partially integrated. All local 
 |---|---|---|
 | `VPS_ENGINE_API_KEY` Server Secret | BLOCKED | Must be set in Vercel → Settings → Environment Variables |
 | `VPS_ENGINE_BASE_URL` Server Secret | BLOCKED | Should be `https://api.institutionalea.com` |
-| `SUPABASE_SERVICE_ROLE_KEY` Server Secret | BLOCKED | Value: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` |
+| `SUPABASE_SERVICE_ROLE_KEY` Server Secret | BLOCKED | Value: `[REDACTED - stored in Vercel Server Secrets]` |
 | `SUPABASE_URL` Server Secret | BLOCKED | Value: `https://itnxilvehaeokxvauujk.supabase.co` |
 
 ### 2.3 Supabase Project Setup Required
@@ -168,14 +168,14 @@ To complete the production integration, the following actions are needed:
 6. Verify RLS policies are active on `trading_accounts`, `bot_instances`, `raw_open_positions`, `raw_deals`
 7. Verify `trading_accounts` has `FOR SELECT USING (auth.uid() = user_id)` policy
 
-**Credentials needed:** `SUPABASE_SECRET_KEY`: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`
+**Credentials needed:** `SUPABASE_SECRET_KEY`: `[REDACTED - rotated, stored securely]`
 
 ### Action 2: Set Up Vercel Environment Variables
 **Method:** Vercel dashboard → Settings → Environment Variables → Add Server Secrets
 **Variables to add:**
 - `VPS_ENGINE_API_KEY`: `<cryptographically secure 32-byte hex secret>`
 - `VPS_ENGINE_BASE_URL`: `https://api.institutionalea.com`
-- `SUPABASE_SERVICE_ROLE_KEY`: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`
+- `SUPABASE_SERVICE_ROLE_KEY`: `[REDACTED - stored in Vercel Server Secrets]`
 - `SUPABASE_URL`: `https://itnxilvehaeokxvauujk.supabase.co`
 
 **Classification:** These are Server Secrets — never exposed to browser or frontend code.

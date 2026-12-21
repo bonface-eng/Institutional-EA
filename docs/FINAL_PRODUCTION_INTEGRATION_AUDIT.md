@@ -128,7 +128,7 @@
    - Should be `https://api.institutionalea.com` or the actual VPS hostname
    
 3. **SUPABASE_SERVICE_ROLE_KEY** — Server Secret in Vercel dashboard
-   - Value: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`
+   - Value: `[REDACTED - stored in Vercel Server Secrets]`
    - Must be added to Vercel environment variables
    
 4. **SUPABASE_URL** — Server Secret in Vercel dashboard
@@ -195,7 +195,7 @@ VPS Wine+MT5 → Python Engine → Bridge → Supabase Tables → Vercel API Rou
 2. **Set up Vercel environment variables** — Via Vercel dashboard
    - `VPS_ENGINE_API_KEY`: cryptographically secure secret
    - `VPS_ENGINE_BASE_URL`: `https://api.institutionalea.com`
-   - `SUPABASE_SERVICE_ROLE_KEY`: `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`
+   - `SUPABASE_SERVICE_ROLE_KEY`: `[REDACTED - stored in Vercel Server Secrets]`
    - `SUPABASE_URL`: `https://itnxilvehaeokxvauujk.supabase.co`
 
 3. **Generate VPS API key** — On VPS (requires root)
