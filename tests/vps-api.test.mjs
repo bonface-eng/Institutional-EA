@@ -55,3 +55,23 @@ test("bundle transformations return stable dashboard response shapes", () => {
   assert.equal(metrics.dailyPnl, 8.5);
   assert.equal(metrics.equity, 108.5);
 });
+
+
+test("trading accounts normalize audited Supabase column names for the dashboard", () => {
+  const account = __testables.normalizeTradingAccount({
+    id: "account-1",
+    user_id: "user-1",
+    account_number: "12345678",
+    broker: "Example Broker",
+    broker_server: "Example-Demo",
+    account_currency: "USD",
+    account_type: "demo",
+    account_status: "configured",
+    last_sync: "2026-12-22T10:00:00Z",
+  });
+  assert.equal(account.broker_name, "Example Broker");
+  assert.equal(account.server_name, "Example-Demo");
+  assert.equal(account.currency, "USD");
+  assert.equal(account.last_synced_at, "2026-12-22T10:00:00Z");
+  assert.equal(account.account_status, "configured");
+});
