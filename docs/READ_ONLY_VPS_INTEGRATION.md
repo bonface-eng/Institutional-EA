@@ -52,7 +52,6 @@ Remove any old VITE_GATEWAY_API_BASE or GATEWAY_API_BASE setting that points the
 - GET /api/trades/history
 - GET /api/trades/replay (chart entitlement required)
 - GET /api/trades/screenshots (chart entitlement required)
-- GET /api/mobile-sync/status
 - GET /api/mobile-sync/cloud-bundle (chart entitlement required)
 - GET /api/alerts
 - GET /api/audit
