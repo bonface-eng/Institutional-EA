@@ -750,7 +750,7 @@
     },
 
     cloudOpenExternalPortal: async (routePath) => {
-      const url = `${window.__IEA_CONFIG__.apiBase}/?route=${routePath || ""}`;
+      const url = window.location.origin + "/?route=" + encodeURIComponent(routePath || "");
       if (typeof window.shell !== "undefined" && window.shell.openExternal) {
         window.shell.openExternal(url);
       }
