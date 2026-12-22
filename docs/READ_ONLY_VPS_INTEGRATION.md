@@ -12,7 +12,7 @@ The web dashboard uses same-origin Vercel Functions. The browser sends its curre
 6. The VPS read-only gateway checks that account ID, replaces the Vercel key with the private Companion token, and calls Companion on 127.0.0.1 only.
 7. The browser receives sanitized read-only JSON. Web mode denies all mutation methods.
 
-The web adapter polls status, metrics, positions, pending orders, and logs every five seconds. The dashboard therefore does not depend on a long-lived serverless SSE request.
+The web adapter polls the consolidated /api/dashboard-snapshot endpoint every five seconds and fans the response out to the dashboard's status, metrics, positions, pending-order, and log subscribers. The dashboard therefore does not depend on a long-lived serverless SSE request.
 
 ## Required Vercel environment variables
 
@@ -32,6 +32,7 @@ Remove any old VITE_GATEWAY_API_BASE or GATEWAY_API_BASE setting that points the
 ## Read-only API surface
 
 - GET /api/accounts
+- GET /api/dashboard-snapshot
 - GET /api/status
 - GET /api/metrics
 - GET /api/positions
