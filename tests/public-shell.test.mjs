@@ -124,9 +124,11 @@ test("hero background video, poster, blur, solid overlay, and exact copy are pre
   assert.match(html, /Trade with Structure, Discipline, and Built-In Risk Protection/);
   assert.match(html, /Institutional EA connects to your MetaTrader 5 account to scan market structure, manage position risk automatically, and give you clear, real-time oversight from one clean dashboard\./);
   assert.match(html, /Starts in practice mode by default\. You stay in control at every step\./);
-  assert.match(html, /src="\/Instituitional%20EA%20hero\.mp4"/);
-  assert.match(html, /poster="\/hero-poster\.jpg"/);
-  assert.match(html, /autoplay muted loop playsinline preload="metadata"/);
+  assert.match(html, /src="\/Instituitional%20EA%20hero\.mp4\?v=20261223"/);
+  assert.match(html, /poster="\/hero-poster\.jpg\?v=20261223"/);
+  assert.match(html, /autoplay muted loop playsinline preload="auto"/);
+  assert.match(html, /data-iea-hero-video-play/);
+  assert.match(html, /prefersReducedMotion \? 'muted loop playsinline preload="metadata"'/);
   assert.match(html, /filter:\s*blur\(3\.5px\)/);
   assert.match(html, /transform:\s*scale\(1\.06\)/);
   assert.match(html, /background-color:\s*rgba\(0,\s*0,\s*0,\s*0\.56\)/);
