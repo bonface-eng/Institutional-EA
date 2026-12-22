@@ -88,6 +88,7 @@
   const seenGatewayLogs = new Set();
   let gatewayPollTimer = null;
   let gatewayPollBusy = false;
+  let gatewayConnected = false;
 
   function emitGatewayEvent(message) {
     const event = { data: JSON.stringify(message), type: "message" };
@@ -105,40 +106,39 @@
     if (gatewayPollBusy || gatewayEventSubscribers.size === 0) return;
     gatewayPollBusy = true;
     try {
-      const results = await Promise.all([
-        gatewayFetch("/status"),
-        gatewayFetch("/metrics"),
-        gatewayFetch("/positions"),
-        gatewayFetch("/pending-orders"),
-        gatewayFetch("/logs?limit=50"),
-      ]);
-      const [status, metrics, positions, orders, logs] = results;
-      const statusOk = status.response && status.response.ok;
-      if (statusOk) {
-        emitGatewayEvent({ type: "snapshot", payload: status.data });
-        emitGatewayEvent({ type: "state-changed", payload: status.data.engine || status.data });
-        emitGatewayEvent({ type: "control-service-status", status: "ONLINE" });
-      } else {
+      const result = await gatewayFetch("/dashboard-snapshot");
+      const snapshot = result.data || {};
+      if (!result.response || !result.response.ok || !snapshot.status) {
+        gatewayConnected = false;
         emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
-      }
-      if (metrics.response && metrics.response.ok) {
-        emitGatewayEvent({ type: "metrics-changed", payload: metrics.data });
-      }
-      if (positions.response && positions.response.ok) {
-        emitGatewayEvent({ type: "positions-changed", payload: positions.data });
-      }
-      if (orders.response && orders.response.ok) {
-        emitGatewayEvent({ type: "pending-orders-changed", payload: orders.data });
-      }
-      if (logs.response && logs.response.ok && logs.data && Array.isArray(logs.data.logs)) {
-        logs.data.logs.forEach((entry) => {
-          const key = String(entry.id || entry.timestamp || entry.created_at || JSON.stringify(entry));
-          if (seenGatewayLogs.has(key)) return;
-          seenGatewayLogs.add(key);
-          emitGatewayEvent({ type: "log", payload: entry });
-        });
-        while (seenGatewayLogs.size > 500) {
-          seenGatewayLogs.delete(seenGatewayLogs.values().next().value);
+      } else {
+        if (!gatewayConnected) {
+          gatewayConnected = true;
+          gatewayEventSubscribers.forEach((source) => {
+            if (typeof source.onopen === "function") {
+              try { source.onopen({ type: "open" }); } catch (_) {}
+            }
+            (source.listeners.open || []).forEach((callback) => {
+              try { callback({ type: "open" }); } catch (_) {}
+            });
+          });
+        }
+        emitGatewayEvent({ type: "snapshot", payload: snapshot.status });
+        emitGatewayEvent({ type: "state-changed", payload: snapshot.status.engine || snapshot.status });
+        emitGatewayEvent({ type: "control-service-status", status: "ONLINE" });
+        emitGatewayEvent({ type: "metrics-changed", payload: snapshot.metrics || {} });
+        emitGatewayEvent({ type: "positions-changed", payload: snapshot.positions || { positions: [], total: 0 } });
+        emitGatewayEvent({ type: "pending-orders-changed", payload: snapshot.pendingOrders || { orders: [], total: 0 } });
+        if (snapshot.logs && Array.isArray(snapshot.logs.logs)) {
+          snapshot.logs.logs.forEach((entry) => {
+            const key = String(entry.id || entry.timestamp || entry.created_at || JSON.stringify(entry));
+            if (seenGatewayLogs.has(key)) return;
+            seenGatewayLogs.add(key);
+            emitGatewayEvent({ type: "log", payload: entry });
+          });
+          while (seenGatewayLogs.size > 500) {
+            seenGatewayLogs.delete(seenGatewayLogs.values().next().value);
+          }
         }
       }
     } catch (_) {
