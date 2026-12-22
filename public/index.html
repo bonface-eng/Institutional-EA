@@ -492,19 +492,49 @@
 
       .iea-hero-poster {
         display: block;
+        z-index: 0;
+      }
+
+      .iea-hero-video {
+        z-index: 1;
+      }
+
+      .iea-hero-video-play {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        margin-top: 0.85rem;
+        padding: 0.4rem 0.8rem;
+        border: 1px solid rgba(255, 255, 255, 0.38);
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.48);
+        color: #ffffff;
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .iea-hero-video-play:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .iea-hero-video-play[hidden] {
+        display: none;
       }
 
       .iea-hero-overlay {
         position: absolute;
         inset: 0;
-        z-index: 1;
+        z-index: 2;
         background-color: rgba(0, 0, 0, 0.56);
         pointer-events: none;
       }
 
       .iea-hero-content {
         position: relative;
-        z-index: 2;
+        z-index: 3;
         width: 100%;
         max-width: 900px;
         margin: 0 auto;
@@ -1404,9 +1434,6 @@
         #iea-desktop-nav a {
           transition: none;
         }
-        .iea-hero-video {
-          display: none;
-        }
       }
     </style>
   </head>
@@ -2025,12 +2052,12 @@
 
           var heroMediaHtml =
             '<div class="iea-hero-media" aria-hidden="true">' +
-              '<img class="iea-hero-poster" src="/hero-poster.jpg" alt="" decoding="async" fetchpriority="high" />' +
-              (prefersReducedMotion
-                ? ""
-                : '<video class="iea-hero-video" autoplay muted loop playsinline preload="metadata" poster="/hero-poster.jpg" aria-hidden="true">' +
-                    '<source src="/Instituitional%20EA%20hero.mp4" type="video/mp4" />' +
-                  '</video>') +
+              '<img class="iea-hero-poster" src="/hero-poster.jpg?v=20261223" alt="" decoding="async" fetchpriority="high" />' +
+              '<video class="iea-hero-video" ' +
+                (prefersReducedMotion ? 'muted loop playsinline preload="metadata"' : 'autoplay muted loop playsinline preload="auto"') +
+                ' poster="/hero-poster.jpg?v=20261223" aria-hidden="true" data-iea-hero-video>' +
+                '<source src="/Instituitional%20EA%20hero.mp4?v=20261223" type="video/mp4" />' +
+              '</video>' +
             '</div>' +
             '<div class="iea-hero-overlay" aria-hidden="true"></div>';
 
@@ -2043,6 +2070,7 @@
                 '<p class="iea-hero-subtitle">Institutional EA connects to your MetaTrader 5 account to scan market structure, manage position risk automatically, and give you clear, real-time oversight from one clean dashboard.</p>' +
                 '<div class="iea-hero-actions">' + primaryCta + '</div>' +
                 '<p class="iea-hero-note">Starts in practice mode by default. You stay in control at every step.</p>' +
+                '<button type="button" class="iea-hero-video-play" data-iea-hero-video-play hidden>Play background video</button>' +
               '</div>' +
             '</section>' +
 
@@ -2123,6 +2151,30 @@
                 '</div>' +
               '</div>' +
             '</section>';
+
+          var heroVideo = landing.querySelector("[data-iea-hero-video]");
+          var heroVideoPlay = landing.querySelector("[data-iea-hero-video-play]");
+          if (heroVideo && heroVideoPlay) {
+            var revealHeroVideoPlay = function () { heroVideoPlay.hidden = false; };
+            heroVideo.addEventListener("error", revealHeroVideoPlay);
+            if (prefersReducedMotion) {
+              revealHeroVideoPlay();
+            } else if (typeof heroVideo.play === "function") {
+              var autoplayAttempt = heroVideo.play();
+              if (autoplayAttempt && typeof autoplayAttempt.then === "function") {
+                autoplayAttempt.then(function () { heroVideoPlay.hidden = true; }).catch(revealHeroVideoPlay);
+              }
+            }
+            heroVideoPlay.addEventListener("click", function () {
+              if (typeof heroVideo.play !== "function") return;
+              var manualAttempt = heroVideo.play();
+              if (manualAttempt && typeof manualAttempt.then === "function") {
+                manualAttempt.then(function () { heroVideoPlay.hidden = true; }).catch(revealHeroVideoPlay);
+              } else {
+                heroVideoPlay.hidden = true;
+              }
+            });
+          }
         }
 
         function renderMarketingPage(path) {
