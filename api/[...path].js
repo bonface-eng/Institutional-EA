@@ -3,6 +3,20 @@ import { URL } from "node:url";
 const READ_ONLY = new Map([
   ["/api/status", { upstream: "/api/status", kind: "json" }],
   ["/api/dashboard-snapshot", { upstream: "/api/status", kind: "dashboard" }],
+  ["/api/mt5/snapshot", { upstream: "/api/mt5/snapshot", kind: "json" }],
+  ["/api/health", { upstream: "/api/health", kind: "json" }],
+  ["/api/sync/health", { upstream: "/api/sync/health", kind: "json" }],
+  ["/api/market/candles", { upstream: "/api/market/candles", kind: "json" }],
+  ["/api/chart/drawings", { upstream: "/api/chart/drawings", kind: "json" }],
+  ["/api/analytics/equity", { upstream: "/api/analytics/equity", kind: "json" }],
+  ["/api/signals", { upstream: "/api/signals", kind: "json" }],
+  ["/api/trades/history", { upstream: "/api/trades/history", kind: "trades" }],
+  ["/api/trades/replay", { upstream: "/api/trades/replay", kind: "json" }],
+  ["/api/trades/screenshots", { upstream: "/api/trades/screenshots", kind: "json" }],
+  ["/api/mobile-sync/status", { upstream: "/api/mobile-sync/status", kind: "json" }],
+  ["/api/mobile-sync/cloud-bundle", { upstream: "/api/mobile-sync/cloud-bundle", kind: "bundle" }],
+  ["/api/alerts", { upstream: "/api/alerts", kind: "json" }],
+  ["/api/audit", { upstream: "/api/audit", kind: "json" }],
   ["/api/metrics", { upstream: "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1", kind: "metrics" }],
   ["/api/positions", { upstream: "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1", kind: "positions" }],
   ["/api/pending-orders", { upstream: "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1", kind: "orders" }],
@@ -22,6 +36,12 @@ const ACCOUNT_ROUTE_MAP = new Map([
   ["history", { upstream: "/api/trades/history", kind: "trades" }],
   ["equity", { upstream: "/api/analytics/equity", kind: "json" }],
   ["signals", { upstream: "/api/signals", kind: "json" }],
+  ["candles", { upstream: "/api/market/candles", kind: "json" }],
+  ["drawings", { upstream: "/api/chart/drawings", kind: "json" }],
+  ["replay", { upstream: "/api/trades/replay", kind: "json" }],
+  ["screenshots", { upstream: "/api/trades/screenshots", kind: "json" }],
+  ["alerts", { upstream: "/api/alerts", kind: "json" }],
+  ["audit", { upstream: "/api/audit", kind: "json" }],
   ["events", { upstream: "/api/events", kind: "sse" }],
 ]);
 
@@ -66,8 +86,12 @@ function sanitize(value, key = "") {
 
 function isChartPath(path, route) {
   const upstreamPath = String(route?.upstream || "").split("?")[0];
-  return ["/api/market/candles", "/api/chart/drawings", "/api/analytics/equity", "/api/signals"].includes(path)
-    || ["/api/market/candles", "/api/chart/drawings", "/api/analytics/equity", "/api/signals"].includes(upstreamPath);
+  const chartRoutes = [
+    "/api/market/candles", "/api/chart/drawings", "/api/analytics/equity",
+    "/api/signals", "/api/trades/replay", "/api/trades/screenshots",
+    "/api/mobile-sync/cloud-bundle",
+  ];
+  return chartRoutes.includes(path) || chartRoutes.includes(upstreamPath);
 }
 
 function accountIdFromPath(path) {
@@ -212,10 +236,20 @@ async function fetchVpsJson(config, accountId, path, timeoutMs = 12000) {
 
 function buildUpstreamUrl(config, route, requestUrl) {
   const target = new URL(route.upstream, config.vpsBase);
-  if (route.kind === "logs") {
-    const limit = Number(requestUrl.searchParams.get("limit") || 100);
-    target.searchParams.set("limit", String(Number.isFinite(limit) ? Math.max(1, Math.min(200, Math.floor(limit))) : 100));
+  const upstreamPath = String(route.upstream || "").split("?")[0];
+  const allowed = {
+    "/api/logs": ["limit", "severity", "instrument", "component"],
+    "/api/market/candles": ["symbol", "tf", "count", "from", "to"],
+    "/api/chart/drawings": ["symbol", "tf", "count"],
+    "/api/trades/replay": ["ticket", "tf"],
+    "/api/trades/screenshots": ["ticket"],
+    "/api/mobile-sync/cloud-bundle": ["candles", "drawings", "limit"],
+  };
+  for (const key of (allowed[upstreamPath] || [])) {
+    const value = requestUrl.searchParams.get(key);
+    if (value !== null && value.length <= 120) target.searchParams.set(key, value);
   }
+  if (upstreamPath === "/api/logs" && !target.searchParams.has("limit")) target.searchParams.set("limit", "100");
   return target;
 }
 
