@@ -93,7 +93,7 @@
   function emitGatewayEvent(message) {
     const event = { data: JSON.stringify(message), type: "message" };
     gatewayEventSubscribers.forEach((source) => {
-      if (source.readyState !== 2 && typeof source.onmessage === "function") {
+      if (!source.closed && typeof source.onmessage === "function") {
         try { source.onmessage(event); } catch (_) {}
       }
       (source.listeners.message || []).forEach((callback) => {
@@ -158,11 +158,16 @@
       onmessage: null,
       onerror: null,
       listeners: Object.create(null),
+      closed: false,
       close: function () {
+        source.closed = true;
         gatewayEventSubscribers.delete(source);
-        if (gatewayEventSubscribers.size === 0 && gatewayPollTimer !== null) {
-          window.clearTimeout(gatewayPollTimer);
-          gatewayPollTimer = null;
+        if (gatewayEventSubscribers.size === 0) {
+          gatewayConnected = false;
+          if (gatewayPollTimer !== null) {
+            window.clearTimeout(gatewayPollTimer);
+            gatewayPollTimer = null;
+          }
         }
       },
       addEventListener: function (type, callback) {
@@ -174,7 +179,10 @@
       },
     };
     Object.defineProperty(source, "readyState", {
-      get: function () { return gatewayEventSubscribers.has(source) ? 1 : 2; },
+      get: function () {
+        if (source.closed) return 2;
+        return gatewayConnected ? 1 : 0;
+      },
     });
     gatewayEventSubscribers.add(source);
     if (gatewayEventSubscribers.size === 1) pollGatewaySnapshot();
@@ -183,6 +191,23 @@
     }
     return source;
   }
+
+  function closeGatewayEventSources() {
+    Array.from(gatewayEventSubscribers).forEach((source) => source.close());
+  }
+
+  window.addEventListener("supabase:sign-out", closeGatewayEventSources);
+  window.addEventListener("iea:stop-background", closeGatewayEventSources);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      if (gatewayPollTimer !== null) {
+        window.clearTimeout(gatewayPollTimer);
+        gatewayPollTimer = null;
+      }
+    } else if (gatewayEventSubscribers.size > 0 && gatewayPollTimer === null) {
+      pollGatewaySnapshot();
+    }
+  });
 
   // -- Define window.electronAPI with the SAME method names and return shapes --
   // as preload.cjs. Each method forwards to the gateway.
