@@ -42,6 +42,20 @@ Remove any old VITE_GATEWAY_API_BASE or GATEWAY_API_BASE setting that points the
 - GET /api/engine/health
 - GET /api/engine/status
 - GET /api/engine/mt5/status
+- GET /api/mt5/snapshot
+- GET /api/health
+- GET /api/sync/health
+- GET /api/market/candles (chart entitlement required)
+- GET /api/chart/drawings (chart entitlement required)
+- GET /api/analytics/equity (chart entitlement required)
+- GET /api/signals (chart entitlement required)
+- GET /api/trades/history
+- GET /api/trades/replay (chart entitlement required)
+- GET /api/trades/screenshots (chart entitlement required)
+- GET /api/mobile-sync/status
+- GET /api/mobile-sync/cloud-bundle (chart entitlement required)
+- GET /api/alerts
+- GET /api/audit
 - GET /api/accounts/:accountId/snapshot
 - GET /api/accounts/:accountId/metrics
 - GET /api/accounts/:accountId/positions
