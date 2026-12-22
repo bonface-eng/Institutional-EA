@@ -99,7 +99,7 @@ function originAllowed(req) {
   }
 }
 
-function configFromEnv() {
+function configFromEnv(requireVps = true) {
   const supabaseUrl = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
   const supabaseKey = process.env.SUPABASE_ANON_KEY
     || process.env.SUPABASE_PUBLISHABLE_KEY
@@ -112,7 +112,7 @@ function configFromEnv() {
     throw new Error("SUPABASE_URL is missing or invalid");
   }
   if (!supabaseKey) throw new Error("SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEY is required");
-  if (!vpsBase || !/^https:\/\//i.test(vpsBase) || !vpsKey || vpsKey.length < 32) {
+  if (requireVps && (!vpsBase || !/^https:\/\//i.test(vpsBase) || !vpsKey || vpsKey.length < 32)) {
     throw new Error("VPS_ENGINE_BASE_URL and a 32+ character VPS_ENGINE_API_KEY are required");
   }
   return { supabaseUrl, supabaseKey, vpsBase, vpsKey };
@@ -291,7 +291,7 @@ async function handler(req, res) {
   if (!accessToken) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
 
   let config;
-  try { config = configFromEnv(); } catch (error) {
+  const needsVps = path !== "/api/accounts" && path !== "/api/control-info";\n  try { config = configFromEnv(needsVps); } catch (error) {
     return json(res, 503, { error: "SERVER_CONFIGURATION_ERROR", message: error.message });
   }
 
