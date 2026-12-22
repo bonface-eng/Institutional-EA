@@ -63,8 +63,10 @@ function sanitize(value, key = "") {
   return output;
 }
 
-function isChartPath(path) {
-  return ["/api/market/candles", "/api/chart/drawings", "/api/analytics/equity", "/api/signals"].includes(path);
+function isChartPath(path, route) {
+  const upstreamPath = String(route?.upstream || "").split("?")[0];
+  return ["/api/market/candles", "/api/chart/drawings", "/api/analytics/equity", "/api/signals"].includes(path)
+    || ["/api/market/candles", "/api/chart/drawings", "/api/analytics/equity", "/api/signals"].includes(upstreamPath);
 }
 
 function accountIdFromPath(path) {
@@ -342,7 +344,7 @@ async function handler(req, res) {
     account = accounts[0];
   }
 
-  if (isChartPath(path) && entitlement.chart_access !== true) {
+  if (isChartPath(path, route) && entitlement.chart_access !== true) {
     return json(res, 403, { error: "CHART_ACCESS_NOT_INCLUDED" });
   }
 
