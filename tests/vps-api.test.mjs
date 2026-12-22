@@ -9,6 +9,8 @@ test("read-only API maps dashboard endpoints to existing Companion endpoints", (
   assert.equal(__testables.resolveRoute("/api/signals").upstream, "/api/signals");
   assert.equal(__testables.resolveRoute("/api/trades/replay").upstream, "/api/trades/replay");
   assert.equal(__testables.resolveRoute("/api/mobile-sync/cloud-bundle").kind, "bundle");
+  assert.equal(__testables.resolveRoute("/api/health/selfcheck").upstream, "/api/health/selfcheck");
+  assert.equal(__testables.resolveRoute("/api/mobile-sync/status"), null);
   assert.equal(__testables.resolveRoute("/api/positions").kind, "positions");
   assert.equal(__testables.resolveRoute("/api/pending-orders").kind, "orders");
   assert.equal(__testables.resolveRoute("/api/accounts/abc-123/snapshot").upstream, "/api/mt5/snapshot");
