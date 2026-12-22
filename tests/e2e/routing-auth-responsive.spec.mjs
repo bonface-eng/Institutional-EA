@@ -150,6 +150,77 @@ async function installMockSupabase(page, options = {}) {
     `;
     await route.fulfill({ contentType: "application/javascript", body });
   });
+
+  // Vercel serverless functions are not hosted by the local static preview server.
+  // Mock the same-origin read-only API so dashboard/auth E2E tests exercise the
+  // browser adapter without treating the local server's expected 404s as app failures.
+  await page.route("**/api/**", async (route) => {
+    const request = route.request();
+    if (request.method() !== "GET") {
+      await route.fulfill({
+        status: 405,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "READ_ONLY_ENFORCED" }),
+      });
+      return;
+    }
+
+    const url = new URL(request.url());
+    const metrics = {
+      positionsCount: 0,
+      openPositions: 0,
+      pendingOrders: 0,
+      dailyPnl: 0,
+      balance: 0,
+      equity: 0,
+      currency: "USD",
+      updatedAt: new Date().toISOString(),
+    };
+    const payloads = {
+      "/api/control-info": {
+        baseUrl: url.origin,
+        token: null,
+        transport: "same-origin-read-only",
+      },
+      "/api/dashboard-snapshot": {
+        status: { status: "OFFLINE", engine: { status: "OFFLINE" } },
+        metrics,
+        positions: { positions: [], total: 0 },
+        pendingOrders: { orders: [], total: 0 },
+        logs: { logs: [], total: 0 },
+        fetchedAt: new Date().toISOString(),
+      },
+      "/api/status": { status: "OFFLINE", engine: { status: "OFFLINE" } },
+      "/api/metrics": metrics,
+      "/api/positions": { positions: [], total: 0 },
+      "/api/pending-orders": { orders: [], total: 0 },
+      "/api/logs": { logs: [], total: 0 },
+      "/api/audit": { events: [], total: 0 },
+      "/api/accounts": { accounts: [], timestamp: new Date().toISOString() },
+      "/api/alerts": { alerts: [], total: 0 },
+      "/api/analytics/equity": { points: [], total: 0 },
+      "/api/signals": { signals: [], total: 0 },
+      "/api/health": { status: "OFFLINE" },
+      "/api/health/selfcheck": { status: "OFFLINE", checks: [] },
+      "/api/sync/health": { status: "OFFLINE" },
+      "/api/mt5/snapshot": { status: "OFFLINE", account: null },
+      "/api/trades/history": { trades: [], total: 0 },
+      "/api/trades/replay": { trades: [], total: 0 },
+      "/api/trades/screenshots": { screenshots: [], total: 0 },
+      "/api/market/candles": { candles: [], total: 0 },
+      "/api/chart/drawings": { drawings: [], total: 0 },
+    };
+    if (!Object.prototype.hasOwnProperty.call(payloads, url.pathname)) {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Cache-Control": "no-store" },
+      body: JSON.stringify(payloads[url.pathname]),
+    });
+  });
 }
 
 test.describe("Public routes, refresh, aliases, and nested assets", () => {
