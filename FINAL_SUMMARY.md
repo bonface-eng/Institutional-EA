@@ -38,7 +38,7 @@
 - RLS policies protect user data, session verification server-side
 
 ### 3. Security and Secret Scanning Cleanup
-- ✅ All Supabase secret keys (`sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`) redacted from file contents
+- ✅ All Supabase secret keys (`[REDACTED]`) redacted from file contents
 - ✅ Redacted with `[REDACTED - rotated, stored securely]` placeholders in:
   - `FINAL_PRODUCTION_REPORT.md`
   - `docs/FINAL_PRODUCTION_INTEGRATION_AUDIT.md`
@@ -87,7 +87,7 @@
 👉 https://github.com/bonface-eng/Institutional-EA/security/secret-scanning/unblock-secret/3NmswyNdUff3jbXn7a2MqpDPgfa
 
 **Process:**
-1. Verify the redaction is legitimate (file contents now safe with `[REDACTED]` placeholders - no `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` in any `.md` file)
+1. Verify the redaction is legitimate (file contents now safe with `[REDACTED]` placeholders - no `[REDACTED]` in any `.md` file)
 2. Click "Unblock" to allow the push
 3. After unblocking: `git push origin main` will succeed
 

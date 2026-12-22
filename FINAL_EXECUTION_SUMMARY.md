@@ -71,7 +71,7 @@
 |  | `SUPABASE_SECRET_KEY` | `[REDACTED - service-role key, rotated]` |
 | `git_push_status.txt` | All secret references | `[REDACTED] in commit history` |
 
-**No actual secret keys (`sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`) remain in any `.md` file contents.**
+**No actual secret keys (`[REDACTED]`) remain in any `.md` file contents.**
 - `.env` file is gitignored and contains only local development configuration
 - `.env.example` contains placeholders only
 - No API keys or private credentials in JavaScript source files
@@ -83,13 +83,13 @@
 
 - **Blocker ID:** `3NmswyNdUff3jbXn7a2MqpDPgfa`
 - **GitHub URL:** https://github.com/bonface-eng/Institutional-EA/security/secret-scanning/unblock-secret/3NmswyNdUff3jbXn7a2MqpDPgfa
-- **Why:** Secret exists in git history commits `092510f` and `2c985d8` (actual `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS`)
+- **Why:** Secret exists in git history commits `092510f` and `2c985d8` (actual `[REDACTED]`)
 - **File contents are clean:** All `.md` files redacted with `[REDACTED]` placeholders
 - **Resolution required:** Use GitHub's official unblock process
 
 **Required action (one-time):**
 1. Visit the URL above in a web browser
-2. Verify the redaction is legitimate (confirm no `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` in any `.md` file - CONFIRMED: all redacted)
+2. Verify the redaction is legitimate (confirm no `[REDACTED]` in any `.md` file - CONFIRMED: all redacted)
 3. Click the "Unblock" button
 4. After unblocking: `git push origin main` will succeed
 

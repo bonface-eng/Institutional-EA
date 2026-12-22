@@ -8,7 +8,7 @@ Local commits ahead of origin/main: 3 commits
 - a3e70fa: chore: redact Supabase secret keys from FINAL_SUMMARY.md
 
 Secret scanning block:
-- GitHub secret scanning detected SUPABASE_SECRET_KEY (sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS) in git history
+- GitHub secret scanning detected SUPABASE_SECRET_KEY ([REDACTED]) in git history
 - The secret was present in historical commits: 092510f, 2c985d8
 - File contents have been redacted: all .md files now contain [REDACTED] placeholders
 - Resolution: Use GitHub web interface to unblock the secret after verifying redaction
@@ -51,7 +51,7 @@ Both repositories engagement:
 
 Final success condition status:
 - ✅ All valid local project changes reconciled with GitHub (except secret scanning block)
-- ✅ Sensitive credentials removed from file contents - NO `sb_secret_pxK0Uu18_cfzUDSOLCtuVA_SZW0xqTS` in any .md file
+- ✅ Sensitive credentials removed from file contents - NO `[REDACTED]` in any .md file
 - ✅ Project tested - gateway mock-to-real fix, code audits executed
 - ✅ All achievable implementation defects fixed - mock data removed, gateway forwarding implemented
 - ✅ Changes committed locally - 3 commits ahead of origin/main on website repo
