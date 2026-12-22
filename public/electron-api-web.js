@@ -22,7 +22,9 @@
   // Helper: build full URL for a gateway endpoint
   function buildUrl(endpoint) {
     // endpoint can be like "/status", "/events", "/trade/order", etc.
-    const cleanEndpoint = endpoint.startsWith("/") ? endpoint : "/" + endpoint;
+    const cleanEndpoint = endpoint.startsWith("/api/")
+      ? endpoint.slice(4)
+      : endpoint.startsWith("/") ? endpoint : "/" + endpoint;
     return gatewayBase + cleanEndpoint;
   }
 
@@ -501,11 +503,14 @@
 
     // Local Control Service HTTP/SSE Bridge
     controlRequest: async (method, apiPath, body) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "control-request", apiPath: "/control-request", body: {method, apiPath, body}},
-      });
-      return data || {success: false, message: "Control request failed"};
+      if (String(method || "GET").toUpperCase() !== "GET") {
+        throw new Error("READ_ONLY_ENFORCED: Trading and service controls are disabled in web mode.");
+      }
+      const {data, response} = await gatewayFetch(apiPath || "/api/status");
+      if (!response || !response.ok) {
+        throw new Error((data && (data.message || data.error)) || "Read-only API request failed.");
+      }
+      return data;
     },
 
     getControlConnectionInfo: async () => {
