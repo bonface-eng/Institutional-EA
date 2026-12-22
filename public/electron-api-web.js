@@ -145,7 +145,7 @@
       emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
     } finally {
       gatewayPollBusy = false;
-      if (gatewayEventSubscribers.size > 0) {
+      if (gatewayEventSubscribers.size > 0 && document.visibilityState !== "hidden") {
         gatewayPollTimer = window.setTimeout(pollGatewaySnapshot, 5000);
       }
     }
