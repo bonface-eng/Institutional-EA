@@ -45,7 +45,7 @@ const ACCOUNT_ROUTE_MAP = new Map([
   ["events", { upstream: "/api/events", kind: "sse" }],
 ]);
 
-const ACCOUNT_SELECT = "id,user_id,account_number,broker_name,server_name,currency,account_type,is_active,last_synced_at";
+const ACCOUNT_SELECT = "id,user_id,account_number,broker,broker_server,account_currency,account_type,account_status,last_sync,created_at";
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -174,7 +174,6 @@ async function getOwnedAccounts(config, accessToken, userId) {
   const endpoint = new URL("/rest/v1/trading_accounts", config.supabaseUrl);
   endpoint.searchParams.set("select", ACCOUNT_SELECT);
   endpoint.searchParams.set("user_id", "eq." + userId);
-  endpoint.searchParams.set("is_active", "eq.1");
   endpoint.searchParams.set("order", "created_at.desc");
   const result = await fetchJson(endpoint.toString(), {
     method: "GET",
@@ -187,7 +186,15 @@ async function getOwnedAccounts(config, accessToken, userId) {
   if (!result.response.ok || !Array.isArray(result.data)) {
     throw new Error("Could not verify trading-account ownership");
   }
-  return result.data.filter((row) => row && row.user_id === userId && Number(row.is_active) === 1);
+  return result.data
+    .filter((row) => row && row.user_id === userId)
+    .map((row) => ({
+      ...row,
+      broker_name: row.broker_name ?? row.broker ?? null,
+      server_name: row.server_name ?? row.broker_server ?? null,
+      currency: row.currency ?? row.account_currency ?? "USD",
+      last_synced_at: row.last_synced_at ?? row.last_sync ?? null,
+    }));
 }
 
 async function getEntitlement(config, accessToken) {
