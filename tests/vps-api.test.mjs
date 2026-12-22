@@ -57,21 +57,27 @@ test("bundle transformations return stable dashboard response shapes", () => {
 });
 
 
-test("trading accounts normalize audited Supabase column names for the dashboard", () => {
-  const account = __testables.normalizeTradingAccount({
-    id: "account-1",
-    user_id: "user-1",
-    account_number: "12345678",
-    broker: "Example Broker",
-    broker_server: "Example-Demo",
-    account_currency: "USD",
-    account_type: "demo",
-    account_status: "configured",
-    last_sync: "2026-12-22T10:00:00Z",
-  });
-  assert.equal(account.broker_name, "Example Broker");
-  assert.equal(account.server_name, "Example-Demo");
-  assert.equal(account.currency, "USD");
-  assert.equal(account.last_synced_at, "2026-12-22T10:00:00Z");
-  assert.equal(account.account_status, "configured");
+test("trading accounts use the deployed Supabase schema and exclude inactive or foreign rows", () => {
+  const rows = [
+    {
+      id: "account-1",
+      user_id: "user-1",
+      account_number: "12345678",
+      broker_name: "Example Broker",
+      server_name: "Example-Demo",
+      currency: "USD",
+      account_type: "demo",
+      is_active: 1,
+      last_synced_at: "2026-12-22T10:00:00Z",
+    },
+    { id: "inactive", user_id: "user-1", is_active: 0 },
+    { id: "foreign", user_id: "user-2", is_active: 1 },
+  ];
+  const accounts = __testables.filterOwnedActiveAccounts(rows, "user-1");
+  assert.equal(accounts.length, 1);
+  assert.equal(accounts[0].id, "account-1");
+  assert.equal(accounts[0].broker_name, "Example Broker");
+  assert.equal(accounts[0].server_name, "Example-Demo");
+  assert.equal(accounts[0].currency, "USD");
+  assert.equal(accounts[0].last_synced_at, "2026-12-22T10:00:00Z");
 });
