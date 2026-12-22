@@ -37,9 +37,7 @@ const supabaseAnonKey = (
   process.env.SUPABASE_PUBLISHABLE_KEY ||
   ""
 ).trim();
-const apiBase = (process.env.VITE_GATEWAY_API_BASE || process.env.GATEWAY_API_BASE || "")
-  .trim()
-  .replace(/\/+$/, "");
+// The browser must never connect directly to the VPS. Web requests use same-origin /api functions.
 
 if (
   (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)) ||
@@ -66,7 +64,7 @@ if (supabaseAnonKey && supabaseAnonKey.startsWith("sb_secret_")) {
 }
 
 const config = {
-  apiBase: apiBase || undefined,
+  apiBase: undefined,
   supabase: supabaseUrl && supabaseAnonKey ? { url: supabaseUrl, anonKey: supabaseAnonKey } : null,
 };
 
