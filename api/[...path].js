@@ -45,7 +45,7 @@ const ACCOUNT_ROUTE_MAP = new Map([
   ["events", { upstream: "/api/events", kind: "sse" }],
 ]);
 
-const ACCOUNT_SELECT = "id,user_id,account_number,broker,broker_server,account_currency,account_type,account_status,last_sync,created_at";
+const ACCOUNT_SELECT = "id,user_id,account_number,broker_name,server_name,currency,account_type,is_active,last_synced_at,created_at";
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -186,18 +186,22 @@ async function getOwnedAccounts(config, accessToken, userId) {
   if (!result.response.ok || !Array.isArray(result.data)) {
     throw new Error("Could not verify trading-account ownership");
   }
-  return result.data
-    .filter((row) => row && row.user_id === userId)
+  return filterOwnedActiveAccounts(result.data, userId);
+}
+
+function filterOwnedActiveAccounts(rows, userId) {
+  return rows
+    .filter((row) => row && row.user_id === userId && Number(row.is_active) === 1)
     .map(normalizeTradingAccount);
 }
 
 function normalizeTradingAccount(row) {
   return {
     ...row,
-    broker_name: row.broker_name ?? row.broker ?? null,
-    server_name: row.server_name ?? row.broker_server ?? null,
-    currency: row.currency ?? row.account_currency ?? "USD",
-    last_synced_at: row.last_synced_at ?? row.last_sync ?? null,
+    broker_name: row.broker_name ?? null,
+    server_name: row.server_name ?? null,
+    currency: row.currency ?? "USD",
+    last_synced_at: row.last_synced_at ?? null,
   };
 }
 
@@ -505,6 +509,7 @@ export const __testables = {
   originAllowed,
   transformBundle,
   normalizeTradingAccount,
+  filterOwnedActiveAccounts,
 };
 
 export default handler;
