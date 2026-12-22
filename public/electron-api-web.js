@@ -27,18 +27,17 @@
   }
 
   async function getAccessToken() {
-    let session = window.__IEA_SUPABASE_SESSION || null;
-    if (!session || !session.access_token) {
-      const client = window.__IEA_SUPABASE_CLIENT
-        || (typeof window.getSupabase === "function" ? window.getSupabase() : null);
-      if (client && client.auth && typeof client.auth.getSession === "function") {
-        const result = await client.auth.getSession();
-        if (!result.error && result.data && result.data.session) {
-          session = result.data.session;
-          window.__IEA_SUPABASE_SESSION = session;
-        }
+    const client = window.__IEA_SUPABASE_CLIENT
+      || (typeof window.getSupabase === "function" ? window.getSupabase() : null);
+    let session = null;
+    if (client && client.auth && typeof client.auth.getSession === "function") {
+      const result = await client.auth.getSession();
+      if (!result.error && result.data && result.data.session) {
+        session = result.data.session;
+        window.__IEA_SUPABASE_SESSION = session;
       }
     }
+    if (!session) session = window.__IEA_SUPABASE_SESSION || null;
     if (!session || !session.access_token) {
       throw new Error("A valid Supabase session is required.");
     }
@@ -83,83 +82,105 @@
     return { response, text, data, url };
   }
 
-  // Fetch-based EventSource: sends the Supabase bearer token in a header, never in a URL.
+  // Poll the authenticated read-only API and fan out dashboard events.
+  // This avoids long-lived serverless SSE requests while keeping the UI refreshed.
+  const gatewayEventSubscribers = new Set();
+  const seenGatewayLogs = new Set();
+  let gatewayPollTimer = null;
+  let gatewayPollBusy = false;
+
+  function emitGatewayEvent(message) {
+    const event = { data: JSON.stringify(message), type: "message" };
+    gatewayEventSubscribers.forEach((source) => {
+      if (source.readyState !== 2 && typeof source.onmessage === "function") {
+        try { source.onmessage(event); } catch (_) {}
+      }
+      (source.listeners.message || []).forEach((callback) => {
+        try { callback(event); } catch (_) {}
+      });
+    });
+  }
+
+  async function pollGatewaySnapshot() {
+    if (gatewayPollBusy || gatewayEventSubscribers.size === 0) return;
+    gatewayPollBusy = true;
+    try {
+      const results = await Promise.all([
+        gatewayFetch("/status"),
+        gatewayFetch("/metrics"),
+        gatewayFetch("/positions"),
+        gatewayFetch("/pending-orders"),
+        gatewayFetch("/logs?limit=50"),
+      ]);
+      const [status, metrics, positions, orders, logs] = results;
+      const statusOk = status.response && status.response.ok;
+      if (statusOk) {
+        emitGatewayEvent({ type: "snapshot", payload: status.data });
+        emitGatewayEvent({ type: "state-changed", payload: status.data.engine || status.data });
+        emitGatewayEvent({ type: "control-service-status", status: "ONLINE" });
+      } else {
+        emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
+      }
+      if (metrics.response && metrics.response.ok) {
+        emitGatewayEvent({ type: "metrics-changed", payload: metrics.data });
+      }
+      if (positions.response && positions.response.ok) {
+        emitGatewayEvent({ type: "positions-changed", payload: positions.data });
+      }
+      if (orders.response && orders.response.ok) {
+        emitGatewayEvent({ type: "pending-orders-changed", payload: orders.data });
+      }
+      if (logs.response && logs.response.ok && logs.data && Array.isArray(logs.data.logs)) {
+        logs.data.logs.forEach((entry) => {
+          const key = String(entry.id || entry.timestamp || entry.created_at || JSON.stringify(entry));
+          if (seenGatewayLogs.has(key)) return;
+          seenGatewayLogs.add(key);
+          emitGatewayEvent({ type: "log", payload: entry });
+        });
+        while (seenGatewayLogs.size > 500) {
+          seenGatewayLogs.delete(seenGatewayLogs.values().next().value);
+        }
+      }
+    } catch (_) {
+      emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
+    } finally {
+      gatewayPollBusy = false;
+      if (gatewayEventSubscribers.size > 0) {
+        gatewayPollTimer = window.setTimeout(pollGatewaySnapshot, 5000);
+      }
+    }
+  }
+
   function createGatewayEventSource(endpoint) {
-    let closed = false;
-    let controller = null;
-    let readyState = 0;
-    const listeners = Object.create(null);
     const source = {
       url: buildUrl(endpoint),
       onopen: null,
       onmessage: null,
       onerror: null,
+      listeners: Object.create(null),
       close: function () {
-        closed = true;
-        readyState = 2;
-        if (controller) controller.abort();
+        gatewayEventSubscribers.delete(source);
+        if (gatewayEventSubscribers.size === 0 && gatewayPollTimer !== null) {
+          window.clearTimeout(gatewayPollTimer);
+          gatewayPollTimer = null;
+        }
       },
       addEventListener: function (type, callback) {
-        if (!listeners[type]) listeners[type] = [];
-        listeners[type].push(callback);
+        if (!source.listeners[type]) source.listeners[type] = [];
+        source.listeners[type].push(callback);
       },
       removeEventListener: function (type, callback) {
-        listeners[type] = (listeners[type] || []).filter((fn) => fn !== callback);
+        source.listeners[type] = (source.listeners[type] || []).filter((fn) => fn !== callback);
       },
     };
-    Object.defineProperty(source, "readyState", { get: () => readyState });
-
-    function emit(type, event) {
-      const property = type === "open" ? source.onopen : type === "message" ? source.onmessage : source.onerror;
-      if (typeof property === "function") {
-        try { property(event); } catch (_) {}
-      }
-      (listeners[type] || []).forEach((fn) => {
-        try { fn(event); } catch (_) {}
-      });
+    Object.defineProperty(source, "readyState", {
+      get: function () { return gatewayEventSubscribers.has(source) ? 1 : 2; },
+    });
+    gatewayEventSubscribers.add(source);
+    if (gatewayEventSubscribers.size === 1) pollGatewaySnapshot();
+    if (typeof source.onopen === "function") {
+      try { source.onopen({ type: "open" }); } catch (_) {}
     }
-
-    async function connect() {
-      if (closed) return;
-      try {
-        const token = await getAccessToken();
-        controller = new AbortController();
-        const response = await originalFetch.call(window, source.url, {
-          method: "GET",
-          headers: { Authorization: "Bearer " + token, Accept: "text/event-stream" },
-          credentials: "same-origin",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!response.ok || !response.body) throw new Error("SSE connection failed: " + response.status);
-        readyState = 1;
-        emit("open", { type: "open" });
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        while (!closed) {
-          const result = await reader.read();
-          if (result.done) break;
-          buffer += decoder.decode(result.value, { stream: true });
-          let boundary;
-          while ((boundary = buffer.indexOf("\n\n")) >= 0) {
-            const frame = buffer.slice(0, boundary);
-            buffer = buffer.slice(boundary + 2);
-            const data = frame.split(/\r?\n/).filter((line) => line.startsWith("data:"))
-              .map((line) => line.slice(5).trim()).join("\n");
-            if (data) emit("message", { data });
-          }
-        }
-        if (!closed) throw new Error("SSE stream ended");
-      } catch (error) {
-        if (!closed) {
-          readyState = 0;
-          emit("error", { error });
-        }
-      }
-    }
-
-    connect();
     return source;
   }
 
