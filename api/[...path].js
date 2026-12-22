@@ -319,7 +319,8 @@ async function handler(req, res) {
   if (!accessToken) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
 
   let config;
-  const needsVps = path !== "/api/accounts" && path !== "/api/control-info";\n  try { config = configFromEnv(needsVps); } catch (error) {
+  const needsVps = path !== "/api/accounts" && path !== "/api/control-info";
+  try { config = configFromEnv(needsVps); } catch (error) {
     return json(res, 503, { error: "SERVER_CONFIGURATION_ERROR", message: error.message });
   }
 
