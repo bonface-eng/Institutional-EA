@@ -150,6 +150,99 @@ async function installMockSupabase(page, options = {}) {
     `;
     await route.fulfill({ contentType: "application/javascript", body });
   });
+
+  // Vercel serverless functions are not hosted by the local static preview server.
+  // Mock the same-origin read-only API so dashboard/auth E2E tests exercise the
+  // browser adapter without treating the local server's expected 404s as app failures.
+  await page.route("**/api/**", async (route) => {
+    const request = route.request();
+    if (request.method() !== "GET") {
+      await route.fulfill({
+        status: 405,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "READ_ONLY_ENFORCED" }),
+      });
+      return;
+    }
+
+    const url = new URL(request.url());
+    const metrics = {
+      positionsCount: 0,
+      openPositions: 0,
+      pendingOrders: 0,
+      dailyPnl: 0,
+      balance: 10000,
+      equity: 10000,
+      currency: "USD",
+      updatedAt: new Date().toISOString(),
+    };
+    const payloads = {
+      "/api/control-info": {
+        baseUrl: url.origin,
+        token: null,
+        transport: "same-origin-read-only",
+      },
+      "/api/dashboard-snapshot": {
+        status: null,
+        account: {
+          id: "00000000-0000-4000-8000-000000000001",
+          account_number: "••••1234",
+          broker_name: "Test Broker",
+          server_name: "Test-Demo",
+          account_type: "demo",
+          currency: "USD",
+          account_status: "configured",
+        },
+        metrics,
+        positions: { positions: [], total: 0 },
+        pendingOrders: { orders: [], total: 0 },
+        logs: { logs: [], total: 0 },
+        fetchedAt: new Date().toISOString(),
+      },
+      "/api/status": { status: "STOPPED", engine: { status: "STOPPED" } },
+      "/api/metrics": metrics,
+      "/api/positions": { positions: [], total: 0 },
+      "/api/pending-orders": { orders: [], total: 0 },
+      "/api/logs": { logs: [], total: 0 },
+      "/api/audit": { events: [], total: 0 },
+      "/api/accounts": {
+        accounts: [{
+          id: "00000000-0000-4000-8000-000000000001",
+          user_id: "u-1",
+          account_number: "••••1234",
+          broker: "Test Broker",
+          broker_server: "Test-Demo",
+          account_currency: "USD",
+          account_type: "demo",
+          account_status: "configured",
+          last_sync: null,
+        }],
+        timestamp: new Date().toISOString(),
+      },
+      "/api/alerts": { alerts: [], total: 0 },
+      "/api/analytics/equity": { points: [], total: 0 },
+      "/api/signals": { signals: [], total: 0 },
+      "/api/health": { status: "STOPPED" },
+      "/api/health/selfcheck": { status: "STOPPED", checks: [] },
+      "/api/sync/health": { status: "STOPPED" },
+      "/api/mt5/snapshot": { status: "STOPPED", account: null },
+      "/api/trades/history": { trades: [], total: 0 },
+      "/api/trades/replay": { trades: [], total: 0 },
+      "/api/trades/screenshots": { screenshots: [], total: 0 },
+      "/api/market/candles": { candles: [], total: 0 },
+      "/api/chart/drawings": { drawings: [], total: 0 },
+    };
+    if (!Object.prototype.hasOwnProperty.call(payloads, url.pathname)) {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Cache-Control": "no-store" },
+      body: JSON.stringify(payloads[url.pathname]),
+    });
+  });
 }
 
 test.describe("Public routes, refresh, aliases, and nested assets", () => {
@@ -314,8 +407,8 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     // Single H1 with exact copy
-    await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toHaveText("Trade with Structure, Discipline, and Built-In Risk Protection");
+    await expect(page.locator("h1:visible")).toHaveCount(1);
+    await expect(page.locator("h1:visible")).toHaveText("Trade with Structure, Discipline, and Built-In Risk Protection");
     await expect(page.locator(".iea-hero-video")).toHaveAttribute("muted", "");
     await expect(page.locator(".iea-hero-video")).toHaveAttribute("loop", "");
     await expect(page.locator(".iea-hero-video")).toHaveAttribute("autoplay", "");

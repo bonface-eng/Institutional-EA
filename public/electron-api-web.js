@@ -1,6 +1,6 @@
 // electron-api-web.js
 // Provides window.electronAPI with the same method names and return shapes
-// as the Electron preload.cjs, but forwarding to the VPS gateway via HTTPS.
+// as the Electron preload.cjs, forwarding web reads to same-origin Vercel API routes.
 // This file is loaded AFTER runtime-config.js and BEFORE the minified bundle.
 // It only defines electronAPI when NOT running inside Electron and when apiBase is configured.
 
@@ -13,72 +13,203 @@
     return;
   }
 
-  // If no gateway config, leave mock mode untouched
-  if (
-    typeof window.__IEA_CONFIG__ === "undefined" ||
-    !window.__IEA_CONFIG__.apiBase
-  ) {
-    // Leave window.electronAPI undefined — UI falls back to built-in mock mode
-    return;
-  }
+  // Web trading data always uses the same-origin Vercel API. Never call the VPS directly.
+  if (typeof window.__IEA_CONFIG__ === "undefined") return;
 
-  const apiBase = String(window.__IEA_CONFIG__.apiBase).replace(/\/+$/, "");
-  const gatewayBase = apiBase + "/api"; // All gateway routes are under /api
+  const apiBase = String(window.location.origin).replace(/\/+$/, "");
+  const gatewayBase = apiBase + "/api";
 
   // Helper: build full URL for a gateway endpoint
   function buildUrl(endpoint) {
     // endpoint can be like "/status", "/events", "/trade/order", etc.
-    const cleanEndpoint = endpoint.startsWith("/") ? endpoint : "/" + endpoint;
+    const cleanEndpoint = endpoint.startsWith("/api/")
+      ? endpoint.slice(4)
+      : endpoint.startsWith("/") ? endpoint : "/" + endpoint;
     return gatewayBase + cleanEndpoint;
   }
 
-  // Helper: fetch with credentials (session cookie) and optional body
+  async function getAccessToken() {
+    const client = window.__IEA_SUPABASE_CLIENT
+      || (typeof window.getSupabase === "function" ? window.getSupabase() : null);
+    let session = null;
+    if (client && client.auth && typeof client.auth.getSession === "function") {
+      const result = await client.auth.getSession();
+      if (!result.error && result.data && result.data.session) {
+        session = result.data.session;
+        window.__IEA_SUPABASE_SESSION = session;
+      }
+    }
+    if (!session) session = window.__IEA_SUPABASE_SESSION || null;
+    if (!session || !session.access_token) {
+      throw new Error("A valid Supabase session is required.");
+    }
+    return session.access_token;
+  }
+
+  // Same-origin authenticated fetch. Browser never receives the VPS gateway secret.
   async function gatewayFetch(endpoint, init = {}) {
     const url = buildUrl(endpoint);
-    const opts = {
-      method: init.method || "GET",
-      headers: {
-        "Content-Type": "application/json",
-        // Cookie is sent automatically if using same-origin with credentials
-        // But we explicitly include it for clarity
-        ...init.headers,
-      },
-      ...(init.body !== undefined && {body: JSON.stringify(init.body)}),
-      // Include credentials (cookies) only for same-domain requests
-      // For cross-origin, we rely on the gateway's CORS config
-      credentials: "include", // send session cookie
-    };
+    const method = String(init.method || "GET").toUpperCase();
+    if (method !== "GET") {
+      const response = new Response(JSON.stringify({ error: "READ_ONLY_ENFORCED", message: "Trading controls are disabled in web mode." }), {
+        status: 405,
+        headers: { "Content-Type": "application/json" },
+      });
+      return { response, text: await response.clone().text(), data: await response.json(), url };
+    }
 
-    const response = await fetch(url, opts);
+    let token;
+    try {
+      token = await getAccessToken();
+    } catch (error) {
+      const response = new Response(JSON.stringify({ error: "AUTHENTICATION_REQUIRED" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+      return { response, text: await response.clone().text(), data: await response.json(), url };
+    }
+
+    const headers = new Headers(init.headers || {});
+    headers.set("Accept", "application/json");
+    headers.set("Authorization", "Bearer " + token);
+    const response = await fetch(url, {
+      method: "GET",
+      headers,
+      credentials: "same-origin",
+      cache: "no-store",
+    });
     const text = await response.text();
     let data;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = {raw: text};
-    }
-    return {response, text, data, url};
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    return { response, text, data, url };
   }
 
-  // Helper: EventSource wrapper that rewrites 127.0.0.1:8765 to gateway base
-  function createGatewayEventSource(endpoint, init = {}) {
-    const token = init.token || "";
-    const url = buildUrl(endpoint);
-    const fullUrl = token ? `${url}?token=${encodeURIComponent(token)}` : url;
+  // Poll the authenticated read-only API and fan out dashboard events.
+  // This avoids long-lived serverless SSE requests while keeping the UI refreshed.
+  const gatewayEventSubscribers = new Set();
+  const seenGatewayLogs = new Set();
+  let gatewayPollTimer = null;
+  let gatewayPollBusy = false;
+  let gatewayConnected = false;
 
-    const source = new EventSource(fullUrl, {
-      withCredentials: true,
+  function emitGatewayEvent(message) {
+    const event = { data: JSON.stringify(message), type: "message" };
+    gatewayEventSubscribers.forEach((source) => {
+      if (!source.closed && typeof source.onmessage === "function") {
+        try { source.onmessage(event); } catch (_) {}
+      }
+      (source.listeners.message || []).forEach((callback) => {
+        try { callback(event); } catch (_) {}
+      });
     });
+  }
 
-    // Add custom headers if provided
-    if (init.headers) {
-      // Note: EventSource doesn't support custom headers directly,
-      // but the gateway can read them from the request if needed.
-      // We'll include token via query param as shown above.
+  async function pollGatewaySnapshot() {
+    if (gatewayPollBusy || gatewayEventSubscribers.size === 0) return;
+    gatewayPollBusy = true;
+    try {
+      const result = await gatewayFetch("/dashboard-snapshot");
+      const snapshot = result.data || {};
+      if (!result.response || !result.response.ok || !snapshot.status) {
+        gatewayConnected = false;
+        emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
+      } else {
+        if (!gatewayConnected) {
+          gatewayConnected = true;
+          gatewayEventSubscribers.forEach((source) => {
+            if (typeof source.onopen === "function") {
+              try { source.onopen({ type: "open" }); } catch (_) {}
+            }
+            (source.listeners.open || []).forEach((callback) => {
+              try { callback({ type: "open" }); } catch (_) {}
+            });
+          });
+        }
+        emitGatewayEvent({ type: "snapshot", payload: snapshot.status });
+        emitGatewayEvent({ type: "state-changed", payload: snapshot.status.engine || snapshot.status });
+        emitGatewayEvent({ type: "control-service-status", status: "ONLINE" });
+        emitGatewayEvent({ type: "metrics-changed", payload: snapshot.metrics || {} });
+        emitGatewayEvent({ type: "positions-changed", payload: snapshot.positions || { positions: [], total: 0 } });
+        emitGatewayEvent({ type: "pending-orders-changed", payload: snapshot.pendingOrders || { orders: [], total: 0 } });
+        if (snapshot.logs && Array.isArray(snapshot.logs.logs)) {
+          snapshot.logs.logs.forEach((entry) => {
+            const key = String(entry.id || entry.timestamp || entry.created_at || JSON.stringify(entry));
+            if (seenGatewayLogs.has(key)) return;
+            seenGatewayLogs.add(key);
+            emitGatewayEvent({ type: "log", payload: entry });
+          });
+          while (seenGatewayLogs.size > 500) {
+            seenGatewayLogs.delete(seenGatewayLogs.values().next().value);
+          }
+        }
+      }
+    } catch (_) {
+      emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
+    } finally {
+      gatewayPollBusy = false;
+      if (gatewayEventSubscribers.size > 0 && document.visibilityState !== "hidden") {
+        gatewayPollTimer = window.setTimeout(pollGatewaySnapshot, 5000);
+      }
     }
+  }
 
+  function createGatewayEventSource(endpoint) {
+    const source = {
+      url: buildUrl(endpoint),
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      listeners: Object.create(null),
+      closed: false,
+      close: function () {
+        source.closed = true;
+        gatewayEventSubscribers.delete(source);
+        if (gatewayEventSubscribers.size === 0) {
+          gatewayConnected = false;
+          if (gatewayPollTimer !== null) {
+            window.clearTimeout(gatewayPollTimer);
+            gatewayPollTimer = null;
+          }
+        }
+      },
+      addEventListener: function (type, callback) {
+        if (!source.listeners[type]) source.listeners[type] = [];
+        source.listeners[type].push(callback);
+      },
+      removeEventListener: function (type, callback) {
+        source.listeners[type] = (source.listeners[type] || []).filter((fn) => fn !== callback);
+      },
+    };
+    Object.defineProperty(source, "readyState", {
+      get: function () {
+        if (source.closed) return 2;
+        return gatewayConnected ? 1 : 0;
+      },
+    });
+    gatewayEventSubscribers.add(source);
+    if (gatewayEventSubscribers.size === 1) pollGatewaySnapshot();
+    if (typeof source.onopen === "function") {
+      try { source.onopen({ type: "open" }); } catch (_) {}
+    }
     return source;
   }
+
+  function closeGatewayEventSources() {
+    Array.from(gatewayEventSubscribers).forEach((source) => source.close());
+  }
+
+  window.addEventListener("supabase:sign-out", closeGatewayEventSources);
+  window.addEventListener("iea:stop-background", closeGatewayEventSources);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      if (gatewayPollTimer !== null) {
+        window.clearTimeout(gatewayPollTimer);
+        gatewayPollTimer = null;
+      }
+    } else if (gatewayEventSubscribers.size > 0 && gatewayPollTimer === null) {
+      pollGatewaySnapshot();
+    }
+  });
 
   // -- Define window.electronAPI with the SAME method names and return shapes --
   // as preload.cjs. Each method forwards to the gateway.
@@ -372,11 +503,14 @@
 
     // Local Control Service HTTP/SSE Bridge
     controlRequest: async (method, apiPath, body) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "control-request", apiPath: "/control-request", body: {method, apiPath, body}},
-      });
-      return data || {success: false, message: "Control request failed"};
+      if (String(method || "GET").toUpperCase() !== "GET") {
+        throw new Error("READ_ONLY_ENFORCED: Trading and service controls are disabled in web mode.");
+      }
+      const {data, response} = await gatewayFetch(apiPath || "/api/status");
+      if (!response || !response.ok) {
+        throw new Error((data && (data.message || data.error)) || "Read-only API request failed.");
+      }
+      return data;
     },
 
     getControlConnectionInfo: async () => {
@@ -646,7 +780,7 @@
     },
 
     cloudOpenExternalPortal: async (routePath) => {
-      const url = `${window.__IEA_CONFIG__.apiBase}/?route=${routePath || ""}`;
+      const url = window.location.origin + "/?route=" + encodeURIComponent(routePath || "");
       if (typeof window.shell !== "undefined" && window.shell.openExternal) {
         window.shell.openExternal(url);
       }
@@ -676,97 +810,59 @@
     },
   };
 
-  // -- Wrap window.fetch so requests to 127.0.0.1:8765 are rewritten to gateway --
+  // -- Wrap window.fetch so requests to 127.0.0.1:8765 are rewritten to same-origin Vercel API --
   // Save the original fetch
   const originalFetch = window.fetch;
 
   window.fetch = async (input, init) => {
     let url = input;
-
     init = init || {};
-    // If input is a Request object, extract the URL
     if (input instanceof Request) {
       url = input.url;
       init = {
         ...init,
         headers: { ...Object.fromEntries(input.headers.entries()), ...(init.headers || {}) },
         method: init.method || input.method,
-        body: init.body !== undefined ? init.body : input.body,
       };
     }
+    if (typeof url !== "string") return originalFetch.call(window, input, init);
 
-    // Convert to string if not already
-    if (typeof url !== "string") {
-      return originalFetch.call(window, input, init);
+    const localPattern = /^http:\/\/(127\.0\.0\.1|localhost):8765/;
+    if (localPattern.test(url)) {
+      const parsed = new URL(url);
+      const method = String(init.method || "GET").toUpperCase();
+      if (method !== "GET") {
+        return new Response(JSON.stringify({ error: "READ_ONLY_ENFORCED" }), {
+          status: 405,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      const token = await getAccessToken();
+      const finalUrl = new URL(parsed.pathname + parsed.search, apiBase).href;
+      const headers = new Headers(init.headers || {});
+      headers.set("Accept", "application/json");
+      headers.set("Authorization", "Bearer " + token);
+      return originalFetch.call(window, finalUrl, {
+        method: "GET",
+        headers,
+        credentials: "same-origin",
+        cache: "no-store",
+      });
     }
-
-    // Rewrite http://127.0.0.1:8765 requests to the gateway base
-    // Pattern: http://127.0.0.1:8765 OR http://localhost:8765
-    const gatewayPattern = /^http:\/\/127\.0\.0\.1:8765/;
-    const localhostPattern = /^http:\/\/localhost:8765/;
-
-    if (gatewayPattern.test(url) || localhostPattern.test(url)) {
-      // Replace with gateway base + path, preserving search params
-      const newUrl = new URL(url);
-      const path = newUrl.pathname + (newUrl.search || "");
-      const search = newUrl.searchParams.toString();
-      const cleanPath = path.replace(gatewayPattern, "") || "/";
-      const newBase = window.__IEA_CONFIG__.apiBase;
-      const finalUrl = new URL(cleanPath, newBase).href;
-
-      // Create new Request with gateway URL, forwarding credentials/body
-      const newInit = {
-        method: init.method || "GET",
-        headers: {
-          "Content-Type": "application/json",
-          ...(init.headers || {}),
-        },
-        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-        credentials: "include", // send session cookie
-      };
-
-      return originalFetch.call(window, finalUrl, newInit);
-    }
-
-    // For all other URLs, use original fetch unchanged
     return originalFetch.call(window, input, init);
   };
 
-  // -- Wrap EventSource so new EventSource(...127.0.0.1:8765...) rewrites to gateway --
-  // Save the original EventSource constructor
+  // Replace loopback EventSource with authenticated same-origin SSE.
   const originalEventSource = window.EventSource;
-
   window.EventSource = function(eventUrl, init) {
-    // If eventUrl is a string and contains 127.0.0.1:8765 or localhost:8765
-    if (
-      typeof eventUrl === "string" &&
-      (eventUrl.includes("127.0.0.1:8765") || eventUrl.includes("localhost:8765"))
-    ) {
-      // Rewrite the URL to the gateway base
-      // The gateway SSE endpoint is /api/events?token=...
-      let base = String(window.__IEA_CONFIG__.apiBase || "http://127.0.0.1:8765").replace(/\/+$/, "");
-
-      // Extract token from init if provided
-      let token = "";
-      if (init && init.headers) {
-        // Try to extract auth token from headers
-        const authHeader = Object.values(init.headers).join(" ").toLowerCase();
-        const tokenMatch = authHeader.match(/token[=:](\S+)/i);
-        if (tokenMatch) {
-          token = tokenMatch[1];
-        }
-      }
-
-      const cleanBase = base.replace(/^http:/, "");
-      const fullUrl = token
-        ? `${cleanBase}/api/events?token=${encodeURIComponent(token)}`
-        : `${cleanBase}/api/events`;
-
-      // Call original EventSource with rewritten URL
-      return new originalEventSource(fullUrl, init);
+    if (typeof eventUrl === "string" &&
+        (/^http:\/\/(127\.0\.0\.1|localhost):8765/.test(eventUrl) ||
+         eventUrl.indexOf(window.location.origin + "/api/events") === 0)) {
+      return createGatewayEventSource("/events");
     }
-
-    // For all other URLs, use original EventSource
     return new originalEventSource(eventUrl, init);
   };
+  window.EventSource.CONNECTING = 0;
+  window.EventSource.OPEN = 1;
+  window.EventSource.CLOSED = 2;
 })();
