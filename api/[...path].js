@@ -2,6 +2,7 @@ import { URL } from "node:url";
 
 const READ_ONLY = new Map([
   ["/api/status", { upstream: "/api/status", kind: "json" }],
+  ["/api/dashboard-snapshot", { upstream: "/api/status", kind: "dashboard" }],
   ["/api/metrics", { upstream: "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1", kind: "metrics" }],
   ["/api/positions", { upstream: "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1", kind: "positions" }],
   ["/api/pending-orders", { upstream: "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1", kind: "orders" }],
@@ -182,6 +183,33 @@ async function getEntitlement(config, accessToken) {
   return result.data;
 }
 
+async function fetchVpsJson(config, accountId, path, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(new URL(path, config.vpsBase), {
+      method: "GET",
+      headers: {
+        Authorization: "Bearer " + config.vpsKey,
+        "X-IEA-Account-Id": accountId,
+        Accept: "application/json",
+        "Cache-Control": "no-store",
+      },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const raw = await response.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+    if (!response.ok || data === null) {
+      throw new Error("VPS read-only endpoint failed with HTTP " + response.status);
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function buildUpstreamUrl(config, route, requestUrl) {
   const target = new URL(route.upstream, config.vpsBase);
   if (route.kind === "logs") {
@@ -346,6 +374,29 @@ async function handler(req, res) {
 
   if (isChartPath(path, route) && entitlement.chart_access !== true) {
     return json(res, 403, { error: "CHART_ACCESS_NOT_INCLUDED" });
+  }
+
+  if (route.kind === "dashboard") {
+    try {
+      const results = await Promise.all([
+        fetchVpsJson(config, account.id, "/api/status"),
+        fetchVpsJson(config, account.id, "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1"),
+        fetchVpsJson(config, account.id, "/api/logs?limit=50"),
+      ]);
+      const status = results[0];
+      const bundle = results[1];
+      const logs = results[2];
+      return json(res, 200, sanitize({
+        status,
+        metrics: transformBundle("metrics", bundle),
+        positions: transformBundle("positions", bundle),
+        pendingOrders: transformBundle("orders", bundle),
+        logs,
+        fetchedAt: new Date().toISOString(),
+      }));
+    } catch {
+      return json(res, 503, { error: "VPS_UNAVAILABLE", message: "The VPS read-only gateway is unavailable" });
+    }
   }
 
   const target = buildUpstreamUrl(config, route, requestUrl);
