@@ -16,7 +16,7 @@
   // Web trading data always uses the same-origin Vercel API. Never call the VPS directly.
   if (typeof window.__IEA_CONFIG__ === "undefined") return;
 
-  const apiBase = String(window.location.origin).replace(/\\/+$/, "");
+  const apiBase = String(window.location.origin).replace(/\/+$/, "");
   const gatewayBase = apiBase + "/api";
 
   // Helper: build full URL for a gateway endpoint
