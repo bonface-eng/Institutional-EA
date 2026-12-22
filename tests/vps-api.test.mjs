@@ -5,6 +5,10 @@ import { __testables } from "../api/[...path].js";
 test("read-only API maps dashboard endpoints to existing Companion endpoints", () => {
   assert.equal(__testables.resolveRoute("/api/status").upstream, "/api/status");
   assert.equal(__testables.resolveRoute("/api/dashboard-snapshot").kind, "dashboard");
+  assert.equal(__testables.resolveRoute("/api/market/candles").upstream, "/api/market/candles");
+  assert.equal(__testables.resolveRoute("/api/signals").upstream, "/api/signals");
+  assert.equal(__testables.resolveRoute("/api/trades/replay").upstream, "/api/trades/replay");
+  assert.equal(__testables.resolveRoute("/api/mobile-sync/cloud-bundle").kind, "bundle");
   assert.equal(__testables.resolveRoute("/api/positions").kind, "positions");
   assert.equal(__testables.resolveRoute("/api/pending-orders").kind, "orders");
   assert.equal(__testables.resolveRoute("/api/accounts/abc-123/snapshot").upstream, "/api/mt5/snapshot");
@@ -35,6 +39,8 @@ test("Starter chart access is gated separately from read-only account metrics", 
   assert.equal(__testables.isChartPath("/api/market/candles"), true);
   assert.equal(__testables.isChartPath("/api/positions"), false);
   assert.equal(__testables.isChartPath("/api/accounts/abc-123/signals", __testables.resolveRoute("/api/accounts/abc-123/signals")), true);
+  assert.equal(__testables.isChartPath("/api/trades/replay", __testables.resolveRoute("/api/trades/replay")), true);
+  assert.equal(__testables.isChartPath("/api/mobile-sync/cloud-bundle", __testables.resolveRoute("/api/mobile-sync/cloud-bundle")), true);
 });
 
 test("bundle transformations return stable dashboard response shapes", () => {
