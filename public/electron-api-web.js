@@ -1,6 +1,6 @@
 // electron-api-web.js
 // Provides window.electronAPI with the same method names and return shapes
-// as the Electron preload.cjs, but forwarding to the VPS gateway via HTTPS.
+// as the Electron preload.cjs, forwarding web reads to same-origin Vercel API routes.
 // This file is loaded AFTER runtime-config.js and BEFORE the minified bundle.
 // It only defines electronAPI when NOT running inside Electron and when apiBase is configured.
 
@@ -780,7 +780,7 @@
     },
   };
 
-  // -- Wrap window.fetch so requests to 127.0.0.1:8765 are rewritten to gateway --
+  // -- Wrap window.fetch so requests to 127.0.0.1:8765 are rewritten to same-origin Vercel API --
   // Save the original fetch
   const originalFetch = window.fetch;
 
