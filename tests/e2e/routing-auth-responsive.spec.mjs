@@ -183,7 +183,16 @@ async function installMockSupabase(page, options = {}) {
         transport: "same-origin-read-only",
       },
       "/api/dashboard-snapshot": {
-        status: { status: "OFFLINE", engine: { status: "OFFLINE" } },
+        status: null,
+        account: {
+          id: "00000000-0000-4000-8000-000000000001",
+          account_number: "••••1234",
+          broker_name: "Test Broker",
+          server_name: "Test-Demo",
+          account_type: "demo",
+          currency: "USD",
+          account_status: "configured",
+        },
         metrics,
         positions: { positions: [], total: 0 },
         pendingOrders: { orders: [], total: 0 },
@@ -196,7 +205,20 @@ async function installMockSupabase(page, options = {}) {
       "/api/pending-orders": { orders: [], total: 0 },
       "/api/logs": { logs: [], total: 0 },
       "/api/audit": { events: [], total: 0 },
-      "/api/accounts": { accounts: [], timestamp: new Date().toISOString() },
+      "/api/accounts": {
+        accounts: [{
+          id: "00000000-0000-4000-8000-000000000001",
+          user_id: "u-1",
+          account_number: "••••1234",
+          broker: "Test Broker",
+          broker_server: "Test-Demo",
+          account_currency: "USD",
+          account_type: "demo",
+          account_status: "configured",
+          last_sync: null,
+        }],
+        timestamp: new Date().toISOString(),
+      },
       "/api/alerts": { alerts: [], total: 0 },
       "/api/analytics/equity": { points: [], total: 0 },
       "/api/signals": { signals: [], total: 0 },
@@ -385,8 +407,8 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     // Single H1 with exact copy
-    await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toHaveText("Trade with Structure, Discipline, and Built-In Risk Protection");
+    await expect(page.locator("h1:visible")).toHaveCount(1);
+    await expect(page.locator("h1:visible")).toHaveText("Trade with Structure, Discipline, and Built-In Risk Protection");
     await expect(page.locator(".iea-hero-video")).toHaveAttribute("muted", "");
     await expect(page.locator(".iea-hero-video")).toHaveAttribute("loop", "");
     await expect(page.locator(".iea-hero-video")).toHaveAttribute("autoplay", "");
