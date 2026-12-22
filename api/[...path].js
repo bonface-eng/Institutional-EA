@@ -5,6 +5,7 @@ const READ_ONLY = new Map([
   ["/api/dashboard-snapshot", { upstream: "/api/status", kind: "dashboard" }],
   ["/api/mt5/snapshot", { upstream: "/api/mt5/snapshot", kind: "json" }],
   ["/api/health", { upstream: "/api/health", kind: "json" }],
+  ["/api/health/selfcheck", { upstream: "/api/health/selfcheck", kind: "json" }],
   ["/api/sync/health", { upstream: "/api/sync/health", kind: "json" }],
   ["/api/market/candles", { upstream: "/api/market/candles", kind: "json" }],
   ["/api/chart/drawings", { upstream: "/api/chart/drawings", kind: "json" }],
