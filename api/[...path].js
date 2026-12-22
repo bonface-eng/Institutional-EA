@@ -188,13 +188,17 @@ async function getOwnedAccounts(config, accessToken, userId) {
   }
   return result.data
     .filter((row) => row && row.user_id === userId)
-    .map((row) => ({
-      ...row,
-      broker_name: row.broker_name ?? row.broker ?? null,
-      server_name: row.server_name ?? row.broker_server ?? null,
-      currency: row.currency ?? row.account_currency ?? "USD",
-      last_synced_at: row.last_synced_at ?? row.last_sync ?? null,
-    }));
+    .map(normalizeTradingAccount);
+}
+
+function normalizeTradingAccount(row) {
+  return {
+    ...row,
+    broker_name: row.broker_name ?? row.broker ?? null,
+    server_name: row.server_name ?? row.broker_server ?? null,
+    currency: row.currency ?? row.account_currency ?? "USD",
+    last_synced_at: row.last_synced_at ?? row.last_sync ?? null,
+  };
 }
 
 async function getEntitlement(config, accessToken) {
@@ -500,6 +504,7 @@ export const __testables = {
   isChartPath,
   originAllowed,
   transformBundle,
+  normalizeTradingAccount,
 };
 
 export default handler;
