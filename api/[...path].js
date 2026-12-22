@@ -13,7 +13,6 @@ const READ_ONLY = new Map([
   ["/api/trades/history", { upstream: "/api/trades/history", kind: "trades" }],
   ["/api/trades/replay", { upstream: "/api/trades/replay", kind: "json" }],
   ["/api/trades/screenshots", { upstream: "/api/trades/screenshots", kind: "json" }],
-  ["/api/mobile-sync/status", { upstream: "/api/mobile-sync/status", kind: "json" }],
   ["/api/mobile-sync/cloud-bundle", { upstream: "/api/mobile-sync/cloud-bundle", kind: "bundle" }],
   ["/api/alerts", { upstream: "/api/alerts", kind: "json" }],
   ["/api/audit", { upstream: "/api/audit", kind: "json" }],
@@ -78,7 +77,7 @@ function sanitize(value, key = "") {
   }
   const output = {};
   for (const [childKey, childValue] of Object.entries(value)) {
-    if (/(password|token|secret|api.?key|credential|terminal.?path|private.?key)/i.test(childKey)) continue;
+    if (/(password|token|secret|api.?key|credential|terminal.?path|file.?path|private.?key)/i.test(childKey)) continue;
     output[childKey] = sanitize(childValue, childKey);
   }
   return output;
