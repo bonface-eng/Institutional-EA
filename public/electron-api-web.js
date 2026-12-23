@@ -799,8 +799,8 @@
   const MUTATING_CONTROL_LABEL = /^(?:start(?: engine| bot| trading| entries| demo)?(?:\s*\([^)]*\))?|pause(?: trading| entries| new trade entries)?|resume(?: trading| entries| new trade entries)?|stop(?: engine| bot)?|close all(?: positions)?|emergency close all|confirm close all|buy|sell|place (?:market |pending )?order|modify position|close position|cancel(?: all| pending)?(?: order| orders)?|set break.?even|set trailing stop|restart services|reconnect(?: control service)?|connect mt5|disconnect(?: mt5| engine| telegram)?|deploy ea|launch mt5|save config(?:uration)?|clear logs|kill switch|emergency stop|pair telegram)$/i;
   function isMutationControl(element) {
     if (!element || !element.matches || !element.matches("button, [role='button']")) return false;
-    const raw=[element.getAttribute("aria-label")||"",element.getAttribute("title")||"",element.innerText||element.textContent||""].join(" ").replace(/\\s+/g," ").trim();
-    return MUTATING_CONTROL_LABEL.test(raw.replace(/\s*\([^)]*\)\s*$/,"").trim());
+    const candidates=[element.getAttribute("aria-label")||"",element.getAttribute("title")||"",element.innerText||element.textContent||""];
+    return candidates.some((value)=>MUTATING_CONTROL_LABEL.test(String(value).replace(/\s+/g," ").replace(/\s*\([^)]*\)\s*$/,"").trim()));
   }
   function enforceReadOnlyControls(root) {
     if(!root) return;

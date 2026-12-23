@@ -319,6 +319,9 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     await page.fill("#iea-signin-password", "ValidPass123!");
     await page.locator("#iea-signin-form button[type='submit']").click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+    await expect(page.locator("#root")).toBeVisible();
+    await expect(page).toHaveTitle(/Dashboard \| Institutional EA/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", target);
 
     // Sign out preserves theme preference
