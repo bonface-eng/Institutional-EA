@@ -170,9 +170,9 @@ async function installMockSupabase(page, options = {}) {
       positionsCount: 0,
       openPositions: 0,
       pendingOrders: 0,
-      dailyPnl: 0,
-      balance: 10000,
-      equity: 10000,
+      dailyPnl: null,
+      balance: null,
+      equity: null,
       currency: "USD",
       updatedAt: new Date().toISOString(),
     };
@@ -319,6 +319,10 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     await page.fill("#iea-signin-password", "ValidPass123!");
     await page.locator("#iea-signin-form button[type='submit']").click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+    await expect(page.locator("#root")).toBeVisible();
+    await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+    await expect(page).toHaveTitle(/Dashboard \| Institutional EA/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", target);
 
     // Sign out preserves theme preference
@@ -776,8 +780,28 @@ test.describe("Responsive layout across all required viewports", () => {
         await toggle.click();
         await expect(page.locator("#iea-mobile-menu")).toBeVisible();
         await page.locator("#iea-mobile-menu nav").getByRole("link", { name: "Features" }).click();
-        await expect(page).toHaveURL(/\/features$/);
+        await expect(page).toHaveURL(/features$/);
       }
     });
   }
+});
+
+
+test("signed-in web dashboard exposes no enabled trading mutation controls", async ({ page }) => {
+  await installMockSupabase(page);
+  await page.goto("/sign-in");
+  await page.fill("#iea-signin-email", "trader@example.com");
+  await page.fill("#iea-signin-password", "ValidPass123!");
+  await page.locator("#iea-signin-form button[type='submit']").click();
+  await expect(page).toHaveURL(/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+  const controls = page.locator('[data-iea-readonly-control="true"]');
+  await expect.poll(async () => controls.count()).toBeGreaterThan(0);
+  const states = await controls.evaluateAll((items) => items.map((item) => ({
+    disabled: item instanceof HTMLButtonElement ? item.disabled : item.getAttribute("aria-disabled") === "true",
+    ariaDisabled: item.getAttribute("aria-disabled"),
+  })));
+  expect(states.length).toBeGreaterThan(0);
+  expect(states.every((item) => item.disabled && item.ariaDisabled === "true")).toBe(true);
 });

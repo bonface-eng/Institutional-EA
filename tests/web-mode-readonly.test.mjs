@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const adapter=await readFile(new URL("../public/electron-api-web.js",import.meta.url),"utf8");
+const bundle=await readFile(new URL("../public/assets/index-a574b316.js",import.meta.url),"utf8");
+const api=await readFile(new URL("../api/[...path].js",import.meta.url),"utf8");
+const css=await readFile(new URL("../public/assets/index-1dd25618.css",import.meta.url),"utf8");
+test("web adapter is installed without runtime configuration and prevents browser mock mode",()=>{
+  assert.ok(adapter.includes("window.__IEA_WEB_MODE__ = true"));
+  assert.ok(!adapter.includes('if (typeof window.__IEA_CONFIG__ === "undefined") return;'));
+  assert.ok(bundle.includes('isElectron:()=>typeof window<"u"&&!!window.electronAPI&&!window.__IEA_WEB_MODE__'));
+});
+test("web account metrics contain no fabricated balance or equity defaults",()=>{
+  assert.ok(!adapter.includes("balance: 10000"));
+  assert.ok(!adapter.includes("equity: 10000"));
+  assert.ok(adapter.includes("Account metrics are unavailable."));
+  assert.ok(api.includes("balance:finiteNumberOrNull(account.balance)"));
+  assert.ok(api.includes("equity:finiteNumberOrNull(account.equity)"));
+});
+test("web trading controls are disabled and mutation requests fail closed",()=>{
+  assert.ok(adapter.includes("MUTATING_CONTROL_LABEL"));
+  assert.ok(adapter.includes("element.disabled=true"));
+  assert.ok(adapter.includes("data-iea-readonly-control"));
+  assert.ok(!adapter.includes("document.createElement(\"style\")"));
+  assert.ok(css.includes(".iea-web-read-only [data-iea-readonly-control=true]"));
+  assert.ok(adapter.includes('if (method !== "GET") {'));
+  assert.ok(adapter.includes("status:405"));
+  assert.ok(adapter.includes('error:"READ_ONLY_ENFORCED"'));
+});
+test("web authentication delegates to the active Supabase client rather than mock success",()=>{
+  assert.ok(adapter.includes("client.auth.signInWithPassword"));
+  assert.ok(adapter.includes("client.auth.signUp"));
+  assert.ok(adapter.includes("client.auth.signOut"));
+  assert.ok(adapter.includes("client.auth.resetPasswordForEmail"));
+});

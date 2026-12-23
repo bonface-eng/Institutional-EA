@@ -66,7 +66,7 @@ test("trading accounts use the deployed Supabase schema and exclude inactive or 
       broker_name: "Example Broker",
       server_name: "Example-Demo",
       currency: "USD",
-      account_type: "demo",
+      account_type: "hedging",
       is_active: 1,
       last_synced_at: "2026-12-22T10:00:00Z",
     },
@@ -80,4 +80,20 @@ test("trading accounts use the deployed Supabase schema and exclude inactive or 
   assert.equal(accounts[0].server_name, "Example-Demo");
   assert.equal(accounts[0].currency, "USD");
   assert.equal(accounts[0].last_synced_at, "2026-12-22T10:00:00Z");
+  assert.equal(accounts[0].is_active, 1);
+  assert.match(__testables.ACCOUNT_SELECT, /broker_name,server_name,currency,account_type,is_active,last_synced_at/);
+});
+
+
+test("missing account metrics remain unknown instead of becoming fabricated zero values", () => {
+  const metrics=__testables.transformBundle("metrics",{stats:{},account:{}});
+  assert.equal(metrics.balance,null);
+  assert.equal(metrics.equity,null);
+  assert.equal(metrics.dailyPnl,null);
+  assert.equal(metrics.positionsCount,null);
+  assert.equal(metrics.currency,null);
+});
+test("missing position and order arrays are treated as unavailable, not empty accounts", () => {
+  assert.throws(()=>__testables.transformBundle("positions",{}),/Position data is missing/);
+  assert.throws(()=>__testables.transformBundle("orders",{}),/Pending-order data is missing/);
 });

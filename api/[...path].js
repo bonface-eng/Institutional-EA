@@ -268,34 +268,31 @@ function buildUpstreamUrl(config, route, requestUrl) {
   return target;
 }
 
-function transformBundle(kind, body) {
-  const bundle = body && typeof body === "object" ? body : {};
-  if (kind === "metrics") {
-    const stats = bundle.stats || {};
-    const account = bundle.account || {};
-    return {
-      ...stats,
-      positionsCount: Number(stats.openPositionsCount || 0),
-      openPositions: Number(stats.openPositionsCount || 0),
-      pendingOrders: Number(stats.pendingOrdersCount || 0),
-      dailyPnl: Number(stats.todayPnl || 0),
-      balance: Number(account.balance || 0),
-      equity: Number(account.equity || 0),
-      currency: account.currency || stats.currency || "USD",
-      updatedAt: account.updatedAt || bundle.meta?.generatedAt || null,
-    };
+function finiteNumberOrNull(value) {
+  if(value===null || value===undefined || value==="") return null;
+  const number=Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+function transformBundle(kind,body) {
+  if(!body || typeof body!=="object" || Array.isArray(body)) throw new Error("Invalid read-only cloud bundle response");
+  const bundle=body;
+  if(kind==="metrics") {
+    const stats=bundle.stats && typeof bundle.stats==="object" ? bundle.stats : {};
+    const account=bundle.account && typeof bundle.account==="object" ? bundle.account : {};
+    return {...stats,positionsCount:finiteNumberOrNull(stats.openPositionsCount),openPositions:finiteNumberOrNull(stats.openPositionsCount),pendingOrders:finiteNumberOrNull(stats.pendingOrdersCount),dailyPnl:finiteNumberOrNull(stats.todayPnl),balance:finiteNumberOrNull(account.balance),equity:finiteNumberOrNull(account.equity),currency:account.currency ?? stats.currency ?? null,updatedAt:account.updatedAt ?? bundle.meta?.generatedAt ?? null};
   }
-  if (kind === "positions") {
-    const positions = Array.isArray(bundle.positions) ? bundle.positions : [];
-    return { positions, total: positions.length, currency: bundle.account?.currency || "USD", updatedAt: bundle.account?.updatedAt || null };
+  if(kind==="positions") {
+    if(!Array.isArray(bundle.positions)) throw new Error("Position data is missing from the read-only cloud bundle");
+    return {positions:bundle.positions,total:bundle.positions.length,currency:bundle.account?.currency ?? null,updatedAt:bundle.account?.updatedAt ?? null};
   }
-  if (kind === "orders") {
-    const orders = Array.isArray(bundle.orders) ? bundle.orders : [];
-    return { orders, total: orders.length, updatedAt: bundle.account?.updatedAt || null };
+  if(kind==="orders") {
+    if(!Array.isArray(bundle.orders)) throw new Error("Pending-order data is missing from the read-only cloud bundle");
+    return {orders:bundle.orders,total:bundle.orders.length,updatedAt:bundle.account?.updatedAt ?? null};
   }
-  if (kind === "trades") {
-    const trades = Array.isArray(bundle.trades) ? bundle.trades : Array.isArray(bundle.deals) ? bundle.deals : [];
-    return { trades, total: trades.length };
+  if(kind==="trades") {
+    const trades=Array.isArray(bundle.trades)?bundle.trades:Array.isArray(bundle.deals)?bundle.deals:null;
+    if(!trades) throw new Error("Trade-history data is missing from the upstream response");
+    return {trades,total:trades.length};
   }
   return bundle;
 }
@@ -510,6 +507,7 @@ export const __testables = {
   transformBundle,
   normalizeTradingAccount,
   filterOwnedActiveAccounts,
+  ACCOUNT_SELECT,
 };
 
 export default handler;
