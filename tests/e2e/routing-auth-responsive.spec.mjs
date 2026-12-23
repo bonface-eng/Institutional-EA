@@ -296,7 +296,33 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
   });
 
-  test("theme toggle switches and persists across landing, sign-in, reload, and dashboard", async ({ page }) => {
+  test("direct /dashboard navigation opens the real workstation for an authenticated session", async ({ page }) => {
+  await installMockSupabase(page, {
+    initialSession: {
+      access_token: "tok_existing",
+      user: { id: "u-1", email: "trader@example.com" },
+    },
+  });
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect(page.locator("#root")).toBeVisible();
+  await expect(page.locator("#iea-public-landing")).toBeHidden();
+  await expect(page.locator("#iea-header")).toBeHidden();
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+});
+
+test("direct /dashboard navigation sends signed-out visitors to sign-in, never the public landing", async ({ page }) => {
+  await installMockSupabase(page);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\\/sign-in\\?redirectTo=%2Fdashboard$/);
+  await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
+  await expect(page.locator("body")).toHaveClass(/iea-mode-auth/);
+  await expect(page.locator("#iea-public-landing")).toBeHidden();
+  await expect(page.locator("#root")).toBeHidden();
+});
+
+test("theme toggle switches and persists across landing, sign-in, reload, and dashboard", async ({ page }) => {
     await installMockSupabase(page);
     await page.goto("/");
     const initial = await page.locator("html").getAttribute("data-theme");
