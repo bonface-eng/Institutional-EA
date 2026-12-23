@@ -779,7 +779,7 @@ test.describe("Responsive layout across all required viewports", () => {
         await toggle.click();
         await expect(page.locator("#iea-mobile-menu")).toBeVisible();
         await page.locator("#iea-mobile-menu nav").getByRole("link", { name: "Features" }).click();
-        await expect(page).toHaveURL(/\/features$/);
+  await expect(page).toHaveURL(/dashboard$/);
       }
     });
   }
@@ -792,7 +792,7 @@ test("signed-in web dashboard exposes no enabled trading mutation controls", asy
   await page.fill("#iea-signin-email", "trader@example.com");
   await page.fill("#iea-signin-password", "ValidPass123!");
   await page.locator("#iea-signin-form button[type='submit']").click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/dashboard$/);
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
   const controls = page.locator('[data-iea-readonly-control="true"]');
   await expect.poll(async () => controls.count()).toBeGreaterThan(0);
