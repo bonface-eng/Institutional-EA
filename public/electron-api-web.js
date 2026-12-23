@@ -36,7 +36,7 @@
     let session = null;
     if (client && client.auth && typeof client.auth.getSession === "function") {
       const result = await client.auth.getSession();
-      if (result.error) return {configured:true,authenticated:false,user:null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Supabase session verification is unavailable."},connectivity:"offline",error:result.error.message || "Session verification failed."};
+      if (result.error) throw result.error;
       session = result.data && result.data.session ? result.data.session : null;
       window.__IEA_SUPABASE_SESSION = session;
     } else {
