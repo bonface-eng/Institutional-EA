@@ -527,9 +527,14 @@
       if (normalizedMethod !== "GET" && !(normalizedMethod === "POST" && allowedOperatorPosts.has(path))) {
         throw new Error("METHOD_NOT_ALLOWED: Only Start, Stop, Pause, and Resume are available in web mode.");
       }
+      const commandBody = { ...(body || {}) };
+      if (path === "/api/engine/start" || path === "/api/engine/stop") {
+        // This adapter is called only after the source UI's confirmation modal resolves.
+        commandBody.confirmed = true;
+      }
       const {data, response} = await gatewayFetch(apiPath || "/api/status", {
         method: normalizedMethod,
-        body: body || {},
+        body: commandBody,
       });
       if (!response || !response.ok) {
         throw new Error((data && (data.message || data.error)) || "Operator control request failed.");
