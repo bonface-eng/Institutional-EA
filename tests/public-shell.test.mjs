@@ -128,7 +128,9 @@ test("hero background video, poster, blur, solid overlay, and exact copy are pre
   assert.match(html, /poster="\/hero-poster\.jpg\?v=20261223"/);
   assert.match(html, /autoplay muted loop playsinline preload="auto"/);
   assert.match(html, /data-iea-hero-video-play/);
-  assert.match(html, /prefersReducedMotion \? 'muted loop playsinline preload="metadata"'/);
+  assert.match(html, /var heroVideoHtml = prefersReducedMotion\s*\?\s*""\s*:/);
+  assert.match(html, /var heroVideoPlayHtml = prefersReducedMotion\s*\?\s*""\s*:/);
+  assert.match(html, /heroVideoHtml \+/);
   assert.match(html, /filter:\s*blur\(3\.5px\)/);
   assert.match(html, /transform:\s*scale\(1\.06\)/);
   assert.match(html, /background-color:\s*rgba\(0,\s*0,\s*0,\s*0\.56\)/);
