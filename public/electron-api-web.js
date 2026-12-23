@@ -36,12 +36,12 @@
     let session = null;
     if (client && client.auth && typeof client.auth.getSession === "function") {
       const result = await client.auth.getSession();
-      if (!result.error && result.data && result.data.session) {
-        session = result.data.session;
-        window.__IEA_SUPABASE_SESSION = session;
-      }
+      if (result.error) throw result.error;
+      session = result.data && result.data.session ? result.data.session : null;
+      window.__IEA_SUPABASE_SESSION = session;
+    } else {
+      session = window.__IEA_SUPABASE_SESSION || null;
     }
-    if (!session) session = window.__IEA_SUPABASE_SESSION || null;
     if (!session || !session.access_token) {
       throw new Error("A valid Supabase session is required.");
     }
@@ -283,7 +283,8 @@
     // Get services status
     getServices: async () => {
       const {data} = await gatewayFetch("/status");
-      return data || {};
+      if (!data || typeof data !== "object") throw new Error("Service status is unavailable.");
+      return data;
     },
 
     // Get account metrics
@@ -514,12 +515,14 @@
 
     getControlConnectionInfo: async () => {
       const {data} = await gatewayFetch("/control-info");
-      return data || {baseUrl: apiBase, token: ""};
+      if (!data || typeof data !== "object") throw new Error("Control connection information is unavailable.");
+      return data;
     },
 
     getControlServiceStatus: async () => {
       const {data} = await gatewayFetch("/status");
-      return data || {status: "OFFLINE", lastError: "No response"};
+      if (!data || typeof data !== "object") throw new Error("Control-service status is unavailable.");
+      return data;
     },
 
     reconnectControlService: async () => {
@@ -793,21 +796,23 @@
   };
 
   // Disable visible trading and service mutation controls in web mode.
-  const MUTATING_CONTROL_LABEL = /^(?:start(?: engine| bot| trading| entries| demo)?(?:\\s*\\([^)]*\\))?|pause(?: trading| entries| new trade entries)?|resume(?: trading| entries| new trade entries)?|stop(?: engine| bot)?|close all(?: positions)?|emergency close all|confirm close all|buy|sell|place (?:market |pending )?order|modify position|close position|cancel(?: all| pending)?(?: order| orders)?|set break.?even|set trailing stop|restart services|reconnect(?: control service)?|connect mt5|disconnect(?: mt5| engine| telegram)?|deploy ea|launch mt5|save config(?:uration)?|clear logs|kill switch|emergency stop|pair telegram)$/i;
+  const MUTATING_CONTROL_LABEL = /^(?:start(?: engine| bot| trading| entries| demo)?(?:\s*\([^)]*\))?|pause(?: trading| entries| new trade entries)?|resume(?: trading| entries| new trade entries)?|stop(?: engine| bot)?|close all(?: positions)?|emergency close all|confirm close all|buy|sell|place (?:market |pending )?order|modify position|close position|cancel(?: all| pending)?(?: order| orders)?|set break.?even|set trailing stop|restart services|reconnect(?: control service)?|connect mt5|disconnect(?: mt5| engine| telegram)?|deploy ea|launch mt5|save config(?:uration)?|clear logs|kill switch|emergency stop|pair telegram)$/i;
   function isMutationControl(element) {
     if (!element || !element.matches || !element.matches("button, [role='button']")) return false;
     const raw=[element.getAttribute("aria-label")||"",element.getAttribute("title")||"",element.innerText||element.textContent||""].join(" ").replace(/\\s+/g," ").trim();
-    return MUTATING_CONTROL_LABEL.test(raw.replace(/\\s*\\([^)]*\\)\\s*$/,"").trim());
+    return MUTATING_CONTROL_LABEL.test(raw.replace(/\s*\([^)]*\)\s*$/,"").trim());
   }
   function enforceReadOnlyControls(root) {
-    if(!root || !root.querySelectorAll) return;
-    root.querySelectorAll("button, [role='button']").forEach((element)=>{
+    if(!root) return;
+    const disable=(element)=>{
       if(!isMutationControl(element)) return;
       if("disabled" in element && element.disabled!==true) element.disabled=true;
       if(element.getAttribute("aria-disabled")!=="true") element.setAttribute("aria-disabled","true");
       if(element.getAttribute("data-iea-readonly-control")!=="true") element.setAttribute("data-iea-readonly-control","true");
       if(!element.getAttribute("title")) element.setAttribute("title","Disabled in the read-only web dashboard. Use the desktop application for trading actions.");
-    });
+    };
+    if(root.matches) disable(root);
+    if(root.querySelectorAll) root.querySelectorAll("button, [role='button']").forEach(disable);
   }
   function installReadOnlyControls() {
     if(!document.body || document.body.getAttribute("data-iea-readonly-installed")==="true") return;
