@@ -36,7 +36,7 @@
     let session = null;
     if (client && client.auth && typeof client.auth.getSession === "function") {
       const result = await client.auth.getSession();
-      if (result.error) throw result.error;
+      if (result.error) return {configured:true,authenticated:false,user:null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Supabase session verification is unavailable."},connectivity:"offline",error:result.error.message || "Session verification failed."};
       session = result.data && result.data.session ? result.data.session : null;
       window.__IEA_SUPABASE_SESSION = session;
     } else {
@@ -52,7 +52,12 @@
   async function gatewayFetch(endpoint, init = {}) {
     const url = buildUrl(endpoint);
     const method = String(init.method || "GET").toUpperCase();
-    if (method !== "GET") throw new Error("READ_ONLY_ENFORCED: Trading and service mutations are disabled in the web dashboard.");
+    if (method !== "GET") {
+      const response = new Response(JSON.stringify({error:"READ_ONLY_ENFORCED",message:"Trading and service mutations are disabled in the web dashboard."}), {
+        status:405, headers:{"Content-Type":"application/json"},
+      });
+      return {response,text:await response.clone().text(),data:await response.json(),url};
+    }
 
     let token;
     try {
@@ -68,21 +73,18 @@
     const headers = new Headers(init.headers || {});
     headers.set("Accept", "application/json");
     headers.set("Authorization", "Bearer " + token);
-    const response = await fetch(url, {
-      method: "GET",
-      headers,
-      credentials: "same-origin",
-      cache: "no-store",
-    });
+    let response;
+    try {
+      response = await fetch(url, {method:"GET",headers,credentials:"same-origin",cache:"no-store"});
+    } catch (error) {
+      const message = error && error.message ? error.message : "The read-only service is unavailable.";
+      response = new Response(JSON.stringify({error:"UPSTREAM_UNAVAILABLE",message}),{status:503,headers:{"Content-Type":"application/json"}});
+    }
     const text = await response.text();
     let data;
-    try { data = text ? JSON.parse(text) : null; } catch { data = { error: "INVALID_JSON_RESPONSE" }; }
-    if (!response.ok) {
-      const reason = data && (data.message || data.error) ? (data.message || data.error) : "Read-only API request failed.";
-      throw new Error(String(reason) + " (HTTP " + response.status + ")");
-    }
-    if (data === null || typeof data !== "object") throw new Error("The read-only API returned no usable data.");
-    return { response, text, data, url };
+    try { data = text ? JSON.parse(text) : {error:"EMPTY_RESPONSE"}; } catch { data = {error:"INVALID_JSON_RESPONSE"}; }
+    if (data === null || typeof data !== "object") data = {error:"INVALID_RESPONSE"};
+    return {response,text,data,url};
   }
 
   // Poll the authenticated read-only API and fan out dashboard events.
@@ -222,8 +224,7 @@
     // Bot state
     getBotState: async () => {
       const {data} = await gatewayFetch("/status");
-      if (!data || typeof data !== "object") throw new Error("Engine status is unavailable.");
-      return data;
+      return data || {error:"Engine status is unavailable."};
     },
 
     // Start bot (requires trader role + TRADING_ENABLED=true on gateway)
@@ -283,29 +284,25 @@
     // Get services status
     getServices: async () => {
       const {data} = await gatewayFetch("/status");
-      if (!data || typeof data !== "object") throw new Error("Service status is unavailable.");
-      return data;
+      return data || {error:"Service status is unavailable."};
     },
 
     // Get account metrics
     getAccountMetrics: async () => {
       const {data} = await gatewayFetch("/metrics");
-      if (!data || typeof data !== "object") throw new Error("Account metrics are unavailable.");
-      return data;
+      return data || {error:"Account metrics are unavailable."};
     },
 
     // Get positions
     getPositions: async () => {
       const {data} = await gatewayFetch("/positions");
-      if (!data || !Array.isArray(data.positions)) throw new Error("Position data is unavailable.");
-      return data;
+      return data || {error:"Position data is unavailable."};
     },
 
     // Get logs (limited)
     getLogs: async (limit) => {
       const {data} = await gatewayFetch(`/logs?limit=${limit || 100}`);
-      if (!data || !Array.isArray(data.logs)) throw new Error("Log data is unavailable.");
-      return data;
+      return data || {error:"Log data is unavailable."};
     },
 
     // Save log export
@@ -383,8 +380,7 @@
 
     getPendingOrders: async () => {
       const {data} = await gatewayFetch("/pending-orders");
-      if (!data || !Array.isArray(data.orders)) throw new Error("Pending-order data is unavailable.");
-      return data;
+      return data || {error:"Pending-order data is unavailable."};
     },
 
     placePendingOrder: async (order) => {
@@ -503,26 +499,19 @@
 
     // Local Control Service HTTP/SSE Bridge
     controlRequest: async (method, apiPath, body) => {
-      if (String(method || "GET").toUpperCase() !== "GET") {
-        throw new Error("READ_ONLY_ENFORCED: Trading and service controls are disabled in web mode.");
-      }
-      const {data, response} = await gatewayFetch(apiPath || "/api/status");
-      if (!response || !response.ok) {
-        throw new Error((data && (data.message || data.error)) || "Read-only API request failed.");
-      }
+      if (String(method || "GET").toUpperCase() !== "GET") return {ok:false,error:"READ_ONLY_ENFORCED",message:"Trading and service controls are disabled in web mode."};
+      const {data} = await gatewayFetch(apiPath || "/api/status");
       return data;
     },
 
     getControlConnectionInfo: async () => {
       const {data} = await gatewayFetch("/control-info");
-      if (!data || typeof data !== "object") throw new Error("Control connection information is unavailable.");
-      return data;
+      return data || {error:"Control connection information is unavailable."};
     },
 
     getControlServiceStatus: async () => {
       const {data} = await gatewayFetch("/status");
-      if (!data || typeof data !== "object") throw new Error("Control-service status is unavailable.");
-      return data;
+      return data || {error:"Control-service status is unavailable."};
     },
 
     reconnectControlService: async () => {
@@ -768,9 +757,9 @@
       return result.error ? {ok:false,message:result.error.message} : {ok:true};
     },
     cloudRefresh: async () => window.electronAPI.cloudGetState(),
-    cloudGetPayments: async () => {throw new Error("Payment history is unavailable through the read-only dashboard adapter.");},
+    cloudGetPayments: async () => ({ok:false,payments:null,error:"Payment history is unavailable through the read-only dashboard adapter."}),
     cloudSubmitPayment: async () => ({ok:false,message:"Payment operations are unavailable in web dashboard mode."}),
-    cloudGetDevices: async () => {throw new Error("Device management is unavailable through the read-only dashboard adapter.");},
+    cloudGetDevices: async () => ({ok:false,devices:null,error:"Device management is unavailable through the read-only dashboard adapter."}),
     cloudRevokeDevice: async () => ({ok:false,message:"Device management is unavailable in web dashboard mode."}),
     cloudOpenExternalPortal: async (routePath) => {
       const path=String(routePath || "/").startsWith("/") ? String(routePath || "/") : "/"+String(routePath);
