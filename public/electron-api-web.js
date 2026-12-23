@@ -713,7 +713,7 @@
         return {configured:false,authenticated:false,user:null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Website authentication is not configured."},connectivity:"offline"};
       }
       const result = await client.auth.getSession();
-      if (result.error) throw result.error;
+      if (result.error) return {configured:true,authenticated:false,user:null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Supabase session verification is unavailable."},connectivity:"offline",error:result.error.message || "Session verification failed."};
       const session = result.data && result.data.session ? result.data.session : null;
       return {configured:true,authenticated:Boolean(session),user:session ? session.user : null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Plan access is verified by the website entitlement service."},connectivity:"online"};
     },
