@@ -321,6 +321,7 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
     await expect(page.locator("#root")).toBeVisible();
+    await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
     await expect(page).toHaveTitle(/Dashboard \| Institutional EA/);
     await expect(page.locator("html")).toHaveAttribute("data-theme", target);
 
@@ -794,6 +795,7 @@ test("signed-in web dashboard exposes no enabled trading mutation controls", asy
   await page.locator("#iea-signin-form button[type='submit']").click();
   await expect(page).toHaveURL(/dashboard$/);
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
   const controls = page.locator('[data-iea-readonly-control="true"]');
   await expect.poll(async () => controls.count()).toBeGreaterThan(0);
   const states = await controls.evaluateAll((items) => items.map((item) => ({
