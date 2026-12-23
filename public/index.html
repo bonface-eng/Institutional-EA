@@ -2050,14 +2050,19 @@
             );
           } catch (_) {}
 
+          var heroVideoHtml = prefersReducedMotion
+            ? ""
+            : '<video class="iea-hero-video" autoplay muted loop playsinline preload="auto" poster="/hero-poster.jpg?v=20261223" aria-hidden="true" data-iea-hero-video>' +
+                '<source src="/Instituitional%20EA%20hero.mp4?v=20261223" type="video/mp4" />' +
+              '</video>';
+          var heroVideoPlayHtml = prefersReducedMotion
+            ? ""
+            : '<button type="button" class="iea-hero-video-play" data-iea-hero-video-play hidden>Play background video</button>';
+
           var heroMediaHtml =
             '<div class="iea-hero-media" aria-hidden="true">' +
               '<img class="iea-hero-poster" src="/hero-poster.jpg?v=20261223" alt="" decoding="async" fetchpriority="high" />' +
-              '<video class="iea-hero-video" ' +
-                (prefersReducedMotion ? 'muted loop playsinline preload="metadata"' : 'autoplay muted loop playsinline preload="auto"') +
-                ' poster="/hero-poster.jpg?v=20261223" aria-hidden="true" data-iea-hero-video>' +
-                '<source src="/Instituitional%20EA%20hero.mp4?v=20261223" type="video/mp4" />' +
-              '</video>' +
+              heroVideoHtml +
             '</div>' +
             '<div class="iea-hero-overlay" aria-hidden="true"></div>';
 
@@ -2070,7 +2075,7 @@
                 '<p class="iea-hero-subtitle">Institutional EA connects to your MetaTrader 5 account to scan market structure, manage position risk automatically, and give you clear, real-time oversight from one clean dashboard.</p>' +
                 '<div class="iea-hero-actions">' + primaryCta + '</div>' +
                 '<p class="iea-hero-note">Starts in practice mode by default. You stay in control at every step.</p>' +
-                '<button type="button" class="iea-hero-video-play" data-iea-hero-video-play hidden>Play background video</button>' +
+                heroVideoPlayHtml +
               '</div>' +
             '</section>' +
 
