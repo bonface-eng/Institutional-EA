@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { URL } from "node:url";
 
 const READ_ONLY = new Map([
@@ -283,6 +284,33 @@ async function fetchVpsJson(config, accountId, path, timeoutMs = 12000) {
 }
 
 
+async function insertOperatorAudit(config, accessToken, userId, accountId, action, eventType, resultStatus, requestId, engineState = null, details = "") {
+  const response = await fetch(config.supabaseUrl + "/rest/v1/iea_operator_command_audit", {
+    method: "POST",
+    headers: {
+      apikey: config.supabaseKey,
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      request_id: requestId,
+      user_id: userId,
+      account_id: accountId,
+      action,
+      event_type: eventType,
+      result_status: resultStatus,
+      engine_state: engineState ? String(engineState).slice(0, 80) : null,
+      details: String(details || "").slice(0, 1000),
+    }),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("Could not persist operator command audit event" + (detail ? ": " + detail.slice(0, 300) : ""));
+  }
+}
+
 async function fetchVpsCommand(config, accountId, operatorUserId, path, body, timeoutMs = 15000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -527,7 +555,21 @@ async function handler(req, res) {
     try { body = await readJsonBody(req); } catch (error) {
       return json(res, error.message === "REQUEST_BODY_TOO_LARGE" ? 413 : 400, { error: error.message || "INVALID_JSON_BODY" });
     }
+    const requestId = randomUUID();
+    try {
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "REQUESTED", "REQUESTED", requestId, null, "Supabase operator command accepted by gateway"
+      );
+    } catch {
+      return json(res, 503, { error: "OPERATOR_AUDIT_UNAVAILABLE", message: "The command was not sent because its audit record could not be saved." });
+    }
+
     if (controlAction.confirmationRequired && body.confirmed !== true) {
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "RESULT", "FAILED", requestId, null, "Rejected: explicit UI confirmation was not supplied"
+      ).catch(() => {});
       return json(res, 400, { error: "CONFIRMATION_REQUIRED" });
     }
     try {
@@ -538,8 +580,18 @@ async function handler(req, res) {
         controlAction.upstream,
         controlAction.confirmationRequired ? { confirmed: true } : {}
       );
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "RESULT", result.success === false ? "FAILED" : "SUCCESS", requestId,
+        result.state || null, result.message || "VPS command returned"
+      ).catch(() => {});
       return json(res, result.success === false ? 409 : 200, sanitize(result));
     } catch (error) {
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "RESULT", "FAILED", requestId, null,
+        error?.payload?.error || error?.message || "VPS control endpoint unavailable"
+      ).catch(() => {});
       const status = Number(error?.statusCode || 503);
       return json(res, status === 401 || status === 403 ? 503 : status, {
         error: "VPS_CONTROL_UNAVAILABLE",
