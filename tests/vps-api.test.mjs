@@ -23,6 +23,17 @@ test("mutating and unknown routes are not mapped", () => {
   assert.equal(__testables.resolveRoute("/api/accounts/abc-123/close"), null);
 });
 
+test("only the four explicitly allowlisted operator control routes resolve", () => {
+  assert.equal(__testables.resolveOperatorAction("/api/engine/start").action, "start");
+  assert.equal(__testables.resolveOperatorAction("/api/engine/stop").action, "stop");
+  assert.equal(__testables.resolveOperatorAction("/api/engine/pause").action, "pause");
+  assert.equal(__testables.resolveOperatorAction("/api/engine/resume").action, "resume");
+  assert.equal(__testables.resolveOperatorAction("/api/engine/restart"), null);
+  assert.equal(__testables.resolveOperatorAction("/api/mt5/connect"), null);
+  assert.equal(__testables.resolveOperatorAction("/api/trades/close"), null);
+});
+
+
 test("sensitive upstream fields are removed and account identifiers masked", () => {
   const safe = __testables.sanitize({
     account_number: "123456789",
