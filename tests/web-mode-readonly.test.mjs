@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 const adapter=await readFile(new URL("../public/electron-api-web.js",import.meta.url),"utf8");
 const bundle=await readFile(new URL("../public/assets/index-a574b316.js",import.meta.url),"utf8");
 const api=await readFile(new URL("../api/[...path].js",import.meta.url),"utf8");
+const css=await readFile(new URL("../public/assets/index-1dd25618.css",import.meta.url),"utf8");
 test("web adapter is installed without runtime configuration and prevents browser mock mode",()=>{
   assert.ok(adapter.includes("window.__IEA_WEB_MODE__ = true"));
   assert.ok(!adapter.includes('if (typeof window.__IEA_CONFIG__ === "undefined") return;'));
@@ -21,7 +22,7 @@ test("web trading controls are disabled and mutation requests fail closed",()=>{
   assert.ok(adapter.includes("element.disabled=true"));
   assert.ok(adapter.includes("data-iea-readonly-control"));
   assert.ok(!adapter.includes("document.createElement(\"style\")"));
-  assert.ok((await readFile(new URL("../public/assets/index-1dd25618.css",import.meta.url),"utf8")).includes(".iea-web-read-only [data-iea-readonly-control=true]"));
+  assert.ok(css.includes(".iea-web-read-only [data-iea-readonly-control=true]"));
   assert.ok(adapter.includes('if (method !== "GET") {'));
   assert.ok(adapter.includes("status:405"));
   assert.ok(adapter.includes('error:"READ_ONLY_ENFORCED"'));
