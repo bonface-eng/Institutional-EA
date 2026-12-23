@@ -224,6 +224,17 @@ test("user-visible copy contains no developer-facing jargon", () => {
   assert.doesNotMatch(html.replace(/flowType:\s*"pkce"/g, ""), /pkce/i);
 });
 
+test("Supabase auth events are subscribed before session restoration and win restore races", () => {
+  const subscriptionIndex = html.indexOf("supa.auth.onAuthStateChange(function (event, session)");
+  const restoreIndex = html.indexOf("var response = await supa.auth.getSession()");
+  assert.ok(subscriptionIndex >= 0 && restoreIndex >= 0);
+  assert.ok(subscriptionIndex < restoreIndex, "auth listener must be installed before getSession()");
+  assert.match(html, /var authStateRevision = 0/);
+  assert.match(html, /event === "INITIAL_SESSION"/);
+  assert.match(html, /authStateRevision === restoreRevision/);
+  assert.match(html, /Fail closed only when Supabase has not supplied a newer auth event/);
+});
+
 test("dashboard remains gated behind a valid Supabase session with safe redirectTo", () => {
   assert.match(html, /window\.__IEA_SUPABASE_SESSION = session/);
   assert.match(html, /showOnly\("dashboard"\)/);
