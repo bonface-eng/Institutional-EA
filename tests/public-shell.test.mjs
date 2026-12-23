@@ -11,6 +11,7 @@ const localMgrJs = await readFile(new URL("../public/local-service-manager.js", 
 const adapter = await readFile(new URL("../public/electron-api-web.js", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 const build = await readFile(new URL("../scripts/build-static.mjs", import.meta.url), "utf8");
+const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
 const REQUIRED_ROUTES = [
   "/sign-in",
@@ -289,4 +290,14 @@ test("all public marketing and legal routes define real content and aliases", ()
   for (const alias of ["/home", "/index.html", "/login", "/signin", "/signup", "/register", "/auth/sign-in", "/auth/sign-up", "/docs"]) {
     assert.ok(html.includes('"' + alias + '":'), "missing route alias " + alias);
   }
+});
+
+
+test("local dev startup generates Supabase runtime config from .env before serving the app", () => {
+  assert.match(packageJson.scripts.dev, /node scripts\/build-static\.mjs && node server\.mjs/);
+  assert.match(build, /resolve\(process\.cwd\(\), "\.env\.local"\)/);
+  assert.match(build, /resolve\(process\.cwd\(\), "\.env"\)/);
+  assert.match(build, /VITE_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(build, /SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(build, /window\.__IEA_CONFIG__ = /);
 });

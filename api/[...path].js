@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { URL } from "node:url";
 
 const READ_ONLY = new Map([
@@ -46,6 +47,18 @@ const ACCOUNT_ROUTE_MAP = new Map([
 ]);
 
 const ACCOUNT_SELECT = "id,user_id,account_number,broker_name,server_name,currency,account_type,is_active,last_synced_at,created_at";
+
+const OPERATOR_CONTROL_ACTIONS = new Map([
+  ["/api/engine/start", { action: "start", upstream: "/api/engine/start", confirmationRequired: true }],
+  ["/api/engine/stop", { action: "stop", upstream: "/api/engine/stop", confirmationRequired: true }],
+  ["/api/engine/pause", { action: "pause", upstream: "/api/engine/pause", confirmationRequired: false }],
+  ["/api/engine/resume", { action: "resume", upstream: "/api/engine/resume", confirmationRequired: false }],
+]);
+
+function resolveOperatorAction(path) {
+  return OPERATOR_CONTROL_ACTIONS.get(path) || null;
+}
+
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -133,6 +146,7 @@ function configFromEnv(requireVps = true) {
     || "";
   const vpsBase = String(process.env.VPS_ENGINE_BASE_URL || "").replace(/\/+$/, "");
   const vpsKey = process.env.VPS_ENGINE_API_KEY || "";
+  const operatorAccountId = String(process.env.IEA_OPERATOR_ACCOUNT_ID || "").trim();
   if (!supabaseUrl || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)) {
     throw new Error("SUPABASE_URL is missing or invalid");
   }
@@ -140,7 +154,10 @@ function configFromEnv(requireVps = true) {
   if (requireVps && (!vpsBase || !/^https:\/\//i.test(vpsBase) || !vpsKey || vpsKey.length < 32)) {
     throw new Error("VPS_ENGINE_BASE_URL and a 32+ character VPS_ENGINE_API_KEY are required");
   }
-  return { supabaseUrl, supabaseKey, vpsBase, vpsKey };
+  if (requireVps && !/^[A-Za-z0-9_-]{3,80}$/.test(operatorAccountId)) {
+    throw new Error("IEA_OPERATOR_ACCOUNT_ID is missing or invalid");
+  }
+  return { supabaseUrl, supabaseKey, vpsBase, vpsKey, operatorAccountId };
 }
 
 async function fetchJson(url, options, timeoutMs = 10000) {
@@ -167,8 +184,25 @@ async function verifyUser(config, accessToken) {
     },
   });
   if (!result.response.ok || !result.data?.id) return null;
+  if (result.data.email && !result.data.email_confirmed_at && !result.data.confirmed_at) return null;
   return result.data;
 }
+
+async function verifyOperator(config, accessToken) {
+  const result = await fetchJson(config.supabaseUrl + "/rest/v1/rpc/is_iea_operator", {
+    method: "POST",
+    headers: {
+      apikey: config.supabaseKey,
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: "{}",
+  });
+  if (!result.response.ok) throw new Error("Could not verify Institutional EA operator access");
+  return result.data === true;
+}
+
 
 async function getOwnedAccounts(config, accessToken, userId) {
   const endpoint = new URL("/rest/v1/trading_accounts", config.supabaseUrl);
@@ -247,6 +281,80 @@ async function fetchVpsJson(config, accountId, path, timeoutMs = 12000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+
+async function insertOperatorAudit(config, accessToken, userId, accountId, action, eventType, resultStatus, requestId, engineState = null, details = "") {
+  const response = await fetch(config.supabaseUrl + "/rest/v1/iea_operator_command_audit", {
+    method: "POST",
+    headers: {
+      apikey: config.supabaseKey,
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      request_id: requestId,
+      user_id: userId,
+      account_id: accountId,
+      action,
+      event_type: eventType,
+      result_status: resultStatus,
+      engine_state: engineState ? String(engineState).slice(0, 80) : null,
+      details: String(details || "").slice(0, 1000),
+    }),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("Could not persist operator command audit event" + (detail ? ": " + detail.slice(0, 300) : ""));
+  }
+}
+
+async function fetchVpsCommand(config, accountId, operatorUserId, path, body, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(new URL(path, config.vpsBase), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + config.vpsKey,
+        "X-IEA-Account-Id": accountId,
+        "X-IEA-Operator-User-Id": operatorUserId,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "Cache-Control": "no-store",
+      },
+      body: JSON.stringify(body || {}),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const raw = await response.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+    if (!response.ok || data === null) {
+      const error = new Error("VPS control endpoint failed with HTTP " + response.status);
+      error.statusCode = response.status;
+      error.payload = data;
+      throw error;
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readJsonBody(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  if (typeof req.body === "string") {
+    try { return JSON.parse(req.body || "{}"); } catch { throw new Error("INVALID_JSON_BODY"); }
+  }
+  let raw = "";
+  for await (const chunk of req) {
+    raw += Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk);
+    if (raw.length > 16384) throw new Error("REQUEST_BODY_TOO_LARGE");
+  }
+  try { return raw ? JSON.parse(raw) : {}; } catch { throw new Error("INVALID_JSON_BODY"); }
 }
 
 function buildUpstreamUrl(config, route, requestUrl) {
@@ -349,53 +457,54 @@ async function streamSse(res, upstreamResponse) {
 }
 
 async function handler(req, res) {
-  if (req.method !== "GET") return json(res, 405, { error: "READ_ONLY_ENFORCED" });
-  if (!originAllowed(req)) return json(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
-
   let requestUrl;
-  try {
-    requestUrl = new URL(req.url, "https://" + (req.headers.host || "institutionalea.com"));
-  } catch {
-    return json(res, 400, { error: "INVALID_URL" });
-  }
+  try { requestUrl = new URL(req.url, "https://" + (req.headers.host || "institutionalea.com")); }
+  catch { return json(res, 400, { error: "INVALID_URL" }); }
 
   const path = requestUrl.pathname;
-  if (path !== "/api/accounts" && path !== "/api/control-info" && !resolveRoute(path)) {
+  const controlAction = resolveOperatorAction(path);
+  const route = resolveRoute(path);
+  if (req.method !== "GET" && !(req.method === "POST" && controlAction)) {
+    return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
+  }
+  if (!originAllowed(req)) return json(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
+  if (path !== "/api/accounts" && path !== "/api/control-info" && !route && !controlAction) {
     return json(res, 404, { error: "NOT_FOUND" });
   }
 
   const accessToken = bearerToken(req);
   if (!accessToken) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
 
-  let config;
-  const needsVps = path !== "/api/accounts" && path !== "/api/control-info";
-  try { config = configFromEnv(needsVps); } catch (error) {
+  let baseConfig;
+  try { baseConfig = configFromEnv(false); } catch (error) {
     return json(res, 503, { error: "SERVER_CONFIGURATION_ERROR", message: error.message });
   }
 
   let user;
-  try { user = await verifyUser(config, accessToken); } catch {
+  try { user = await verifyUser(baseConfig, accessToken); } catch {
     return json(res, 401, { error: "INVALID_SESSION" });
   }
   if (!user) return json(res, 401, { error: "INVALID_SESSION" });
 
-  let entitlement;
-  try { entitlement = await getEntitlement(config, accessToken); } catch {
-    return json(res, 503, { error: "ENTITLEMENT_VERIFICATION_UNAVAILABLE" });
-  }
-  const entitled = entitlement.authenticated === true && ["trialing", "active"].includes(String(entitlement.status || "").toLowerCase());
-  if (!entitled) return json(res, 403, { error: "ACTIVE_ENTITLEMENT_REQUIRED", entitlementStatus: entitlement.status || "none" });
-
-  if (path === "/api/control-info") {
-    return json(res, 200, { baseUrl: "https://" + req.headers.host, token: null, transport: "same-origin-read-only" });
+  let operator = false;
+  try { operator = await verifyOperator(baseConfig, accessToken); } catch {
+    return json(res, 503, { error: "OPERATOR_VERIFICATION_UNAVAILABLE" });
   }
 
-  let accounts;
-  try { accounts = await getOwnedAccounts(config, accessToken, user.id); } catch {
-    return json(res, 503, { error: "ACCOUNT_OWNERSHIP_VERIFICATION_UNAVAILABLE" });
-  }
-
-  if (path === "/api/accounts") {
+  if (path === "/api/accounts" && !operator) {
+    let entitlement;
+    try { entitlement = await getEntitlement(baseConfig, accessToken); } catch {
+      return json(res, 503, { error: "ENTITLEMENT_VERIFICATION_UNAVAILABLE" });
+    }
+    const entitled = entitlement.authenticated === true
+      && ["trialing", "active"].includes(String(entitlement.status || "").toLowerCase());
+    if (!entitled) {
+      return json(res, 403, { error: "ACTIVE_ENTITLEMENT_REQUIRED", entitlementStatus: entitlement.status || "none" });
+    }
+    let accounts;
+    try { accounts = await getOwnedAccounts(baseConfig, accessToken, user.id); } catch {
+      return json(res, 503, { error: "ACCOUNT_OWNERSHIP_VERIFICATION_UNAVAILABLE" });
+    }
     return json(res, 200, {
       accounts: accounts.map((account) => ({
         id: account.id,
@@ -410,28 +519,98 @@ async function handler(req, res) {
     });
   }
 
-  const route = resolveRoute(path);
-  const requestedAccountId = route.accountId || requestUrl.searchParams.get("accountId");
-  let account;
-  if (requestedAccountId) {
-    account = accounts.find((item) => item.id === requestedAccountId);
-    if (!account) return json(res, 403, { error: "ACCOUNT_ACCESS_DENIED" });
-  } else {
-    if (accounts.length === 0) return json(res, 409, { error: "TRADING_ACCOUNT_NOT_PROVISIONED" });
-    if (accounts.length > 1) return json(res, 409, { error: "ACCOUNT_SELECTION_REQUIRED" });
-    account = accounts[0];
+  if (!operator) return json(res, 403, { error: "OPERATOR_ACCESS_REQUIRED" });
+
+  let config;
+  try { config = configFromEnv(true); } catch (error) {
+    return json(res, 503, { error: "SERVER_CONFIGURATION_ERROR", message: error.message });
+  }
+  const accountId = config.operatorAccountId;
+
+  if (path === "/api/accounts") {
+    return json(res, 200, {
+      accounts: [{
+        id: accountId,
+        account_number: "",
+        broker_name: null,
+        server_name: null,
+        currency: null,
+        account_type: "operator-configured",
+        last_synced_at: null,
+      }],
+      timestamp: new Date().toISOString(),
+    });
   }
 
-  if (isChartPath(path, route) && entitlement.chart_access !== true) {
-    return json(res, 403, { error: "CHART_ACCESS_NOT_INCLUDED" });
+  if (path === "/api/control-info") {
+    return json(res, 200, {
+      baseUrl: "https://" + req.headers.host,
+      token: null,
+      transport: "same-origin-supabase-operator-only",
+    });
+  }
+
+  if (controlAction) {
+    let body;
+    try { body = await readJsonBody(req); } catch (error) {
+      return json(res, error.message === "REQUEST_BODY_TOO_LARGE" ? 413 : 400, { error: error.message || "INVALID_JSON_BODY" });
+    }
+    const requestId = randomUUID();
+    try {
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "REQUESTED", "REQUESTED", requestId, null, "Supabase operator command accepted by gateway"
+      );
+    } catch {
+      return json(res, 503, { error: "OPERATOR_AUDIT_UNAVAILABLE", message: "The command was not sent because its audit record could not be saved." });
+    }
+
+    if (controlAction.confirmationRequired && body.confirmed !== true) {
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "RESULT", "FAILED", requestId, null, "Rejected: explicit UI confirmation was not supplied"
+      ).catch(() => {});
+      return json(res, 400, { error: "CONFIRMATION_REQUIRED" });
+    }
+    try {
+      const result = await fetchVpsCommand(
+        config,
+        accountId,
+        user.id,
+        controlAction.upstream,
+        controlAction.confirmationRequired ? { confirmed: true } : {}
+      );
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "RESULT", result.success === false ? "FAILED" : "SUCCESS", requestId,
+        result.state || null, result.message || "VPS command returned"
+      ).catch(() => {});
+      return json(res, result.success === false ? 409 : 200, sanitize(result));
+    } catch (error) {
+      await insertOperatorAudit(
+        config, accessToken, user.id, accountId, controlAction.action,
+        "RESULT", "FAILED", requestId, null,
+        error?.payload?.error || error?.message || "VPS control endpoint unavailable"
+      ).catch(() => {});
+      const status = Number(error?.statusCode || 503);
+      return json(res, status === 401 || status === 403 ? 503 : status, {
+        error: "VPS_CONTROL_UNAVAILABLE",
+        message: error?.payload?.error || error?.message || "The VPS control endpoint is unavailable",
+      });
+    }
+  }
+
+  const requestedAccountId = route.accountId || requestUrl.searchParams.get("accountId");
+  if (requestedAccountId && requestedAccountId !== accountId) {
+    return json(res, 403, { error: "ACCOUNT_ACCESS_DENIED" });
   }
 
   if (route.kind === "dashboard") {
     try {
       const results = await Promise.all([
-        fetchVpsJson(config, account.id, "/api/status"),
-        fetchVpsJson(config, account.id, "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1"),
-        fetchVpsJson(config, account.id, "/api/logs?limit=50"),
+        fetchVpsJson(config, accountId, "/api/status"),
+        fetchVpsJson(config, accountId, "/api/mobile-sync/cloud-bundle?candles=0&drawings=0&limit=1"),
+        fetchVpsJson(config, accountId, "/api/logs?limit=50"),
       ]);
       const status = results[0];
       const bundle = results[1];
@@ -445,7 +624,7 @@ async function handler(req, res) {
         fetchedAt: new Date().toISOString(),
       }));
     } catch {
-      return json(res, 503, { error: "VPS_UNAVAILABLE", message: "The VPS read-only gateway is unavailable" });
+      return json(res, 503, { error: "VPS_UNAVAILABLE", message: "The VPS monitoring gateway is unavailable" });
     }
   }
 
@@ -460,7 +639,7 @@ async function handler(req, res) {
       method: "GET",
       headers: {
         Authorization: "Bearer " + config.vpsKey,
-        "X-IEA-Account-Id": account.id,
+        "X-IEA-Account-Id": accountId,
         Accept: route.kind === "sse" ? "text/event-stream" : "application/json",
         "Cache-Control": "no-store",
       },
@@ -474,7 +653,7 @@ async function handler(req, res) {
       try { detail = JSON.parse(raw); } catch {}
       return json(res, upstream.status === 401 || upstream.status === 403 ? 503 : upstream.status, {
         error: "VPS_GATEWAY_ERROR",
-        message: detail.error || "The VPS read-only gateway rejected the request",
+        message: detail.error || "The VPS monitoring gateway rejected the request",
       });
     }
 
@@ -490,7 +669,7 @@ async function handler(req, res) {
     if (!res.writableEnded) {
       return json(res, 503, {
         error: "VPS_UNAVAILABLE",
-        message: error?.name === "AbortError" ? "The VPS request timed out" : "The VPS read-only gateway is unavailable",
+        message: error?.name === "AbortError" ? "The VPS request timed out" : "The VPS monitoring gateway is unavailable",
       });
     }
   } finally {
@@ -500,6 +679,8 @@ async function handler(req, res) {
 
 export const __testables = {
   READ_ONLY,
+  OPERATOR_CONTROL_ACTIONS,
+  resolveOperatorAction,
   ACCOUNT_ROUTE_MAP,
   accountIdFromPath,
   resolveRoute,
