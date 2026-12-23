@@ -807,9 +807,6 @@
     if(!document.body || document.body.getAttribute("data-iea-readonly-installed")==="true") return;
     document.body.setAttribute("data-iea-readonly-installed","true");
     document.body.classList.add("iea-web-read-only");
-    const style=document.createElement("style");
-    style.textContent=".iea-web-read-only [data-iea-readonly-control='true']{opacity:.42!important;cursor:not-allowed!important;filter:saturate(.45)}";
-    document.head.appendChild(style);
     enforceReadOnlyControls(document.body);
     const observer=new MutationObserver((records)=>{
       for(const record of records) {

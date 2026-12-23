@@ -20,6 +20,8 @@ test("web trading controls are disabled and mutation requests fail closed",()=>{
   assert.ok(adapter.includes("MUTATING_CONTROL_LABEL"));
   assert.ok(adapter.includes("element.disabled=true"));
   assert.ok(adapter.includes("data-iea-readonly-control"));
+  assert.ok(!adapter.includes("document.createElement(\"style\")"));
+  assert.ok((await readFile(new URL("../public/assets/index-1dd25618.css",import.meta.url),"utf8")).includes(".iea-web-read-only [data-iea-readonly-control=true]"));
   assert.ok(adapter.includes('if (method !== "GET") {'));
   assert.ok(adapter.includes("status:405"));
   assert.ok(adapter.includes('error:"READ_ONLY_ENFORCED"'));
