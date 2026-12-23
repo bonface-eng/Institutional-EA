@@ -330,7 +330,7 @@ test("successful sign-in stays on the dashboard when a secondary session read tr
   await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
   await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeHidden();
   await page.waitForTimeout(1200);
-  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
 });
 
