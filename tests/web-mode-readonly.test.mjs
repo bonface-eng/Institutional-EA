@@ -27,6 +27,15 @@ test("web trading controls are disabled and mutation requests fail closed",()=>{
   assert.ok(adapter.includes("status:405"));
   assert.ok(adapter.includes('error:"READ_ONLY_ENFORCED"'));
 });
+test("dashboard reuses the shell-authenticated session instead of performing a second fragile session restore",()=>{
+  const stateStart=adapter.indexOf("cloudGetState: async");
+  const stateEnd=adapter.indexOf("cloudSignInBrowser:",stateStart);
+  const stateSource=adapter.slice(stateStart,stateEnd);
+  assert.ok(stateSource.indexOf("window.__IEA_SUPABASE_SESSION") < stateSource.indexOf("client.auth.getSession()"));
+  assert.ok(stateSource.includes("cachedSession.access_token && cachedSession.user"));
+  assert.ok(stateSource.includes("window.__IEA_SUPABASE_SESSION = session"));
+});
+
 test("web authentication delegates to the active Supabase client rather than mock success",()=>{
   assert.ok(adapter.includes("client.auth.signInWithPassword"));
   assert.ok(adapter.includes("client.auth.signUp"));
