@@ -1769,6 +1769,8 @@
 
         var client = null;
         var currentSession = null;
+        // Auth events are authoritative over an in-flight getSession() restore.
+        var authStateRevision = 0;
         var isSubmitting = false;
 
         // ── DOM References ───────────────────────────────────────
@@ -2938,29 +2940,23 @@
             return;
           }
 
-          try {
-            if (normalizePath(window.location.pathname) === "/auth/callback") {
-              await handleAuthCallback();
-            } else {
-              var response = await supa.auth.getSession();
-              if (response && response.error) throw response.error;
-              currentSession = response && response.data ? response.data.session : null;
-              window.__IEA_SUPABASE_SESSION = currentSession;
-              window.__IEA_SHOW_LOGIN_ON_BOOT = !currentSession;
-              routeCurrentUrl();
-            }
-          } catch (err) {
-            console.error("Session check failed:", err);
-            currentSession = null;
-            window.__IEA_SUPABASE_SESSION = null;
-            routeCurrentUrl();
-          }
-
+          // Subscribe before restoring persisted state. Supabase can emit INITIAL_SESSION
+          // while getSession() is still resolving; a late restore must not overwrite a
+          // newer SIGNED_IN / SIGNED_OUT event and bounce the user between routes.
+          var restoreRevision = authStateRevision;
           if (!window.__IEA_AUTH_STATE_SUBSCRIBED) {
             window.__IEA_AUTH_STATE_SUBSCRIBED = true;
             supa.auth.onAuthStateChange(function (event, session) {
+              authStateRevision += 1;
               currentSession = session || null;
               window.__IEA_SUPABASE_SESSION = currentSession;
+              window.__IEA_SHOW_LOGIN_ON_BOOT = !currentSession;
+
+              if (event === "INITIAL_SESSION") {
+                routeCurrentUrl();
+                return;
+              }
+
               if (event === "SIGNED_OUT") {
                 window.dispatchEvent(new Event("iea:stop-background"));
                 window.__IEA_SHOW_LOGIN_ON_BOOT = true;
@@ -2993,6 +2989,33 @@
                 window.dispatchEvent(new Event("supabase:user-updated"));
               }
             });
+          }
+
+          try {
+            if (normalizePath(window.location.pathname) === "/auth/callback") {
+              await handleAuthCallback();
+            } else {
+              var response = await supa.auth.getSession();
+              if (response && response.error) throw response.error;
+              // Only apply the restore result if no auth event superseded it.
+              if (authStateRevision === restoreRevision) {
+                currentSession = response && response.data ? response.data.session : null;
+                window.__IEA_SUPABASE_SESSION = currentSession;
+                window.__IEA_SHOW_LOGIN_ON_BOOT = !currentSession;
+                routeCurrentUrl();
+              }
+            }
+          } catch (err) {
+            console.error("Session check failed:", err);
+            // Fail closed only when Supabase has not supplied a newer auth event.
+            if (authStateRevision === restoreRevision) {
+              currentSession = null;
+              window.__IEA_SUPABASE_SESSION = null;
+              window.__IEA_SHOW_LOGIN_ON_BOOT = true;
+              routeCurrentUrl();
+            } else {
+              routeCurrentUrl();
+            }
           }
         }
 
