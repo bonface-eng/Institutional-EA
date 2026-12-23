@@ -784,3 +784,22 @@ test.describe("Responsive layout across all required viewports", () => {
     });
   }
 });
+
+
+test("signed-in web dashboard exposes no enabled trading mutation controls", async ({ page }) => {
+  await installMockSupabase(page);
+  await page.goto("/sign-in");
+  await page.fill("#iea-signin-email", "trader@example.com");
+  await page.fill("#iea-signin-password", "ValidPass123!");
+  await page.locator("#iea-signin-form button[type='submit']").click();
+  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  const controls = page.locator('[data-iea-readonly-control="true"]');
+  await expect.poll(async () => controls.count()).toBeGreaterThan(0);
+  const states = await controls.evaluateAll((items) => items.map((item) => ({
+    disabled: item instanceof HTMLButtonElement ? item.disabled : item.getAttribute("aria-disabled") === "true",
+    ariaDisabled: item.getAttribute("aria-disabled"),
+  })));
+  expect(states.length).toBeGreaterThan(0);
+  expect(states.every((item) => item.disabled && item.ariaDisabled === "true")).toBe(true);
+});
