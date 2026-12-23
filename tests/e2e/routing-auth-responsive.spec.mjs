@@ -792,7 +792,7 @@ test("signed-in web dashboard exposes no enabled trading mutation controls", asy
   await page.fill("#iea-signin-email", "trader@example.com");
   await page.fill("#iea-signin-password", "ValidPass123!");
   await page.locator("#iea-signin-form button[type='submit']").click();
-  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
   const controls = page.locator('[data-iea-readonly-control="true"]');
   await expect.poll(async () => controls.count()).toBeGreaterThan(0);
