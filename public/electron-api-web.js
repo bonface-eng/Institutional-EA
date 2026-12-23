@@ -712,9 +712,17 @@
       if (!client || !client.auth || typeof client.auth.getSession !== "function") {
         return {configured:false,authenticated:false,user:null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Website authentication is not configured."},connectivity:"offline"};
       }
+      // The shell and dashboard share one Supabase client and one in-memory session.
+      // Prefer the session already accepted by the shell; a second getSession() call can
+      // fail during token refresh and otherwise make the dashboard show a second sign-in.
+      const cachedSession = window.__IEA_SUPABASE_SESSION;
+      if (cachedSession && cachedSession.access_token && cachedSession.user) {
+        return {configured:true,authenticated:true,user:cachedSession.user,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Plan access is verified by the website entitlement service."},connectivity:"online"};
+      }
       const result = await client.auth.getSession();
       if (result.error) return {configured:true,authenticated:false,user:null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Supabase session verification is unavailable."},connectivity:"offline",error:result.error.message || "Session verification failed."};
       const session = result.data && result.data.session ? result.data.session : null;
+      window.__IEA_SUPABASE_SESSION = session;
       return {configured:true,authenticated:Boolean(session),user:session ? session.user : null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Plan access is verified by the website entitlement service."},connectivity:"online"};
     },
     cloudSignInBrowser: async () => ({ok:false,message:"Use the secure Institutional EA website sign-in form."}),
