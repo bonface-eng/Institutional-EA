@@ -183,6 +183,7 @@ async function verifyUser(config, accessToken) {
     },
   });
   if (!result.response.ok || !result.data?.id) return null;
+  if (result.data.email && !result.data.email_confirmed_at && !result.data.confirmed_at) return null;
   return result.data;
 }
 
