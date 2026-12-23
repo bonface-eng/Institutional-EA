@@ -114,6 +114,10 @@ async function installMockSupabase(page, options = {}) {
                 },
                 onAuthStateChange: function (cb) {
                   listeners.push(cb);
+                  // Supabase emits INITIAL_SESSION after subscription; model that browser lifecycle event.
+                  setTimeout(function () {
+                    try { cb("INITIAL_SESSION", readStored()); } catch (_) {}
+                  }, 0);
                   return { data: { subscription: { unsubscribe: function () {} } } };
                 }
               },
