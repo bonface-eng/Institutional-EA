@@ -210,3 +210,69 @@ test("a signed-in non-operator cannot use web controls even if otherwise subscri
     }
   }
 });
+
+
+test("an allowlisted operator can send a confirmed Start through the server-side VPS gateway", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldEnv = Object.fromEntries([
+    "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "VPS_ENGINE_BASE_URL",
+    "VPS_ENGINE_API_KEY", "IEA_OPERATOR_ACCOUNT_ID",
+  ].map((key) => [key, process.env[key]]));
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://project.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+    VPS_ENGINE_BASE_URL: "https://engine.example.com",
+    VPS_ENGINE_API_KEY: "server-only-vps-api-key-with-at-least-thirty-two-characters",
+    IEA_OPERATOR_ACCOUNT_ID: "primary-demo-mt5",
+  });
+  let vpsRequest;
+  globalThis.fetch = async (url, options = {}) => {
+    const parsed = new URL(url);
+    if (parsed.pathname === "/auth/v1/user") {
+      return new Response(JSON.stringify({
+        id: "3bd74c87-d3b9-44dc-9f98-dcabfcf2e5fe",
+        email: "operator@example.com",
+        email_confirmed_at: "2026-12-01T00:00:00.000Z",
+      }), { status: 200 });
+    }
+    if (parsed.pathname === "/rest/v1/rpc/is_iea_operator") {
+      return new Response("true", { status: 200 });
+    }
+    vpsRequest = { url: parsed.toString(), options };
+    return new Response(JSON.stringify({ success: true, message: "started", state: "RUNNING" }), { status: 200 });
+  };
+  const req = {
+    method: "POST",
+    url: "/api/engine/start",
+    headers: {
+      host: "institutionalea.com",
+      origin: "https://institutionalea.com",
+      authorization: "Bearer valid-operator-session",
+    },
+    body: { confirmed: true },
+  };
+  const res = {
+    statusCode: 0,
+    headers: {},
+    writableEnded: false,
+    setHeader(name, value) { this.headers[name] = value; },
+    end(body) { this.body = body; this.writableEnded = true; },
+  };
+  try {
+    await handler(req, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(res.body).state, "RUNNING");
+    assert.equal(vpsRequest.options.method, "POST");
+    assert.equal(vpsRequest.options.headers.Authorization, "Bearer server-only-vps-api-key-with-at-least-thirty-two-characters");
+    assert.equal(vpsRequest.options.headers["X-IEA-Account-Id"], "primary-demo-mt5");
+    assert.equal(vpsRequest.options.headers["X-IEA-Operator-User-Id"], "3bd74c87-d3b9-44dc-9f98-dcabfcf2e5fe");
+    assert.deepEqual(JSON.parse(vpsRequest.options.body), { confirmed: true });
+    assert.equal(JSON.stringify(JSON.parse(res.body)).includes("server-only-vps-api-key"), false);
+  } finally {
+    globalThis.fetch = oldFetch;
+    for (const [key, value] of Object.entries(oldEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
