@@ -46,6 +46,8 @@ async function installMockSupabase(page, options = {}) {
       (function () {
         var listeners = [];
         var session = ${JSON.stringify(initialSession)};
+        var signedInOnce = Boolean(session);
+        var failGetSessionAfterSignIn = ${JSON.stringify(Boolean(options.failGetSessionAfterSignIn))};
         function readStored() {
           try {
             var raw = localStorage.getItem("mock_iea_session");
@@ -67,12 +69,16 @@ async function installMockSupabase(page, options = {}) {
             return {
               auth: {
                 getSession: async function () {
+                  if (failGetSessionAfterSignIn && signedInOnce) {
+                    return { data: { session: null }, error: { message: "Simulated transient session refresh failure" } };
+                  }
                   return { data: { session: readStored() }, error: null };
                 },
                 signInWithPassword: async function (creds) {
                   if (creds.email === "trader@example.com" && creds.password === "ValidPass123!") {
                     var s = { access_token: "tok_test", user: { id: "u-1", email: creds.email } };
                     writeStored(s);
+                    signedInOnce = true;
                     notify("SIGNED_IN", s);
                     return { data: { session: s, user: s.user }, error: null };
                   }
@@ -310,6 +316,22 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
   await expect(page.locator("#iea-public-landing")).toBeHidden();
   await expect(page.locator("#iea-header")).toBeHidden();
   await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+});
+
+test("successful sign-in stays on the dashboard when a secondary session read transiently fails", async ({ page }) => {
+  await installMockSupabase(page, { failGetSessionAfterSignIn: true });
+  await page.goto("/sign-in");
+  await page.fill("#iea-signin-email", "trader@example.com");
+  await page.fill("#iea-signin-password", "ValidPass123!");
+  await page.locator("#iea-signin-form button[type='submit']").click();
+
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeHidden();
+  await page.waitForTimeout(1200);
+  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
 });
 
 test("direct /dashboard navigation sends signed-out visitors to sign-in, never the public landing", async ({ page }) => {
