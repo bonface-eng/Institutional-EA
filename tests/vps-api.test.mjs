@@ -226,6 +226,7 @@ test("an allowlisted operator can send a confirmed Start through the server-side
     IEA_OPERATOR_ACCOUNT_ID: "primary-demo-mt5",
   });
   let vpsRequest;
+  const auditEvents = [];
   globalThis.fetch = async (url, options = {}) => {
     const parsed = new URL(url);
     if (parsed.pathname === "/auth/v1/user") {
@@ -237,6 +238,10 @@ test("an allowlisted operator can send a confirmed Start through the server-side
     }
     if (parsed.pathname === "/rest/v1/rpc/is_iea_operator") {
       return new Response("true", { status: 200 });
+    }
+    if (parsed.pathname === "/rest/v1/iea_operator_command_audit") {
+      auditEvents.push(JSON.parse(options.body));
+      return new Response("", { status: 201 });
     }
     vpsRequest = { url: parsed.toString(), options };
     return new Response(JSON.stringify({ success: true, message: "started", state: "RUNNING" }), { status: 200 });
@@ -268,6 +273,14 @@ test("an allowlisted operator can send a confirmed Start through the server-side
     assert.equal(vpsRequest.options.headers["X-IEA-Operator-User-Id"], "3bd74c87-d3b9-44dc-9f98-dcabfcf2e5fe");
     assert.deepEqual(JSON.parse(vpsRequest.options.body), { confirmed: true });
     assert.equal(JSON.stringify(JSON.parse(res.body)).includes("server-only-vps-api-key"), false);
+    assert.equal(auditEvents.length, 2);
+    assert.deepEqual(auditEvents.map((event) => [event.event_type, event.result_status]), [
+      ["REQUESTED", "REQUESTED"],
+      ["RESULT", "SUCCESS"],
+    ]);
+    assert.equal(auditEvents[0].request_id, auditEvents[1].request_id);
+    assert.equal(auditEvents[0].user_id, "3bd74c87-d3b9-44dc-9f98-dcabfcf2e5fe");
+    assert.equal(auditEvents[0].action, "start");
   } finally {
     globalThis.fetch = oldFetch;
     for (const [key, value] of Object.entries(oldEnv)) {
