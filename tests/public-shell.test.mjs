@@ -275,6 +275,9 @@ test("Vercel CSP permits Supabase SDK and API origins and build script blocks se
   assert.doesNotMatch(csp, /127\.0\.0\.1:8765|localhost:8765|institutional-ea\.yourdomain\.com/);
   assert.match(build, /VITE_SUPABASE_URL/);
   assert.match(build, /VITE_SUPABASE_ANON_KEY/);
+  assert.match(build, /process\.env\.VERCEL === "1"/);
+  assert.match(build, /Production deployment is missing Supabase browser configuration/);
+  assert.match(build, /VITE_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(build, /service_role/);
   assert.match(build, /sb_secret_/);
 });

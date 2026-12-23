@@ -39,6 +39,14 @@ const supabaseAnonKey = (
 ).trim();
 // The browser must never connect directly to the VPS. Web requests use same-origin /api functions.
 
+// Do not publish a production site with a broken sign-in/sign-up experience.
+// Local development may still build without credentials so contributors can work on the shell.
+if (process.env.VERCEL === "1" && (!supabaseUrl || !supabaseAnonKey)) {
+  throw new Error(
+    "Production deployment is missing Supabase browser configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY) in Vercel for Production, then redeploy."
+  );
+}
+
 if (
   (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)) ||
   (supabaseAnonKey && !(supabaseAnonKey.startsWith("eyJ") || supabaseAnonKey.startsWith("sb_publishable_")))
