@@ -2788,7 +2788,24 @@
             return;
           }
 
-          // Protected routes require an active session.
+          // /dashboard is an explicit protected application route, never a public marketing page.
+          // Resolve it only after boot() has checked the persisted Supabase session.
+          if (path === "/dashboard") {
+            if (currentSession) {
+              enterDashboard(currentSession);
+            } else {
+              var dashboardDestination = window.location.pathname + window.location.search;
+              window.history.replaceState(
+                {},
+                document.title,
+                "/sign-in?redirectTo=" + encodeURIComponent(dashboardDestination)
+              );
+              renderSignInForm();
+            }
+            return;
+          }
+
+          // Other protected routes require an active session.
           if (currentSession) {
             document.title = "Dashboard | Institutional EA";
             showOnly("dashboard");
