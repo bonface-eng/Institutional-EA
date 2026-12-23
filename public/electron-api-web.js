@@ -13,8 +13,10 @@
     return;
   }
 
+  // Always install the web adapter, even without runtime configuration, so the dashboard cannot enter browser-mock mode.
+  window.__IEA_WEB_MODE__ = true;
+
   // Web trading data always uses the same-origin Vercel API. Never call the VPS directly.
-  if (typeof window.__IEA_CONFIG__ === "undefined") return;
 
   const apiBase = String(window.location.origin).replace(/\/+$/, "");
   const gatewayBase = apiBase + "/api";
@@ -50,13 +52,7 @@
   async function gatewayFetch(endpoint, init = {}) {
     const url = buildUrl(endpoint);
     const method = String(init.method || "GET").toUpperCase();
-    if (method !== "GET") {
-      const response = new Response(JSON.stringify({ error: "READ_ONLY_ENFORCED", message: "Trading controls are disabled in web mode." }), {
-        status: 405,
-        headers: { "Content-Type": "application/json" },
-      });
-      return { response, text: await response.clone().text(), data: await response.json(), url };
-    }
+    if (method !== "GET") throw new Error("READ_ONLY_ENFORCED: Trading and service mutations are disabled in the web dashboard.");
 
     let token;
     try {
@@ -80,7 +76,12 @@
     });
     const text = await response.text();
     let data;
-    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    try { data = text ? JSON.parse(text) : null; } catch { data = { error: "INVALID_JSON_RESPONSE" }; }
+    if (!response.ok) {
+      const reason = data && (data.message || data.error) ? (data.message || data.error) : "Read-only API request failed.";
+      throw new Error(String(reason) + " (HTTP " + response.status + ")");
+    }
+    if (data === null || typeof data !== "object") throw new Error("The read-only API returned no usable data.");
     return { response, text, data, url };
   }
 
@@ -221,7 +222,8 @@
     // Bot state
     getBotState: async () => {
       const {data} = await gatewayFetch("/status");
-      return data || {status: "STOPPED"};
+      if (!data || typeof data !== "object") throw new Error("Engine status is unavailable.");
+      return data;
     },
 
     // Start bot (requires trader role + TRADING_ENABLED=true on gateway)
@@ -287,26 +289,22 @@
     // Get account metrics
     getAccountMetrics: async () => {
       const {data} = await gatewayFetch("/metrics");
-      return data || {
-        positionsCount: 0,
-        openPositions: 0,
-        pendingOrders: 0,
-        dailyPnl: 0,
-        balance: 10000,
-        equity: 10000,
-      };
+      if (!data || typeof data !== "object") throw new Error("Account metrics are unavailable.");
+      return data;
     },
 
     // Get positions
     getPositions: async () => {
       const {data} = await gatewayFetch("/positions");
-      return data || {positions: [], total: 0};
+      if (!data || !Array.isArray(data.positions)) throw new Error("Position data is unavailable.");
+      return data;
     },
 
     // Get logs (limited)
     getLogs: async (limit) => {
       const {data} = await gatewayFetch(`/logs?limit=${limit || 100}`);
-      return data || {logs: [], total: 0};
+      if (!data || !Array.isArray(data.logs)) throw new Error("Log data is unavailable.");
+      return data;
     },
 
     // Save log export
@@ -384,7 +382,8 @@
 
     getPendingOrders: async () => {
       const {data} = await gatewayFetch("/pending-orders");
-      return data || {orders: [], total: 0};
+      if (!data || !Array.isArray(data.orders)) throw new Error("Pending-order data is unavailable.");
+      return data;
     },
 
     placePendingOrder: async (order) => {
@@ -717,84 +716,67 @@
 
     // Cloud Account, Subscription & Device Management
     cloudGetState: async () => {
-      // This uses the existing cloud auth (Supabase), NOT the gateway
-      // The UI should use window.electronAPI.cloudGetState from the real preload
-      // But since we're in web mode without Electron, return a mock state
-      return {
-        configured: false,
-        webPortalUrl: "https://arcadefx.live",
-        authenticated: false,
-        user: null,
-        profile: null,
-        subscription: null,
-        entitlement: {status: "no_subscription", isActive: false, isGraceActive: false, requiresSubscriptionAction: true, expiresAtUtc: null, daysRemaining: null, connectivity: "offline", reason: "Cloud auth not configured in web mode"},
-        connectivity: "offline",
-        deviceName: navigator.hostname,
-        deviceFingerprintShort: (crypto.subtle ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(navigator.hostname || "web")))).map((b) => b.toString(16).padStart(2, "0")).join("") : "").slice(0, 12),
-      };
-    },
-
-    cloudSignInBrowser: async () => {
-      return {ok: true, loginUrl: "https://arcadefx.live/auth/sign-in"};
-    },
-
-    cloudSignInPassword: async (email, password) => {
-      // Password-based sign-in is handled by Supabase, not gateway
-      return {ok: false, message: "Password sign-in requires Supabase backend. Use desktop app."};
-    },
-
-    cloudSignUp: async (fullName, email, password) => {
-      return {ok: true, needsEmailVerification: true, state: {ok: true, needsEmailVerification: true, state: {}}};
-    },
-
-    cloudSignOut: async () => {
-      return {ok: true, state: {configured: false, authenticated: false, user: null, profile: null, subscription: null, entitlement: {status: "no_subscription", isActive: false}, connectivity: "offline"}};
-    },
-
-    cloudRecoverPassword: async (email) => {
-      return {ok: true};
-    },
-
-    cloudResendVerification: async (email) => {
-      return {ok: true};
-    },
-
-    cloudRefresh: async () => {
-      return {configured: false, authenticated: false, user: null, profile: null, subscription: null, entitlement: {status: "no_subscription", isActive: false}, connectivity: "offline"};
-    },
-
-    cloudGetPayments: async () => {
-      return [];
-    },
-
-    cloudSubmitPayment: async (payload) => {
-      return {ok: false, message: "Payment submission requires Supabase backend"};
-    },
-
-    cloudGetDevices: async () => {
-      return [];
-    },
-
-    cloudRevokeDevice: async (deviceId) => {
-      return {ok: false, message: "Device revocation requires Supabase backend"};
-    },
-
-    cloudOpenExternalPortal: async (routePath) => {
-      const url = window.location.origin + "/?route=" + encodeURIComponent(routePath || "");
-      if (typeof window.shell !== "undefined" && window.shell.openExternal) {
-        window.shell.openExternal(url);
+      const client = window.__IEA_SUPABASE_CLIENT || (typeof window.getSupabase === "function" ? window.getSupabase() : null);
+      if (!client || !client.auth || typeof client.auth.getSession !== "function") {
+        return {configured:false,authenticated:false,user:null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Website authentication is not configured."},connectivity:"offline"};
       }
-      return {ok: true, url};
+      const result = await client.auth.getSession();
+      if (result.error) throw result.error;
+      const session = result.data && result.data.session ? result.data.session : null;
+      return {configured:true,authenticated:Boolean(session),user:session ? session.user : null,profile:null,subscription:null,entitlement:{status:"unavailable",isActive:false,reason:"Plan access is verified by the website entitlement service."},connectivity:"online"};
     },
-
-    cloudMobilePairing: async (action, payload) => {
-      return {ok: false, message: "Mobile pairing not supported in web mode"};
+    cloudSignInBrowser: async () => ({ok:false,message:"Use the secure Institutional EA website sign-in form."}),
+    cloudSignInPassword: async (email,password) => {
+      const client=window.__IEA_SUPABASE_CLIENT || (typeof window.getSupabase==="function" ? window.getSupabase() : null);
+      if(!client || !client.auth) return {ok:false,message:"Website authentication is unavailable."};
+      const result=await client.auth.signInWithPassword({email,password});
+      if(result.error) return {ok:false,message:result.error.message};
+      if(result.data && result.data.session) window.__IEA_SUPABASE_SESSION=result.data.session;
+      window.dispatchEvent(new Event("supabase:sign-in"));
+      return {ok:true,state:await window.electronAPI.cloudGetState()};
     },
-
-    cloudMobilePushSnapshot: async (snapshot) => {
-      return {ok: false, message: "Mobile push not supported in web mode"};
+    cloudSignUp: async (fullName,email,password) => {
+      const client=window.__IEA_SUPABASE_CLIENT || (typeof window.getSupabase==="function" ? window.getSupabase() : null);
+      if(!client || !client.auth) return {ok:false,message:"Website authentication is unavailable."};
+      const result=await client.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin+"/auth/callback"}});
+      if(result.error) return {ok:false,message:result.error.message};
+      if(result.data && result.data.session) window.__IEA_SUPABASE_SESSION=result.data.session;
+      return {ok:true,needsEmailVerification:!result.data.session,state:await window.electronAPI.cloudGetState()};
     },
-
+    cloudSignOut: async () => {
+      const client=window.__IEA_SUPABASE_CLIENT || (typeof window.getSupabase==="function" ? window.getSupabase() : null);
+      if(!client || !client.auth) return {ok:false,message:"Website authentication is unavailable."};
+      const result=await client.auth.signOut();
+      if(result.error) return {ok:false,message:result.error.message};
+      window.__IEA_SUPABASE_SESSION=null;
+      window.dispatchEvent(new Event("supabase:sign-out"));
+      return {ok:true};
+    },
+    cloudRecoverPassword: async (email) => {
+      const client=window.__IEA_SUPABASE_CLIENT || (typeof window.getSupabase==="function" ? window.getSupabase() : null);
+      if(!client || !client.auth) return {ok:false,message:"Website authentication is unavailable."};
+      const result=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/reset-password"});
+      return result.error ? {ok:false,message:result.error.message} : {ok:true};
+    },
+    cloudResendVerification: async (email) => {
+      const client=window.__IEA_SUPABASE_CLIENT || (typeof window.getSupabase==="function" ? window.getSupabase() : null);
+      if(!client || !client.auth) return {ok:false,message:"Website authentication is unavailable."};
+      const result=await client.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin+"/auth/callback"}});
+      return result.error ? {ok:false,message:result.error.message} : {ok:true};
+    },
+    cloudRefresh: async () => window.electronAPI.cloudGetState(),
+    cloudGetPayments: async () => {throw new Error("Payment history is unavailable through the read-only dashboard adapter.");},
+    cloudSubmitPayment: async () => ({ok:false,message:"Payment operations are unavailable in web dashboard mode."}),
+    cloudGetDevices: async () => {throw new Error("Device management is unavailable through the read-only dashboard adapter.");},
+    cloudRevokeDevice: async () => ({ok:false,message:"Device management is unavailable in web dashboard mode."}),
+    cloudOpenExternalPortal: async (routePath) => {
+      const path=String(routePath || "/").startsWith("/") ? String(routePath || "/") : "/"+String(routePath);
+      const url=window.location.origin+path;
+      if(typeof window.__IEA_NAVIGATE__==="function") window.__IEA_NAVIGATE__(path); else window.location.assign(url);
+      return {ok:true,url};
+    },
+    cloudMobilePairing: async () => ({ok:false,message:"Mobile pairing is unavailable in web dashboard mode."}),
+    cloudMobilePushSnapshot: async () => ({ok:false,message:"Mobile synchronization writes are unavailable in web dashboard mode."}),
     // Window control
     minimizeWindow: async () => {
       // In web mode, we can't control the window. Notify the user.
@@ -809,6 +791,43 @@
       return {ok: false, message: "Window close not available in web mode"};
     },
   };
+
+  // Disable visible trading and service mutation controls in web mode.
+  const MUTATING_CONTROL_LABEL = /^(?:start(?: engine| bot| trading| entries| demo)?(?:\\s*\\([^)]*\\))?|pause(?: trading| entries| new trade entries)?|resume(?: trading| entries| new trade entries)?|stop(?: engine| bot)?|close all(?: positions)?|emergency close all|confirm close all|buy|sell|place (?:market |pending )?order|modify position|close position|cancel(?: all| pending)?(?: order| orders)?|set break.?even|set trailing stop|restart services|reconnect(?: control service)?|connect mt5|disconnect(?: mt5| engine| telegram)?|deploy ea|launch mt5|save config(?:uration)?|clear logs|kill switch|emergency stop|pair telegram)$/i;
+  function isMutationControl(element) {
+    if (!element || !element.matches || !element.matches("button, [role='button']")) return false;
+    const raw=[element.getAttribute("aria-label")||"",element.getAttribute("title")||"",element.innerText||element.textContent||""].join(" ").replace(/\\s+/g," ").trim();
+    return MUTATING_CONTROL_LABEL.test(raw.replace(/\\s*\\([^)]*\\)\\s*$/,"").trim());
+  }
+  function enforceReadOnlyControls(root) {
+    if(!root || !root.querySelectorAll) return;
+    root.querySelectorAll("button, [role='button']").forEach((element)=>{
+      if(!isMutationControl(element)) return;
+      if("disabled" in element && element.disabled!==true) element.disabled=true;
+      if(element.getAttribute("aria-disabled")!=="true") element.setAttribute("aria-disabled","true");
+      if(element.getAttribute("data-iea-readonly-control")!=="true") element.setAttribute("data-iea-readonly-control","true");
+      if(!element.getAttribute("title")) element.setAttribute("title","Disabled in the read-only web dashboard. Use the desktop application for trading actions.");
+    });
+  }
+  function installReadOnlyControls() {
+    if(!document.body || document.body.getAttribute("data-iea-readonly-installed")==="true") return;
+    document.body.setAttribute("data-iea-readonly-installed","true");
+    document.body.classList.add("iea-web-read-only");
+    const style=document.createElement("style");
+    style.textContent=".iea-web-read-only [data-iea-readonly-control='true']{opacity:.42!important;cursor:not-allowed!important;filter:saturate(.45)}";
+    document.head.appendChild(style);
+    enforceReadOnlyControls(document.body);
+    const observer=new MutationObserver((records)=>{
+      for(const record of records) if(record.type==="childList" || record.type==="characterData") enforceReadOnlyControls(record.target.nodeType===1?record.target:record.target.parentElement||document.body);
+    });
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+    document.addEventListener("click",(event)=>{
+      const target=event.target && event.target.closest ? event.target.closest("button, [role='button']") : null;
+      if(isMutationControl(target)){event.preventDefault();event.stopImmediatePropagation();}
+    },true);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",installReadOnlyControls,{once:true});
+  else installReadOnlyControls();
 
   // -- Wrap window.fetch so requests to 127.0.0.1:8765 are rewritten to same-origin Vercel API --
   // Save the original fetch

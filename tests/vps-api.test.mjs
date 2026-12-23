@@ -63,15 +63,15 @@ test("trading accounts use the deployed Supabase schema and exclude inactive or 
       id: "account-1",
       user_id: "user-1",
       account_number: "12345678",
-      broker_name: "Example Broker",
-      server_name: "Example-Demo",
-      currency: "USD",
+      broker: "Example Broker",
+      broker_server: "Example-Demo",
+      account_currency: "USD",
       account_type: "demo",
-      is_active: 1,
-      last_synced_at: "2026-12-22T10:00:00Z",
+      account_status: "synced",
+      last_sync: "2026-12-22T10:00:00Z",
     },
-    { id: "inactive", user_id: "user-1", is_active: 0 },
-    { id: "foreign", user_id: "user-2", is_active: 1 },
+    { id: "inactive", user_id: "user-1", account_status: "disabled" },
+    { id: "foreign", user_id: "user-2", account_status: "synced" },
   ];
   const accounts = __testables.filterOwnedActiveAccounts(rows, "user-1");
   assert.equal(accounts.length, 1);
@@ -80,4 +80,20 @@ test("trading accounts use the deployed Supabase schema and exclude inactive or 
   assert.equal(accounts[0].server_name, "Example-Demo");
   assert.equal(accounts[0].currency, "USD");
   assert.equal(accounts[0].last_synced_at, "2026-12-22T10:00:00Z");
+  assert.equal(accounts[0].is_active, true);
+  assert.match(__testables.ACCOUNT_SELECT, /broker,broker_server,account_currency,account_type,account_status,last_sync/);
+});
+
+
+test("missing account metrics remain unknown instead of becoming fabricated zero values", () => {
+  const metrics=__testables.transformBundle("metrics",{stats:{},account:{}});
+  assert.equal(metrics.balance,null);
+  assert.equal(metrics.equity,null);
+  assert.equal(metrics.dailyPnl,null);
+  assert.equal(metrics.positionsCount,null);
+  assert.equal(metrics.currency,null);
+});
+test("missing position and order arrays are treated as unavailable, not empty accounts", () => {
+  assert.throws(()=>__testables.transformBundle("positions",{}),/Position data is missing/);
+  assert.throws(()=>__testables.transformBundle("orders",{}),/Pending-order data is missing/);
 });

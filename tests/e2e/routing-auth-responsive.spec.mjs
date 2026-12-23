@@ -170,9 +170,9 @@ async function installMockSupabase(page, options = {}) {
       positionsCount: 0,
       openPositions: 0,
       pendingOrders: 0,
-      dailyPnl: 0,
-      balance: 10000,
-      equity: 10000,
+      dailyPnl: null,
+      balance: null,
+      equity: null,
       currency: "USD",
       updatedAt: new Date().toISOString(),
     };

@@ -45,7 +45,7 @@ const ACCOUNT_ROUTE_MAP = new Map([
   ["events", { upstream: "/api/events", kind: "sse" }],
 ]);
 
-const ACCOUNT_SELECT = "id,user_id,account_number,broker_name,server_name,currency,account_type,is_active,last_synced_at,created_at";
+const ACCOUNT_SELECT = "id,user_id,account_number,broker,broker_server,account_currency,account_type,account_status,last_sync,created_at";
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -189,20 +189,15 @@ async function getOwnedAccounts(config, accessToken, userId) {
   return filterOwnedActiveAccounts(result.data, userId);
 }
 
-function filterOwnedActiveAccounts(rows, userId) {
-  return rows
-    .filter((row) => row && row.user_id === userId && Number(row.is_active) === 1)
-    .map(normalizeTradingAccount);
+function isActiveTradingAccount(row) {
+  const status=String(row?.account_status || "").trim().toLowerCase();
+  return ["configured","connecting","synced","active","connected","reconnecting","error"].includes(status);
 }
-
+function filterOwnedActiveAccounts(rows,userId) {
+  return rows.filter((row)=>row && row.user_id===userId && isActiveTradingAccount(row)).map(normalizeTradingAccount);
+}
 function normalizeTradingAccount(row) {
-  return {
-    ...row,
-    broker_name: row.broker_name ?? null,
-    server_name: row.server_name ?? null,
-    currency: row.currency ?? "USD",
-    last_synced_at: row.last_synced_at ?? null,
-  };
+  return {...row,broker_name:row.broker ?? null,server_name:row.broker_server ?? null,currency:row.account_currency ?? null,last_synced_at:row.last_sync ?? null,is_active:true};
 }
 
 async function getEntitlement(config, accessToken) {
@@ -268,34 +263,31 @@ function buildUpstreamUrl(config, route, requestUrl) {
   return target;
 }
 
-function transformBundle(kind, body) {
-  const bundle = body && typeof body === "object" ? body : {};
-  if (kind === "metrics") {
-    const stats = bundle.stats || {};
-    const account = bundle.account || {};
-    return {
-      ...stats,
-      positionsCount: Number(stats.openPositionsCount || 0),
-      openPositions: Number(stats.openPositionsCount || 0),
-      pendingOrders: Number(stats.pendingOrdersCount || 0),
-      dailyPnl: Number(stats.todayPnl || 0),
-      balance: Number(account.balance || 0),
-      equity: Number(account.equity || 0),
-      currency: account.currency || stats.currency || "USD",
-      updatedAt: account.updatedAt || bundle.meta?.generatedAt || null,
-    };
+function finiteNumberOrNull(value) {
+  if(value===null || value===undefined || value==="") return null;
+  const number=Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+function transformBundle(kind,body) {
+  if(!body || typeof body!=="object" || Array.isArray(body)) throw new Error("Invalid read-only cloud bundle response");
+  const bundle=body;
+  if(kind==="metrics") {
+    const stats=bundle.stats && typeof bundle.stats==="object" ? bundle.stats : {};
+    const account=bundle.account && typeof bundle.account==="object" ? bundle.account : {};
+    return {...stats,positionsCount:finiteNumberOrNull(stats.openPositionsCount),openPositions:finiteNumberOrNull(stats.openPositionsCount),pendingOrders:finiteNumberOrNull(stats.pendingOrdersCount),dailyPnl:finiteNumberOrNull(stats.todayPnl),balance:finiteNumberOrNull(account.balance),equity:finiteNumberOrNull(account.equity),currency:account.currency ?? stats.currency ?? null,updatedAt:account.updatedAt ?? bundle.meta?.generatedAt ?? null};
   }
-  if (kind === "positions") {
-    const positions = Array.isArray(bundle.positions) ? bundle.positions : [];
-    return { positions, total: positions.length, currency: bundle.account?.currency || "USD", updatedAt: bundle.account?.updatedAt || null };
+  if(kind==="positions") {
+    if(!Array.isArray(bundle.positions)) throw new Error("Position data is missing from the read-only cloud bundle");
+    return {positions:bundle.positions,total:bundle.positions.length,currency:bundle.account?.currency ?? null,updatedAt:bundle.account?.updatedAt ?? null};
   }
-  if (kind === "orders") {
-    const orders = Array.isArray(bundle.orders) ? bundle.orders : [];
-    return { orders, total: orders.length, updatedAt: bundle.account?.updatedAt || null };
+  if(kind==="orders") {
+    if(!Array.isArray(bundle.orders)) throw new Error("Pending-order data is missing from the read-only cloud bundle");
+    return {orders:bundle.orders,total:bundle.orders.length,updatedAt:bundle.account?.updatedAt ?? null};
   }
-  if (kind === "trades") {
-    const trades = Array.isArray(bundle.trades) ? bundle.trades : Array.isArray(bundle.deals) ? bundle.deals : [];
-    return { trades, total: trades.length };
+  if(kind==="trades") {
+    const trades=Array.isArray(bundle.trades)?bundle.trades:Array.isArray(bundle.deals)?bundle.deals:null;
+    if(!trades) throw new Error("Trade-history data is missing from the upstream response");
+    return {trades,total:trades.length};
   }
   return bundle;
 }
@@ -509,7 +501,9 @@ export const __testables = {
   originAllowed,
   transformBundle,
   normalizeTradingAccount,
+  isActiveTradingAccount,
   filterOwnedActiveAccounts,
+  ACCOUNT_SELECT,
 };
 
 export default handler;
