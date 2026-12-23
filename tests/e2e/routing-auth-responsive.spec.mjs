@@ -304,7 +304,7 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
     },
   });
   await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
   await expect(page.locator("#root")).toBeVisible();
   await expect(page.locator("#iea-public-landing")).toBeHidden();
@@ -315,7 +315,7 @@ test.describe("Public routes, refresh, aliases, and nested assets", () => {
 test("direct /dashboard navigation sends signed-out visitors to sign-in, never the public landing", async ({ page }) => {
   await installMockSupabase(page);
   await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\\/sign-in\\?redirectTo=%2Fdashboard$/);
+  await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard$/);
   await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
   await expect(page.locator("body")).toHaveClass(/iea-mode-auth/);
   await expect(page.locator("#iea-public-landing")).toBeHidden();
