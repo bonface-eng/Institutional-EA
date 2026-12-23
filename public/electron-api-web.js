@@ -50,8 +50,15 @@
   async function gatewayFetch(endpoint, init = {}) {
     const url = buildUrl(endpoint);
     const method = String(init.method || "GET").toUpperCase();
-    if (method !== "GET") {
-      const response = new Response(JSON.stringify({ error: "READ_ONLY_ENFORCED", message: "Trading controls are disabled in web mode." }), {
+    const path = new URL(url).pathname;
+    const allowedOperatorPosts = new Set([
+      "/api/engine/start",
+      "/api/engine/stop",
+      "/api/engine/pause",
+      "/api/engine/resume",
+    ]);
+    if (method !== "GET" && !(method === "POST" && allowedOperatorPosts.has(path))) {
+      const response = new Response(JSON.stringify({ error: "METHOD_NOT_ALLOWED", message: "Only the four allowlisted operator controls are available in web mode." }), {
         status: 405,
         headers: { "Content-Type": "application/json" },
       });
@@ -72,12 +79,17 @@
     const headers = new Headers(init.headers || {});
     headers.set("Accept", "application/json");
     headers.set("Authorization", "Bearer " + token);
-    const response = await fetch(url, {
-      method: "GET",
+    const requestInit = {
+      method,
       headers,
       credentials: "same-origin",
       cache: "no-store",
-    });
+    };
+    if (method === "POST") {
+      headers.set("Content-Type", "application/json");
+      requestInit.body = JSON.stringify(init.body || {});
+    }
+    const response = await fetch(url, requestInit);
     const text = await response.text();
     let data;
     try { data = JSON.parse(text); } catch { data = { raw: text }; }
@@ -503,12 +515,24 @@
 
     // Local Control Service HTTP/SSE Bridge
     controlRequest: async (method, apiPath, body) => {
-      if (String(method || "GET").toUpperCase() !== "GET") {
-        throw new Error("READ_ONLY_ENFORCED: Trading and service controls are disabled in web mode.");
+      const normalizedMethod = String(method || "GET").toUpperCase();
+      const url = buildUrl(apiPath || "/api/status");
+      const path = new URL(url).pathname;
+      const allowedOperatorPosts = new Set([
+        "/api/engine/start",
+        "/api/engine/stop",
+        "/api/engine/pause",
+        "/api/engine/resume",
+      ]);
+      if (normalizedMethod !== "GET" && !(normalizedMethod === "POST" && allowedOperatorPosts.has(path))) {
+        throw new Error("METHOD_NOT_ALLOWED: Only Start, Stop, Pause, and Resume are available in web mode.");
       }
-      const {data, response} = await gatewayFetch(apiPath || "/api/status");
+      const {data, response} = await gatewayFetch(apiPath || "/api/status", {
+        method: normalizedMethod,
+        body: body || {},
+      });
       if (!response || !response.ok) {
-        throw new Error((data && (data.message || data.error)) || "Read-only API request failed.");
+        throw new Error((data && (data.message || data.error)) || "Operator control request failed.");
       }
       return data;
     },
