@@ -80,7 +80,7 @@ test("trading accounts use the deployed Supabase schema and exclude inactive or 
   assert.equal(accounts[0].server_name, "Example-Demo");
   assert.equal(accounts[0].currency, "USD");
   assert.equal(accounts[0].last_synced_at, "2026-12-22T10:00:00Z");
-  assert.equal(accounts[0].is_active, true);
+  assert.equal(accounts[0].is_active, 1);
   assert.match(__testables.ACCOUNT_SELECT, /broker_name,server_name,currency,account_type,is_active,last_synced_at/);
 });
 
