@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import handler from "../api/[...path].js";
 import { __testables } from "../api/[...path].js";
 
 test("read-only API maps dashboard endpoints to existing Companion endpoints", () => {
@@ -91,4 +92,121 @@ test("trading accounts use the deployed Supabase schema and exclude inactive or 
   assert.equal(accounts[0].server_name, "Example-Demo");
   assert.equal(accounts[0].currency, "USD");
   assert.equal(accounts[0].last_synced_at, "2026-12-22T10:00:00Z");
+});
+
+
+test("unconfirmed Supabase email sessions cannot reach protected routes", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldEnv = Object.fromEntries([
+    "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "VPS_ENGINE_BASE_URL",
+    "VPS_ENGINE_API_KEY", "IEA_OPERATOR_ACCOUNT_ID",
+  ].map((key) => [key, process.env[key]]));
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://project.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+    VPS_ENGINE_BASE_URL: "https://engine.example.com",
+    VPS_ENGINE_API_KEY: "vps-test-api-key-with-more-than-thirty-two-characters",
+    IEA_OPERATOR_ACCOUNT_ID: "primary-demo-mt5",
+  });
+  let vpsCalls = 0;
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(url);
+    if (parsed.pathname === "/auth/v1/user") {
+      return new Response(JSON.stringify({ id: "c588255e-daec-4067-970c-a2d284c1e424", email: "unconfirmed@example.com" }), { status: 200 });
+    }
+    if (parsed.pathname === "/rest/v1/rpc/is_iea_operator") {
+      return new Response("false", { status: 200 });
+    }
+    vpsCalls += 1;
+    return new Response(JSON.stringify({ success: true, state: "RUNNING" }), { status: 200 });
+  };
+  const req = {
+    method: "POST",
+    url: "/api/engine/start",
+    headers: {
+      host: "institutionalea.com",
+      origin: "https://institutionalea.com",
+      authorization: "Bearer unconfirmed-session",
+    },
+    body: { confirmed: true },
+  };
+  const res = {
+    statusCode: 0,
+    headers: {},
+    writableEnded: false,
+    setHeader(name, value) { this.headers[name] = value; },
+    end(body) { this.body = body; this.writableEnded = true; },
+  };
+  try {
+    await handler(req, res);
+    assert.equal(res.statusCode, 401);
+    assert.equal(JSON.parse(res.body).error, "INVALID_SESSION");
+    assert.equal(vpsCalls, 0);
+  } finally {
+    globalThis.fetch = oldFetch;
+    for (const [key, value] of Object.entries(oldEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("a signed-in non-operator cannot use web controls even if otherwise subscribed", async () => {
+  const oldFetch = globalThis.fetch;
+  const oldEnv = Object.fromEntries([
+    "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "VPS_ENGINE_BASE_URL",
+    "VPS_ENGINE_API_KEY", "IEA_OPERATOR_ACCOUNT_ID",
+  ].map((key) => [key, process.env[key]]));
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://project.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
+    VPS_ENGINE_BASE_URL: "https://engine.example.com",
+    VPS_ENGINE_API_KEY: "vps-test-api-key-with-more-than-thirty-two-characters",
+    IEA_OPERATOR_ACCOUNT_ID: "primary-demo-mt5",
+  });
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(url);
+    calls.push(parsed.pathname);
+    if (parsed.pathname === "/auth/v1/user") {
+      return new Response(JSON.stringify({
+        id: "c588255e-daec-4067-970c-a2d284c1e424",
+        email: "subscriber@example.com",
+        email_confirmed_at: "2026-12-01T00:00:00.000Z",
+      }), { status: 200 });
+    }
+    if (parsed.pathname === "/rest/v1/rpc/is_iea_operator") {
+      return new Response("false", { status: 200 });
+    }
+    return new Response(JSON.stringify({ success: true, state: "RUNNING" }), { status: 200 });
+  };
+  const req = {
+    method: "POST",
+    url: "/api/engine/start",
+    headers: {
+      host: "institutionalea.com",
+      origin: "https://institutionalea.com",
+      authorization: "Bearer valid-subscriber-session",
+    },
+    body: { confirmed: true },
+  };
+  const res = {
+    statusCode: 0,
+    headers: {},
+    writableEnded: false,
+    setHeader(name, value) { this.headers[name] = value; },
+    end(body) { this.body = body; this.writableEnded = true; },
+  };
+  try {
+    await handler(req, res);
+    assert.equal(res.statusCode, 403);
+    assert.equal(JSON.parse(res.body).error, "OPERATOR_ACCESS_REQUIRED");
+    assert.deepEqual(calls, ["/auth/v1/user", "/rest/v1/rpc/is_iea_operator"]);
+  } finally {
+    globalThis.fetch = oldFetch;
+    for (const [key, value] of Object.entries(oldEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
