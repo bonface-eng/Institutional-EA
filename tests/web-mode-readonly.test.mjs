@@ -20,7 +20,9 @@ test("web trading controls are disabled and mutation requests fail closed",()=>{
   assert.ok(adapter.includes("MUTATING_CONTROL_LABEL"));
   assert.ok(adapter.includes("element.disabled=true"));
   assert.ok(adapter.includes("data-iea-readonly-control"));
-  assert.ok(adapter.includes('if (method !== "GET") throw new Error("READ_ONLY_ENFORCED'));
+  assert.ok(adapter.includes('if (method !== "GET") {'));
+  assert.ok(adapter.includes("status:405"));
+  assert.ok(adapter.includes('error:"READ_ONLY_ENFORCED"'));
 });
 test("web authentication delegates to the active Supabase client rather than mock success",()=>{
   assert.ok(adapter.includes("client.auth.signInWithPassword"));
