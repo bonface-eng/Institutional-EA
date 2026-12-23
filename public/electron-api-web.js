@@ -823,9 +823,14 @@
     document.head.appendChild(style);
     enforceReadOnlyControls(document.body);
     const observer=new MutationObserver((records)=>{
-      for(const record of records) if(record.type==="childList" || record.type==="characterData") enforceReadOnlyControls(record.target.nodeType===1?record.target:record.target.parentElement||document.body);
+      for(const record of records) {
+        const node=record.target;
+        const element=node && node.nodeType===1 ? node : node && node.parentElement;
+        const button=element && element.closest ? element.closest("button, [role='button']") : null;
+        enforceReadOnlyControls(button || element || document.body);
+      }
     });
-    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["disabled","aria-disabled","title"]});
     document.addEventListener("click",(event)=>{
       const target=event.target && event.target.closest ? event.target.closest("button, [role='button']") : null;
       if(isMutationControl(target)){event.preventDefault();event.stopImmediatePropagation();}
