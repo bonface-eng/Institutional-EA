@@ -414,7 +414,7 @@ async function handler(req, res) {
   if (!entitled) return json(res, 403, { error: "ACTIVE_ENTITLEMENT_REQUIRED", entitlementStatus: entitlement.status || "none" });
 
   if (path === "/api/control-info") {
-    return json(res, 200, { baseUrl: "https://" + req.headers.host, token: null, transport: "same-origin-read-only" });
+    return json(res, 200, { baseUrl: "https://" + req.headers.host, token: null, transport: "central-api-read-only" });
   }
 
   let accounts;
