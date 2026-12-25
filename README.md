@@ -1,3 +1,18 @@
+# Institutional EA — Public Frontend and Central API
+
+## Current production architecture (supersedes legacy gateway notes below)
+
+- `https://www.institutionalea.com` is the canonical public frontend.
+- `https://api.institutionalea.com` is the central Vercel API. It verifies Supabase identity, entitlement and account ownership before proxying requests.
+- `https://mt5-api.institutionalea.com` is the private-purpose public HTTPS entry for the Contabo VPS read-only gateway at `213.199.46.25`. Browser code must never call it directly.
+- Supabase remains the authentication and database source of truth.
+
+The browser sends its current Supabase access token to the central API only. The central API uses its server-only `VPS_ENGINE_API_KEY` when calling the VPS gateway. No VPS secret or Supabase privileged key belongs in the frontend bundle. All web dashboard trading-data endpoints remain read-only.
+
+The current deployment and environment-variable instructions are maintained in [`docs/READ_ONLY_VPS_INTEGRATION.md`](docs/READ_ONLY_VPS_INTEGRATION.md) and [`VERCEL_API_INTEGRATION.md`](VERCEL_API_INTEGRATION.md). Older Windows gateway and direct-to-VPS instructions later in this README are historical and must not be used for the current Ubuntu/MT5 deployment.
+
+---
+
 # Institutional EA — VPS Gateway Integration
 
 ## Overview
