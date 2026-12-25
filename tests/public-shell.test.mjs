@@ -285,6 +285,9 @@ test("Vercel CSP permits Supabase SDK and API origins and build script blocks se
   assert.match(csp, /https:\/\/\*\.supabase\.co/);
   assert.match(csp, /wss:\/\/\*\.supabase\.co/);
   assert.match(csp, /connect-src 'self'/);
+  assert.match(csp, /https:\\/\\/api\\.institutionalea\\.com/);
+  assert.match(build, /VITE_API_BASE/);
+  assert.match(adapter, /https:\\/\\/api\\.institutionalea\\.com/);
   assert.doesNotMatch(csp, /127\.0\.0\.1:8765|localhost:8765|institutional-ea\.yourdomain\.com/);
   assert.match(build, /VITE_SUPABASE_URL/);
   assert.match(build, /VITE_SUPABASE_ANON_KEY/);
