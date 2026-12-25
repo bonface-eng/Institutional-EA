@@ -37,7 +37,18 @@ const supabaseAnonKey = (
   process.env.SUPABASE_PUBLISHABLE_KEY ||
   ""
 ).trim();
-// The browser must never connect directly to the VPS. Web requests use same-origin /api functions.
+// The browser talks only to the central first-party API hostname. VPS credentials remain server-only.
+const rawApiBase = (process.env.VITE_API_BASE || "https://api.institutionalea.com").trim();
+let apiBase;
+try {
+  const parsedApiBase = new URL(rawApiBase);
+  if (parsedApiBase.protocol !== "https:" && parsedApiBase.hostname !== "localhost") {
+    throw new Error("VITE_API_BASE must use HTTPS outside localhost.");
+  }
+  apiBase = parsedApiBase.origin;
+} catch {
+  throw new Error("VITE_API_BASE must be a valid absolute HTTPS API URL.");
+}
 
 // Do not publish a production site with a broken sign-in/sign-up experience.
 // Local development may still build without credentials so contributors can work on the shell.
@@ -72,7 +83,7 @@ if (supabaseAnonKey && supabaseAnonKey.startsWith("sb_secret_")) {
 }
 
 const config = {
-  apiBase: undefined,
+  apiBase,
   supabase: supabaseUrl && supabaseAnonKey ? { url: supabaseUrl, anonKey: supabaseAnonKey } : null,
 };
 
