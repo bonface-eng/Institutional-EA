@@ -112,16 +112,34 @@ function resolveRoute(path) {
   return null;
 }
 
+function allowedBrowserOrigins() {
+  return String(process.env.PUBLIC_APP_ORIGINS || "https://www.institutionalea.com")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
 function originAllowed(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
   try {
     const parsed = new URL(origin);
-    return parsed.host.toLowerCase() === String(req.headers.host || "").toLowerCase()
-      && (parsed.protocol === "https:" || parsed.hostname === "localhost");
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost") return false;
+    return allowedBrowserOrigins().includes(parsed.origin);
   } catch {
     return false;
   }
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && originAllowed(req)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.setHeader("Access-Control-Max-Age", "600");
 }
 
 function configFromEnv(requireVps = true) {
@@ -346,8 +364,20 @@ async function streamSse(res, upstreamResponse) {
 }
 
 async function handler(req, res) {
-  if (req.method !== "GET") return json(res, 405, { error: "READ_ONLY_ENFORCED" });
   if (!originAllowed(req)) return json(res, 403, { error: "ORIGIN_NOT_ALLOWED" });
+  applyCors(req, res);
+
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    res.setHeader("Content-Length", "0");
+    return res.end();
+  }
+  if (req.method !== "GET") return json(res, 405, { error: "READ_ONLY_ENFORCED" });
+
+  const canonicalApiHost = String(process.env.API_CANONICAL_HOST || "").trim().toLowerCase();
+  if (canonicalApiHost && String(req.headers.host || "").split(":")[0].toLowerCase() !== canonicalApiHost) {
+    return json(res, 421, { error: "API_HOST_MISMATCH" });
+  }
 
   let requestUrl;
   try {
@@ -384,7 +414,7 @@ async function handler(req, res) {
   if (!entitled) return json(res, 403, { error: "ACTIVE_ENTITLEMENT_REQUIRED", entitlementStatus: entitlement.status || "none" });
 
   if (path === "/api/control-info") {
-    return json(res, 200, { baseUrl: "https://" + req.headers.host, token: null, transport: "same-origin-read-only" });
+    return json(res, 200, { baseUrl: "https://" + req.headers.host, token: null, transport: "central-api-read-only" });
   }
 
   let accounts;

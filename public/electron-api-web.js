@@ -18,8 +18,22 @@
 
   // Web trading data always uses the same-origin Vercel API. Never call the VPS directly.
 
-  const apiBase = String(window.location.origin).replace(/\/+$/, "");
-  const gatewayBase = apiBase + "/api";
+  // Public website and API are intentionally on separate first-party hostnames.
+  // Only this public API origin receives the user's short-lived Supabase access token.
+  const configuredApiBase = window.__IEA_CONFIG__ && window.__IEA_CONFIG__.apiBase
+    ? String(window.__IEA_CONFIG__.apiBase)
+    : "https://api.institutionalea.com";
+  let apiOrigin;
+  try {
+    const parsedApi = new URL(configuredApiBase, window.location.origin);
+    if (parsedApi.protocol !== "https:" && parsedApi.hostname !== "localhost") {
+      throw new Error("The Institutional EA API must use HTTPS.");
+    }
+    apiOrigin = parsedApi.origin;
+  } catch (_) {
+    throw new Error("Institutional EA API configuration is invalid.");
+  }
+  const gatewayBase = apiOrigin.replace(/\/+$/, "") + "/api";
 
   // Helper: build full URL for a gateway endpoint
   function buildUrl(endpoint) {
@@ -75,7 +89,7 @@
     headers.set("Authorization", "Bearer " + token);
     let response;
     try {
-      response = await fetch(url, {method:"GET",headers,credentials:"same-origin",cache:"no-store"});
+      response = await fetch(url, {method:"GET",headers,credentials:"omit",mode:"cors",cache:"no-store"});
     } catch (error) {
       const message = error && error.message ? error.message : "The read-only service is unavailable.";
       response = new Response(JSON.stringify({error:"UPSTREAM_UNAVAILABLE",message}),{status:503,headers:{"Content-Type":"application/json"}});

@@ -10,6 +10,13 @@ test("web adapter is installed without runtime configuration and prevents browse
   assert.ok(!adapter.includes('if (typeof window.__IEA_CONFIG__ === "undefined") return;'));
   assert.ok(bundle.includes('isElectron:()=>typeof window<"u"&&!!window.electronAPI&&!window.__IEA_WEB_MODE__'));
 });
+test("web adapter uses the central API origin and never sends browser cookies",()=>{
+  assert.ok(adapter.includes('"https://api.institutionalea.com"'));
+  assert.ok(adapter.includes('credentials:"omit"'));
+  assert.ok(adapter.includes('mode:"cors"'));
+  assert.ok(!adapter.includes('credentials:"same-origin"'));
+});
+
 test("web account metrics contain no fabricated balance or equity defaults",()=>{
   assert.ok(!adapter.includes("balance: 10000"));
   assert.ok(!adapter.includes("equity: 10000"));

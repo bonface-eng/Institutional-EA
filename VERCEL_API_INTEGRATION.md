@@ -1,285 +1,83 @@
-# Vercel Server-Side API Integration
+# Central API Integration — Institutional EA
 
-## Architecture
+This document describes the current production architecture. The current implementation is the read-only Vercel function in `api/[...path].js`; older examples in this repository that describe cookie-only authentication, service-role account lookups, direct browser-to-VPS access, or a gateway on `api.institutionalea.com` are superseded.
 
-The correct architecture for secure server-to-server communication:
+## Production hostnames
 
-```
-Browser (institutionalea.com)
-  → Vercel API Route (server-side only)
-    → Supabase JWT verification
-    → Account ownership verification (RLS)
-    → VPS API using server-only secret (VPS_ENGINE_API_KEY)
-      → Python engine and MT5
-    ← sanitized JSON response
-  ← frontend JavaScript
-```
+| Hostname | Responsibility | Hosting |
+|---|---|---|
+| `https://www.institutionalea.com` | Public frontend for visitors and signed-in users | Vercel static frontend |
+| `https://api.institutionalea.com` | Central API, Supabase identity/entitlement/account checks, secure proxy | Vercel serverless function |
+| `https://mt5-api.institutionalea.com` | VPS-only authenticated read-only gateway | Contabo VPS `213.199.46.25` |
 
-**Never** does the browser communicate directly with the VPS or see the API secret.
+Supabase remains the identity and database source of truth.
 
-## For Every Protected Request, the Vercel API Route Must:
+## Request flow
 
-1. **Verify the current Supabase authenticated user**
-   - Use `getServerSession` with Supabase SDK in a Vercel Server Component or API Route
-   - `const { data: { session } } = await supabase.getServerSession()`
-   - If no session → return 401 Unauthorized
+1. The user signs in through the Supabase browser client on `www.institutionalea.com`.
+2. The browser sends its short-lived Supabase access token to `https://api.institutionalea.com/api/*`. It does not send cookies or any VPS secret.
+3. The central API verifies the token using Supabase Auth.
+4. The central API checks the user's entitlement through `get_iea_access` and reads trading-account rows using that same user's token, preserving RLS.
+5. The central API sends a server-only `VPS_ENGINE_API_KEY` and the verified account ID to `https://mt5-api.institutionalea.com`.
+6. The VPS gateway validates both values and calls the account's Companion service on loopback using the private Companion token.
+7. The browser receives sanitized read-only data from the central API.
 
-2. **Retrieve the requested account using the authenticated user's identity**
-   - Query Supabase `trading_accounts` table (or equivalent) for accounts where `user_id = auth.uid()`
-   - If no account found for this user → return 403 or `ACCOUNT_NOT_CONFIGURED`
+The browser must never call the MT5 gateway directly. The browser must never receive `VPS_ENGINE_API_KEY`, `MT5_COMPANION_TOKEN`, Supabase secret keys, or service-role credentials.
 
-3. **Verify account ownership through RLS or an equivalent trusted server-side authorization check**
-   - Ensure the authenticated user is the owner of the requested account
-   - Reject requests for accounts the user does not own (return 403)
-   - This is the **critical** security boundary — never skip this check
+## Vercel configuration
 
-4. **Forward only authorized account requests to the VPS**
-   - Attach the VPS API key server-side in the `Authorization` header
-   - Use constant-time comparison to validate the key
-   - The browser must NEVER see this key
+Attach both `www.institutionalea.com` and `api.institutionalea.com` to the same Vercel project/deployment containing the static frontend and `api/[...path].js`. The API hostname must route `/api/*` to that function. Do not point `api.institutionalea.com` at the Contabo VPS.
 
-5. **Validate the VPS response**
-   - Check for error states
-   - Verify required fields are present
-   - Reject malformed responses
+Set the following variables in Vercel:
 
-6. **Return sanitized structured JSON to the frontend**
-   - Include: status, data, timestamps, error info if applicable
-   - Never return raw engine data — sanitize/normalize first
-   - Include data freshness timestamp
+### Public build variables
 
-## Vercel API Routes Required
+- `VITE_PUBLIC_SITE_URL=https://www.institutionalea.com`
+- `VITE_API_BASE=https://api.institutionalea.com`
+- `VITE_SUPABASE_URL=https://<project-ref>.supabase.co`
+- `VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key>` (or the supported legacy anon-key variable)
 
-For each of the following, create a Vercel API route (`app/api/engine/[endpoint].ts` or `.js`):
+### Server-only variables
 
-### 1. `GET /api/engine/health`
-- Verify Supabase session
-- Forward to VPS: `GET https://VPS_HOST/api/health`
-- Attach `VPS_ENGINE_API_KEY` in `Authorization` header
-- Return sanitized JSON to browser
+- `SUPABASE_URL=https://<project-ref>.supabase.co`
+- `SUPABASE_ANON_KEY=<publishable or legacy anon key>`
+- `VPS_ENGINE_BASE_URL=https://mt5-api.institutionalea.com`
+- `VPS_ENGINE_API_KEY=<random 32+ character secret shared with the VPS gateway>`
+- `PUBLIC_APP_ORIGINS=https://www.institutionalea.com`
+- `API_CANONICAL_HOST=api.institutionalea.com`
 
-### 2. `GET /api/engine/status`
-- Verify Supabase session
-- Forward to VPS: `GET https://VPS_HOST/api/status`
-- Return engine status (RUNNING/STOPPED/PAUSED/ERROR) with timestamp
+Never prefix a server secret with `VITE_`. A Supabase publishable/anon key is intended for the browser and is safe only with correct Supabase RLS. Do not configure or use a service-role key for this integration.
 
-### 3. `GET /api/engine/mt5/status`
-- Verify Supabase session
-- Forward to VPS: `GET https://VPS_HOST/api/mt5/status`
-- Return MT5 terminal status, broker login state, last heartbeat
+## CORS and request security
 
-### 4. `GET /api/accounts`
-- Verify Supabase session
-- Query Supabase: `SELECT * FROM trading_accounts WHERE user_id = auth.uid()`
-- Return list of accounts user owns (never other users' accounts)
-- Each account entry: account_id, broker, server, account_type, currency, status, last_sync
+The central API accepts browser origins listed in `PUBLIC_APP_ORIGINS`; production should contain only `https://www.institutionalea.com`. It permits GET and OPTIONS preflight, allows the Authorization header, and rejects unapproved origins. The API host guard requires `API_CANONICAL_HOST` when configured. The browser uses `credentials: "omit"` and sends its bearer token explicitly.
 
-### 5. `GET /api/accounts/:accountId/snapshot`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/snapshot`
-- Return account snapshot: balance, equity, free_margin, used_margin, margin_level, currency
+All current web dashboard API routes are read-only. Mutating methods return HTTP 405. Unknown routes return 404. Entitlement and account ownership checks occur before any VPS request. The account ID is matched against the signed-in user's active RLS-visible accounts.
 
-### 6. `GET /api/accounts/:accountId/metrics`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/metrics`
-- Return metrics: positionsCount, openPositions, pendingOrders, dailyPnl, balance, equity
+## DNS and TLS
 
-### 7. `GET /api/accounts/:accountId/positions`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/positions`
-- Return open positions array. If empty → return `[]` with proper empty state (NOT mock data with `positions: []` and `total: 0` — those are the SAME thing, but the UI must distinguish "no positions" from "fabricated positions")
+- `www.institutionalea.com`: Vercel frontend.
+- `api.institutionalea.com`: Vercel project custom domain (not VPS).
+- `mt5-api.institutionalea.com`: A record to `213.199.46.25`, served by VPS Nginx and TLS.
+- Redirect apex `institutionalea.com` to `https://www.institutionalea.com` using Vercel domain settings.
+- Configure Supabase Auth Site URL as `https://www.institutionalea.com` and allow the production callback URLs used by the app under that hostname.
 
-### 8. `GET /api/accounts/:accountId/pending-orders`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/pending-orders`
-- Return pending orders array
+DNS, Vercel domain assignment, TLS issuance, and Supabase dashboard settings are control-panel operations and are not performed by source-code changes.
 
-### 9. `GET /api/accounts/:accountId/trades`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/trades`
-- Return trade history array
+## Verification
 
-### 10. `GET /api/accounts/:accountId/history`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/history`
-- Return historical performance data
+Frontend repository:
 
-### 11. `GET /api/accounts/:accountId/equity`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/equity`
-- Return equity history/curve data
+    npm test
+    npm run build
 
-### 12. `GET /api/accounts/:accountId/signals`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/signals`
-- Return trading signals/current recommendations
+Production checks:
 
-### 13. `GET /api/accounts/:accountId/events`
-- Verify Supabase session
-- Verify accountId belongs to authenticated user
-- Forward to VPS: `GET https://VPS_HOST/api/accounts/:accountId/events` (SSE or polling)
-- Return real-time engine events, bot state changes, etc.
-
-## Key Security Requirements
-
-### 1. API Key Management
-- **VPS_ENGINE_API_KEY:** Generated as cryptographically random secret on VPS
-  - `/etc/institutional-ea/api.env` (root-owned, chmod 640)
-  - Never written to source code, GitHub, frontend JS, HTML, runtime config, or browser storage
-  - Never printed in logs or terminal output
-  - Used only server-side in Vercel API routes
-- **VPS_ENGINE_BASE_URL:** `https://api.institutionalea.com` (or actual VPS hostname)
-  - Must use HTTPS
-  - If no suitable hostname: configure dedicated API hostname with valid TLS certificate
-  - Configure via Vercel dashboard (UI does not display secret value)
-
-**Verification using constant-time comparison:**
-```javascript
-// Node.js example
-const crypto = require('crypto');
-function safeCompare(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  const headerKey = a; // from request header
-  const storedKey = b; // from environment
-  return crypto.timingSafeEqual(Buffer.from(headerKey), Buffer.from(storedKey));
-}
-```
-
-### 2. Supabase Authentication
-- Use Supabase JavaScript SDK in Vercel server-side code
-- `supabase.auth.getUser()` or `getServerSession`
-- **Never** expose the Supabase service-role key or anon key to the browser
-- The browser uses the frontend auth flow (Phase 1-13), the server uses the Supabase Admin/SDK with service_role key ONLY in server-side code (never committed, never in environment variables accessible to browser)
-
-### 3. Account Ownership via RLS
-- Supabase RLS policies on `trading_accounts` table:
-  ```sql
-  CREATE POLICY "Users can view own accounts" ON trading_accounts
-  FOR SELECT USING (auth.uid() = user_id);
-  
-  CREATE POLICY "Users can insert own accounts" ON trading_accounts
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
-  
-  CREATE POLICY "Users can update own accounts" ON trading_accounts
-  FOR UPDATE USING (auth.uid() = user_id);
-  ```
-- Vercel API routes query with Supabase SDK using the service role key **only** for the initial account lookup, then switch to user context for subsequent checks
-- **Critical:** The Vercel API route MUST verify account ownership in code, not RLS alone, because RLS may not be sufficient for all access patterns
-
-### 4. Request Validation
-- Validate `accountId` parameter is a valid UUID or numeric ID
-- Reject invalid account IDs with 400 Bad Request
-- Ensure `accountId` in the URL path matches an account owned by the authenticated user
-- Never trust URL parameters — always verify against Supabase
-
-### 5. Rate Limiting
-- Implement per-route rate limiting to prevent abuse
-- Use Vercel's built-in rate limiting or middleware
-- Limit: e.g., 30 requests per minute per authenticated user
-
-### 6. Error Handling
-- **401:** No valid Supabase session
-- **403:** Account not owned by user, or insufficient role
-- **400:** Invalid accountId format
-- **503:** VPS engine unreachable
-- **500:** Internal server error
-- All error responses should be structured JSON with `error` and `message` fields
-- Never expose stack traces or internal details to the browser
-
-## Frontend Integration
-
-The frontend must use these Vercel API routes, NOT direct VPS communication:
-
-```javascript
-// Example: Fetch account metrics
-async function fetchAccountMetrics(accountId) {
-  const res = await fetch(`/api/engine/accounts/${accountId}/metrics`, {
-    headers: {
-      // Supabase session cookie is automatically sent with same-origin requests
-    }
-  });
-  
-  if (!res.ok) {
-    if (res.status === 401) {
-      // Redirect to sign-in
-    } else if (res.status === 403) {
-      // Account not configured or not owned by user
-    } else if (res.status === 503) {
-      // Engine unavailable
-    }
-    throw new Error('Failed to fetch metrics');
-  }
-  
-  return res.json();
-}
-```
-
-## State Distinctions the Frontend Must Display
-
-The dashboard must distinguish these states clearly:
-
-| State | Description | UI Treatment |
-|-------|-------------|--------------|
-| **LIVE** | Engine connected, MT5 authenticated, real data flowing | Green indicator, fresh timestamp |
-| **DEMO** | Engine running, MT5 connected to demo account, EXECUTION_MODE=DEMO | Yellow/orange indicator |
-| **OFFLINE** | Python engine process not running | Gray/red indicator |
-| **MT5_DISCONNECTED** | Engine running but MT5 terminal disconnected | Yellow indicator + "MT5 disconnected" |
-| **BROKER_AUTH_FAILURE** | MT5 login failed (wrong credentials/server) | Red indicator + error message |
-| **NO_ACCOUNT_CONFIGURED** | Engine running, MT5 connected, but no trading account mapped | Blue/info indicator + "Configure account" CTA |
-| **NO_HISTORICAL_DATA** | Account has positions/trades but no historical data | Gray indicator + "No history available" |
-| **STALE_TELEMETRY** | Data older than threshold (e.g., >5 minutes) | Yellow warning + "Data stale" |
-| **API_ERROR** | VPS/API error occurred | Red indicator + error message |
-| **INITIAL_LOAD** | First render, data being fetched | Spinner/loading state |
-
-**Never** display fabricated balances, equity, positions, or trade history. If data is unavailable, show the appropriate empty/unavailable state with a clear message.
-
-## Example Error States
-
-### Engine Unreachable (503)
-```json
-{
-  "error": "Engine unreachable",
-  "message": "Could not connect to trading engine",
-  "status": "UNKNOWN",
-  "freshness": "never",
-  "timestamp": "2026-01-01T00:00:00Z"
-}
-```
-
-### Account Not Configured
-```json
-{
-  "error": "ACCOUNT_NOT_CONFIGURED",
-  "message": "No trading account configured for this user. Please complete account provisioning.",
-  "suggestedAction": "Configure account through the dashboard"
-}
-```
-
-### Insufficient Permissions
-```json
-{
-  "error": "FORBIDDEN",
-  "message": "You do not have access to this account"
-}
-```
-
-## Deployment checklist
-
-1. [ ] Set `VPS_ENGINE_API_KEY` in Vercel dashboard (Server Secrets, never displayed)
-2. [ ] Set `VPS_ENGINE_BASE_URL` in Vercel dashboard (e.g., `https://api.institutionalea.com`)
-3. [ ] Create all 13 API routes in `vercel.com/@your-user/Institutional-EA/functions/`
-4. [ ] Add Supabase SDK import and session verification to each route
-5. [ ] Add constant-time API key comparison middleware
-6. [ ] Add account ownership verification (query Supabase for user's accounts)
-7. [ ] Add rate limiting middleware
-8. [ ] Test each route with: no session → 401, wrong account → 403, valid → 200, engine down → 503
-9. [ ] Verify browser never sees the API key in source, network tabs, or console
-10. [ ] Deploy and verify end-to-end flow
+1. Open `https://www.institutionalea.com`; public pages and sign-in should load.
+2. `https://api.institutionalea.com/api/status` without a bearer token should return JSON 401 (not the frontend HTML).
+3. An OPTIONS preflight from `https://www.institutionalea.com` should return 204 with that exact CORS origin and Authorization permission.
+4. An unapproved Origin should be rejected without an allow-origin header.
+5. `https://mt5-api.institutionalea.com/api/status` without the VPS key should return 401.
+6. A valid owner can read only their own active account data; a different user cannot.
+7. VPS gateway and Companion remain bound to loopback, and ports 8765/8766 are not public.
+8. POST, PUT, PATCH, and DELETE remain rejected. Do not enable EA/order execution as part of this dashboard integration.
