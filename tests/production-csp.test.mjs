@@ -29,6 +29,9 @@ test("production CSP authorizes only the real central API and required Supabase 
 
   assert.match(value, /(?:^|;)\s*default-src 'self'(?:;|$)/);
   assert.match(value, /connect-src 'self' https:\/\/api\.institutionalea\.com https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co(?:;|$)/);
+  assert.match(value, /base-uri 'self'/);
+  assert.match(value, /object-src 'none'/);
+  assert.match(value, /form-action 'self'/);
   assert.match(value, /frame-ancestors 'none'/);
   assert.doesNotMatch(value, /yourdomain\.com|127\.0\.0\.1|localhost|mt5-api\.institutionalea\.com/i);
 });
