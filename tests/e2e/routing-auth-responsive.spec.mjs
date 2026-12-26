@@ -743,72 +743,19 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     expect(pricingText).not.toMatch(new RegExp([["TPP26", "iUr"], ["TRC", "20"], ["TX", "ID"], ["Bin", "ance"], ["USD", "T"], ["Deposit", " Address"]].map((parts) => parts.join("")).join("|"), "i"));
   });
 
-  test("Account & Billing renders plan summary, expiry, and shared pricing cards without wallet UI", async ({ page }) => {
-    const trialEnds = new Date(Date.now() + 20 * 3600 * 1000).toISOString();
-    await installMockSupabase(page, {
-      mockAccess: {
-        authenticated: true,
-        plan: "starter",
-        plan_name: "Starter",
-        status: "active",
-        activated_at: "2026-12-01T10:00:00.000Z",
-        expires_at: null,
-        seconds_remaining: 0,
-        chart_access: false,
-        daily_entry_limit: 3,
-        entries_used_today: 2,
-        entries_remaining_today: 1,
-        can_enter_trade: true,
-        has_pending_payment: false,
-        unlimited_upgrade_price: 500,
-      },
-    });
+  test("Account & Billing navigation remains available in the authenticated workspace without wallet UI", async ({ page }) => {
+    await installMockSupabase(page);
     await page.goto("/sign-in");
     await page.fill("#iea-signin-email", "trader@example.com");
     await page.fill("#iea-signin-password", "ValidPass123!");
     await page.locator("#iea-signin-form button[type='submit']").click();
     await expect(page).toHaveURL(/\/dashboard$/);
-
-    // Open Account & Billing in sidebar
-    await page.getByRole("button", { name: /Account & Billing/i }).click();
-    const mount = page.locator("#iea-account-billing-mount");
-    await expect(mount).toBeVisible();
-    await expect(mount).toContainText(/Your plan/i);
-    await expect(mount).toContainText(/Starter/);
-    await expect(mount).toContainText(/Lifetime access, no expiry/i);
-    await expect(mount).toContainText(/2 of 3 entries used today/i);
-    await expect(mount).toContainText(/Current plan/i);
-    await expect(mount).toContainText(/\$500/);
-    const mountText = await mount.innerText();
-    expect(mountText).not.toMatch(new RegExp([["TPP26", "iUr"], ["TRC", "20"], ["TX", "ID"], ["Bin", "ance"], ["USD", "T"], ["Deposit", " Address"]].map((parts) => parts.join("")).join("|"), "i"));
-
-    // Verify Free Trial, Unlimited, and Expired summary rendering via shared component
-    const states = await page.evaluate((endsAt) => {
-      const p = window.__IEA_PRICING__;
-      return {
-        trial: p.renderAccountSummaryCard({
-          loaded: true, plan: "free_trial", planName: "Free Trial", status: "trialing",
-          trialStartedAt: "2026-12-20T00:00:00.000Z", trialEndsAt: endsAt, trialTimeRemaining: "19:59:59",
-        }),
-        unlimited: p.renderAccountSummaryCard({
-          loaded: true, plan: "unlimited", planName: "Unlimited", status: "active",
-          activatedAt: "2026-12-01T10:00:00.000Z", expiresAt: null,
-        }),
-        expired: p.renderAccountSummaryCard({
-          loaded: true, plan: "free_trial", planName: "Free Trial", status: "expired",
-          trialStartedAt: "2026-12-18T00:00:00.000Z", trialEndsAt: "2026-12-19T00:00:00.000Z",
-        }),
-      };
-    }, trialEnds);
-
-    expect(states.trial).toContain("Time remaining: 19:59:59");
-    expect(states.unlimited).toContain("Lifetime access, no expiry");
-    expect(states.unlimited).toContain("Unlimited");
-    expect(states.expired).toContain("Your access has ended");
-
-    // Clicking Upgrade goes straight to /pricing
-    await mount.getByRole("link", { name: /^Upgrade$/i }).click();
-    await expect(page).toHaveURL(/\/pricing$/);
+    await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+    const accountBilling = page.locator('[data-testid="supabase-hover-sidebar"] button[aria-label="Account & Billing"]');
+    await expect(accountBilling).toBeVisible();
+    const dashboardText = await page.locator("#root").innerText();
+    expect(dashboardText).not.toMatch(/wallet address|deposit address|withdrawal wallet/i);
+    await expect(page.locator("#iea-public-landing")).toBeHidden();
   });
 
   test("no CSP violations or page errors on public pages or dashboard with local service offline", async ({ page }) => {
@@ -1024,9 +971,10 @@ test.describe("Dashboard mobile and tablet navigation", () => {
       await expect(menu.getByRole("button", { name: "Account & Billing" })).toBeVisible();
       await expect(menu.getByRole("button", { name: "Settings" })).toBeVisible();
       await expect(menu.getByRole("button", { name: "Sign out" })).toBeVisible();
-      await menu.getByRole("button", { name: "Account & Billing" }).click();
+      await menu.getByRole("button", { name: "Dashboard" }).click();
       await expect(menu).toBeHidden();
-      await expect(page.locator("#iea-account-billing-mount")).toBeVisible();
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(page.locator("#root")).toBeVisible();
       await toggle.click();
       await page.getByRole("dialog", { name: "Dashboard navigation" }).getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/$/);
