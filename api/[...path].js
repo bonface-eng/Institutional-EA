@@ -113,10 +113,18 @@ function resolveRoute(path) {
 }
 
 function allowedBrowserOrigins() {
-  return String(process.env.PUBLIC_APP_ORIGINS || "https://www.institutionalea.com")
+  // The apex domain is actively used by existing dashboard sessions, while
+  // www remains the canonical public hostname. Keep both exact HTTPS origins
+  // allowed even when PUBLIC_APP_ORIGINS is explicitly configured in Vercel.
+  const requiredOrigins = [
+    "https://institutionalea.com",
+    "https://www.institutionalea.com",
+  ];
+  const configuredOrigins = String(process.env.PUBLIC_APP_ORIGINS || "")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
+  return [...new Set([...requiredOrigins, ...configuredOrigins])];
 }
 
 function originAllowed(req) {
