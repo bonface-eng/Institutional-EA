@@ -1,0 +1,305 @@
+/* Institutional EA dashboard theme bridge.
+   The public landing-page palette is the single source of truth for both themes.
+   The React dashboard keeps its existing semantic tokens; this maps them to the
+   shared shell tokens without changing application state or data behaviour. */
+
+html.dark,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --iea-bg-canvas: var(--iea-shell-bg);
+  --iea-bg-titlebar: var(--iea-shell-header-bg);
+  --iea-surface-panel: var(--iea-shell-bg);
+  --iea-surface-panel-grad: none;
+  --iea-surface-card: var(--iea-shell-card);
+  --iea-surface-card-alt: var(--iea-shell-card-alt);
+  --iea-surface-inset: var(--iea-shell-input-bg);
+  --iea-surface-elevated: #121212;
+  --iea-surface-active: #1c1c1c;
+  --iea-card-shadow: none;
+  --iea-hover-bg: rgba(255, 255, 255, 0.04);
+  --iea-table-header: var(--iea-shell-card);
+  --iea-table-row-hover: #141414;
+  --iea-table-row-stripe: rgba(255, 255, 255, 0.015);
+  --iea-border-subtle: var(--iea-shell-border);
+  --iea-border-default: var(--iea-shell-border);
+  --iea-border-strong: var(--iea-shell-border-strong);
+  --iea-border-divider: var(--iea-shell-border);
+  --iea-sidebar-bg: var(--iea-shell-header-bg);
+  --iea-sidebar-rail-bg: var(--iea-shell-header-bg);
+  --iea-sidebar-border: var(--iea-shell-border);
+  --iea-sidebar-active: rgba(37, 99, 235, 0.16);
+  --iea-sidebar-rail-active: rgba(37, 99, 235, 0.2);
+  --iea-sidebar-text: var(--iea-shell-muted);
+  --iea-sidebar-text-active: var(--iea-shell-accent-text);
+  --iea-sidebar-tree: rgba(255, 255, 255, 0.08);
+  --iea-sidebar-logo-bg: var(--iea-shell-accent);
+  --iea-badge-mint-bg: var(--iea-shell-accent-soft);
+  --iea-badge-mint-text: var(--iea-shell-accent-text);
+  --iea-badge-peach-bg: var(--iea-shell-danger-bg);
+  --iea-badge-peach-text: var(--iea-shell-danger-text);
+  --iea-text-primary: var(--iea-shell-text);
+  --iea-text-secondary: var(--iea-shell-muted);
+  --iea-text-muted: var(--iea-shell-subtle);
+  --iea-text-dim: #52525b;
+  --iea-accent-primary: var(--iea-shell-accent);
+  --iea-accent-primary-hover: var(--iea-shell-accent-hover);
+  --iea-accent-primary-soft: rgba(37, 99, 235, 0.16);
+  --iea-accent-primary-border: rgba(37, 99, 235, 0.32);
+  --iea-accent-on-primary: #ffffff;
+  --iea-profit: var(--iea-shell-success);
+  --iea-profit-solid: var(--iea-shell-success);
+  --iea-profit-soft: var(--iea-shell-success-bg);
+  --iea-profit-border: var(--iea-shell-success-border);
+  --iea-danger: var(--iea-shell-danger);
+  --iea-danger-solid: var(--iea-shell-danger);
+  --iea-danger-soft: var(--iea-shell-danger-bg);
+  --iea-danger-border: var(--iea-shell-danger-border);
+  --iea-warning: #f59e0b;
+  --iea-warning-soft: var(--iea-shell-warning-bg);
+  --iea-warning-border: var(--iea-shell-warning-border);
+  --iea-info: var(--iea-shell-accent);
+  --iea-info-soft: var(--iea-shell-accent-soft);
+  --iea-info-border: rgba(37, 99, 235, 0.32);
+  --iea-chart-bg: var(--iea-shell-bg);
+  --iea-chart-toolbar-bg: var(--iea-shell-card);
+  --iea-chart-grid: rgba(255, 255, 255, 0.05);
+  --iea-chart-text: var(--iea-shell-muted);
+  --iea-chart-axis-border: var(--iea-shell-border);
+  --iea-chart-crosshair: #64748b;
+  --iea-chart-crosshair-label-bg: #121212;
+  --iea-tooltip-bg: #121212;
+  --iea-tooltip-border: var(--iea-shell-border-strong);
+  --iea-tooltip-text: var(--iea-shell-text);
+  --institutional-ea-bg: var(--iea-shell-bg);
+  --institutional-ea-card: var(--iea-shell-card);
+  --institutional-ea-surface: var(--iea-shell-card);
+  --institutional-ea-surface-secondary: var(--iea-shell-card-alt);
+  --institutional-ea-surface-tertiary: #141414;
+  --institutional-ea-surface-hover: #1c1c1c;
+  --institutional-ea-border: var(--iea-shell-border);
+  --institutional-ea-border-subtle: var(--iea-shell-border);
+  --institutional-ea-border-strong: var(--iea-shell-border-strong);
+  --institutional-ea-text: var(--iea-shell-text);
+  --institutional-ea-text-secondary: var(--iea-shell-muted);
+  --institutional-ea-text-muted: var(--iea-shell-subtle);
+  --institutional-ea-primary: var(--iea-shell-accent);
+  --institutional-ea-primary-hover: var(--iea-shell-accent-hover);
+  --institutional-ea-primary-active: var(--iea-shell-accent-hover);
+  --institutional-ea-primary-soft: var(--iea-shell-accent-soft);
+  --institutional-ea-profit: var(--iea-shell-success);
+  --institutional-ea-profit-soft: var(--iea-shell-success-bg);
+  --institutional-ea-loss: var(--iea-shell-danger);
+  --institutional-ea-loss-soft: var(--iea-shell-danger-bg);
+  --institutional-ea-error: var(--iea-shell-danger);
+  --institutional-ea-error-soft: var(--iea-shell-danger-bg);
+  --institutional-ea-warning: #f59e0b;
+  --institutional-ea-warning-soft: var(--iea-shell-warning-bg);
+  --institutional-ea-info: var(--iea-shell-accent);
+  --institutional-ea-info-soft: var(--iea-shell-accent-soft);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: #333333;
+  --scrollbar-thumb-hover: #525252;
+  --overlay-bg: rgba(0, 0, 0, 0.78);
+}
+
+html.light,
+html[data-theme="light"] {
+  color-scheme: light;
+  --iea-bg-canvas: var(--iea-shell-bg);
+  --iea-bg-titlebar: var(--iea-shell-header-bg);
+  --iea-surface-panel: var(--iea-shell-bg);
+  --iea-surface-panel-grad: none;
+  --iea-surface-card: var(--iea-shell-card);
+  --iea-surface-card-alt: var(--iea-shell-card-alt);
+  --iea-surface-inset: var(--iea-shell-input-bg);
+  --iea-surface-elevated: var(--iea-shell-card-alt);
+  --iea-surface-active: #e4e4e7;
+  --iea-card-shadow: none;
+  --iea-hover-bg: rgba(9, 9, 11, 0.04);
+  --iea-table-header: var(--iea-shell-card-alt);
+  --iea-table-row-hover: var(--iea-shell-card-alt);
+  --iea-table-row-stripe: rgba(9, 9, 11, 0.02);
+  --iea-border-subtle: var(--iea-shell-border);
+  --iea-border-default: var(--iea-shell-border);
+  --iea-border-strong: var(--iea-shell-border-strong);
+  --iea-border-divider: var(--iea-shell-border);
+  --iea-sidebar-bg: var(--iea-shell-header-bg);
+  --iea-sidebar-rail-bg: var(--iea-shell-header-bg);
+  --iea-sidebar-border: var(--iea-shell-border);
+  --iea-sidebar-active: var(--iea-shell-accent-soft);
+  --iea-sidebar-rail-active: var(--iea-shell-accent-soft);
+  --iea-sidebar-text: var(--iea-shell-muted);
+  --iea-sidebar-text-active: var(--iea-shell-accent-text);
+  --iea-sidebar-tree: rgba(9, 9, 11, 0.1);
+  --iea-sidebar-logo-bg: var(--iea-shell-accent);
+  --iea-badge-mint-bg: var(--iea-shell-accent-soft);
+  --iea-badge-mint-text: var(--iea-shell-accent-text);
+  --iea-badge-peach-bg: var(--iea-shell-danger-bg);
+  --iea-badge-peach-text: var(--iea-shell-danger-text);
+  --iea-text-primary: var(--iea-shell-text);
+  --iea-text-secondary: var(--iea-shell-muted);
+  --iea-text-muted: var(--iea-shell-subtle);
+  --iea-text-dim: #a1a1aa;
+  --iea-accent-primary: var(--iea-shell-accent);
+  --iea-accent-primary-hover: var(--iea-shell-accent-hover);
+  --iea-accent-primary-soft: var(--iea-shell-accent-soft);
+  --iea-accent-primary-border: rgba(37, 99, 235, 0.24);
+  --iea-accent-on-primary: #ffffff;
+  --iea-profit: var(--iea-shell-success);
+  --iea-profit-solid: var(--iea-shell-success);
+  --iea-profit-soft: var(--iea-shell-success-bg);
+  --iea-profit-border: var(--iea-shell-success-border);
+  --iea-danger: var(--iea-shell-danger);
+  --iea-danger-solid: var(--iea-shell-danger);
+  --iea-danger-soft: var(--iea-shell-danger-bg);
+  --iea-danger-border: var(--iea-shell-danger-border);
+  --iea-warning: #92400e;
+  --iea-warning-soft: var(--iea-shell-warning-bg);
+  --iea-warning-border: var(--iea-shell-warning-border);
+  --iea-info: var(--iea-shell-accent);
+  --iea-info-soft: var(--iea-shell-accent-soft);
+  --iea-info-border: rgba(37, 99, 235, 0.24);
+  --iea-chart-bg: var(--iea-shell-card);
+  --iea-chart-toolbar-bg: var(--iea-shell-card-alt);
+  --iea-chart-grid: rgba(9, 9, 11, 0.08);
+  --iea-chart-text: var(--iea-shell-muted);
+  --iea-chart-axis-border: var(--iea-shell-border);
+  --iea-chart-crosshair: #71717a;
+  --iea-chart-crosshair-label-bg: #27272a;
+  --iea-tooltip-bg: var(--iea-shell-card);
+  --iea-tooltip-border: var(--iea-shell-border-strong);
+  --iea-tooltip-text: var(--iea-shell-text);
+  --institutional-ea-bg: var(--iea-shell-bg);
+  --institutional-ea-card: var(--iea-shell-card);
+  --institutional-ea-surface: var(--iea-shell-card-alt);
+  --institutional-ea-surface-secondary: var(--iea-shell-card-alt);
+  --institutional-ea-surface-tertiary: #e4e4e7;
+  --institutional-ea-surface-hover: #e4e4e7;
+  --institutional-ea-border: var(--iea-shell-border);
+  --institutional-ea-border-subtle: var(--iea-shell-border);
+  --institutional-ea-border-strong: var(--iea-shell-border-strong);
+  --institutional-ea-text: var(--iea-shell-text);
+  --institutional-ea-text-secondary: var(--iea-shell-muted);
+  --institutional-ea-text-muted: var(--iea-shell-subtle);
+  --institutional-ea-primary: var(--iea-shell-accent);
+  --institutional-ea-primary-hover: var(--iea-shell-accent-hover);
+  --institutional-ea-primary-active: var(--iea-shell-accent-hover);
+  --institutional-ea-primary-soft: var(--iea-shell-accent-soft);
+  --institutional-ea-profit: var(--iea-shell-success);
+  --institutional-ea-profit-soft: var(--iea-shell-success-bg);
+  --institutional-ea-loss: var(--iea-shell-danger);
+  --institutional-ea-loss-soft: var(--iea-shell-danger-bg);
+  --institutional-ea-error: var(--iea-shell-danger);
+  --institutional-ea-error-soft: var(--iea-shell-danger-bg);
+  --institutional-ea-warning: #92400e;
+  --institutional-ea-warning-soft: var(--iea-shell-warning-bg);
+  --institutional-ea-info: var(--iea-shell-accent);
+  --institutional-ea-info-soft: var(--iea-shell-accent-soft);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: #d4d4d8;
+  --scrollbar-thumb-hover: #a1a1aa;
+  --overlay-bg: rgba(9, 9, 11, 0.45);
+}
+
+/* The dashboard's legacy fixed-neutral utilities must follow the active palette.
+   Semantic status colours (profit, loss, warning and primary actions) are untouched. */
+body.iea-mode-dashboard #root,
+body[data-iea-route="dashboard"] #root {
+  min-height: 100vh;
+  background: var(--iea-shell-bg);
+  color: var(--iea-shell-text);
+}
+
+body.iea-mode-dashboard #root [class~="bg-[#0A0A0C]"],
+body[data-iea-route="dashboard"] #root [class~="bg-[#0A0A0C]"] {
+  background-color: var(--iea-shell-card) !important;
+}
+
+body.iea-mode-dashboard #root [class~="bg-[#0A0A0C]/95"],
+body[data-iea-route="dashboard"] #root [class~="bg-[#0A0A0C]/95"] {
+  background-color: var(--iea-shell-card) !important;
+}
+
+body.iea-mode-dashboard #root [class~="bg-[#0D0E11]"],
+body[data-iea-route="dashboard"] #root [class~="bg-[#0D0E11]"] {
+  background-color: var(--iea-shell-card-alt) !important;
+}
+
+body.iea-mode-dashboard #root [class~="bg-[#111216]"],
+body[data-iea-route="dashboard"] #root [class~="bg-[#111216]"] {
+  background-color: var(--iea-shell-card-alt) !important;
+}
+
+body.iea-mode-dashboard #root [class~="bg-[#16181D]"],
+body[data-iea-route="dashboard"] #root [class~="bg-[#16181D]"] {
+  background-color: var(--iea-shell-card-alt) !important;
+}
+
+body.iea-mode-dashboard #root [class~="bg-black"],
+body[data-iea-route="dashboard"] #root [class~="bg-black"] {
+  background-color: var(--iea-shell-bg) !important;
+}
+
+body.iea-mode-dashboard #root [class~="bg-white"],
+body[data-iea-route="dashboard"] #root [class~="bg-white"] {
+  background-color: var(--iea-shell-card) !important;
+}
+
+body.iea-mode-dashboard #root [class~="text-[#6B7280]"],
+body[data-iea-route="dashboard"] #root [class~="text-[#6B7280]"] {
+  color: var(--iea-shell-subtle) !important;
+}
+
+body.iea-mode-dashboard #root [class~="text-[#9CA3AF]"],
+body[data-iea-route="dashboard"] #root [class~="text-[#9CA3AF]"],
+body.iea-mode-dashboard #root [class~="text-[#D1D5DB]"],
+body[data-iea-route="dashboard"] #root [class~="text-[#D1D5DB]"] {
+  color: var(--iea-shell-muted) !important;
+}
+
+body.iea-mode-dashboard #root [class~="text-[#E5E7EB]"],
+body[data-iea-route="dashboard"] #root [class~="text-[#E5E7EB]"],
+body.iea-mode-dashboard #root [class~="text-[#F3F4F6]"],
+body[data-iea-route="dashboard"] #root [class~="text-[#F3F4F6]"] {
+  color: var(--iea-shell-text) !important;
+}
+
+body.iea-mode-dashboard #root [class~="border-white/10"],
+body[data-iea-route="dashboard"] #root [class~="border-white/10"],
+body.iea-mode-dashboard #root [class~="border-white/15"],
+body[data-iea-route="dashboard"] #root [class~="border-white/15"],
+body.iea-mode-dashboard #root [class~="border-white/[0.06]"],
+body[data-iea-route="dashboard"] #root [class~="border-white/[0.06]"],
+body.iea-mode-dashboard #root [class~="border-white/[0.07]"],
+body[data-iea-route="dashboard"] #root [class~="border-white/[0.07]"],
+body.iea-mode-dashboard #root [class~="border-white/[0.08]"],
+body[data-iea-route="dashboard"] #root [class~="border-white/[0.08]"] {
+  border-color: var(--iea-shell-border) !important;
+}
+
+body.iea-mode-dashboard #root [class~="bg-[#3B82F6]"],
+body[data-iea-route="dashboard"] #root [class~="bg-[#3B82F6]"] {
+  background-color: var(--iea-shell-accent) !important;
+}
+
+body.iea-mode-dashboard #root [class~="text-[#3B82F6]"],
+body[data-iea-route="dashboard"] #root [class~="text-[#3B82F6]"] {
+  color: var(--iea-shell-accent-text) !important;
+}
+
+body.iea-mode-dashboard #root input,
+body.iea-mode-dashboard #root select,
+body.iea-mode-dashboard #root textarea,
+body[data-iea-route="dashboard"] #root input,
+body[data-iea-route="dashboard"] #root select,
+body[data-iea-route="dashboard"] #root textarea {
+  color-scheme: inherit;
+}
+
+body.iea-mode-dashboard #root input::placeholder,
+body.iea-mode-dashboard #root textarea::placeholder,
+body[data-iea-route="dashboard"] #root input::placeholder,
+body[data-iea-route="dashboard"] #root textarea::placeholder {
+  color: var(--iea-shell-subtle);
+  opacity: 1;
+}
