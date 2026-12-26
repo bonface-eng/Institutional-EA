@@ -14,6 +14,15 @@ test("desktop and mobile headers expose all four download platforms", () => {
   assert.match(html, /data-iea-path="\/downloads"/);
 });
 
+test("authenticated dashboard sidebar exposes the shared Downloads route", () => {
+  assert.match(html, /function ensureDashboardDownloadsItem\(\)/);
+  assert.match(html, /data-testid = "sidebar-downloads-button"/);
+  assert.match(html, /item\.setAttribute\("aria-label", "Downloads"\)/);
+  assert.match(html, /item\.addEventListener\("click", function \(\) \{\s*navigate\("\/downloads"\)/);
+  assert.match(html, /ensureDashboardDownloadsItem\(\);\s*var sidebar = document\.querySelector\('\[data-testid="supabase-hover-sidebar"\]'\)/);
+  assert.match(html, /observeDashboardDownloadsSidebar\(\)/);
+});
+
 test("downloads route exposes Windows and Android while retaining upcoming platforms", () => {
   assert.match(html, /function renderDownloadsPage\(\)/);
   assert.match(html, /Windows desktop app[\s\S]*?Available/);
