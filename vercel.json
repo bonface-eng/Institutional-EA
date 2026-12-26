@@ -64,6 +64,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/downloads",
+      "destination": "/index.html"
+    },
+    {
       "source": "/home",
       "destination": "/index.html"
     },
