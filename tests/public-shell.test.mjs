@@ -120,7 +120,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   assert.match(pricingJs, /snap\.expiresAt \|\| snap\.trialEndsAt/, "expired paid plans must display their explicit expiry date");
 });
 
-test("hero background video is softly blended into the active theme surface", () => {
+test("hero preserves its original appearance with a bottom-only background fade", () => {
   assert.match(html, /Automated MetaTrader 5 Trading/);
   assert.match(html, /Trade with Structure, Discipline, and Built-In Risk Protection/);
   assert.match(html, /Connect MetaTrader 5, review market structure, manage risk and monitor trading from one dashboard\./);
@@ -134,10 +134,11 @@ test("hero background video is softly blended into the active theme surface", ()
   assert.match(html, /heroVideoHtml \+/);
   assert.match(html, /filter:\s*blur\(3\.5px\)/);
   assert.match(html, /transform:\s*scale\(1\.06\)/);
-  assert.match(html, /background-color:\s*var\(--iea-shell-bg\)/);
-  assert.match(html, /background:\s*[\s\S]*linear-gradient\([\s\S]*var\(--iea-shell-bg\)/);
-  assert.match(html, /radial-gradient\([\s\S]*rgba\(0,\s*0,\s*0,\s*0\.62\)/);
-  assert.match(html, /border:\s*0;[\s\S]*box-shadow:\s*none;/);
+  assert.match(html, /background-color:\s*#000000/);
+  assert.match(html, /border-bottom:\s*1px solid var\(--iea-shell-border\)/);
+  assert.match(html, /linear-gradient\([\s\S]*to bottom,[\s\S]*transparent 72%,[\s\S]*var\(--iea-shell-bg\) 100%/);
+  assert.match(html, /linear-gradient\([\s\S]*rgba\(0,\s*0,\s*0,\s*0\.56\)/);
+  assert.doesNotMatch(html.match(/\.iea-hero-overlay\s*\{[\s\S]*?\n      \}/)?.[0] || "", /to right|radial-gradient/i);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
 });
 
