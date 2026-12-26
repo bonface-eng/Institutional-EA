@@ -324,6 +324,29 @@
       .iea-download-platform h2 { margin: 0; font-size: 1.2rem; color: var(--iea-shell-text); }
       .iea-download-platform p { margin: 0; color: var(--iea-shell-muted); line-height: 1.6; }
       .iea-download-platform .iea-btn { margin-top: 0.2rem; }
+      .iea-modal-open { overflow: hidden !important; }
+      .iea-modal[hidden] { display: none !important; }
+      .iea-modal { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+      .iea-modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.78); backdrop-filter: blur(5px); }
+      .iea-modal-dialog { position: relative; z-index: 1; width: min(100%, 780px); max-height: min(90vh, 900px); overflow: auto; padding: clamp(1.1rem, 3vw, 2rem); border: 1px solid var(--iea-shell-border-strong); border-radius: 1rem; background: var(--iea-shell-card); color: var(--iea-shell-text); box-shadow: 0 24px 80px rgba(0,0,0,.5); }
+      .iea-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+      .iea-modal-head h2 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.65rem); line-height: 1.25; }
+      .iea-modal-intro { margin: 0 0 1.2rem; color: var(--iea-shell-muted); line-height: 1.65; }
+      .iea-modal-close { flex: 0 0 auto; width: 38px; height: 38px; border: 1px solid var(--iea-shell-border-strong); border-radius: .55rem; background: var(--iea-shell-card-alt); color: var(--iea-shell-text); font-size: 1.35rem; cursor: pointer; }
+      .iea-modal-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1rem 0 1.35rem; }
+      .iea-setup-guide { display: grid; gap: 1rem; }
+      .iea-setup-guide section { padding: 1rem; border: 1px solid var(--iea-shell-border); border-radius: .7rem; background: var(--iea-shell-card-alt); }
+      .iea-setup-guide h3 { margin: 0 0 .55rem; font-size: 1rem; }
+      .iea-setup-guide p { margin: .35rem 0 0; color: var(--iea-shell-muted); line-height: 1.65; }
+      .iea-setup-guide ul, .iea-setup-guide ol { margin: .45rem 0 0; padding-left: 1.3rem; color: var(--iea-shell-muted); line-height: 1.7; }
+      .iea-setup-guide li + li { margin-top: .4rem; }
+      .iea-setup-guide code { overflow-wrap: anywhere; font-size: .78rem; color: var(--iea-shell-text); }
+      .iea-setup-warning { border-color: var(--iea-shell-warning-border) !important; background: var(--iea-shell-warning-bg) !important; }
+      .iea-setup-warning p, .iea-setup-warning li { color: var(--iea-shell-warning-text); }
+      @media (max-width: 600px) {
+        .iea-modal { padding: .55rem; align-items: flex-end; }
+        .iea-modal-dialog { max-height: 94vh; border-radius: .9rem .9rem .55rem .55rem; }
+      }
 
       #iea-desktop-nav a:hover,
       #iea-desktop-nav a[aria-current="page"] {
@@ -1501,7 +1524,7 @@
         <details class="iea-downloads-dropdown">
           <summary data-iea-path="/downloads" aria-label="Downloads and platform options">Downloads</summary>
           <div class="iea-downloads-menu" role="menu" aria-label="Download platforms">
-            <a href="/downloads#windows" data-iea-nav role="menuitem">Windows <span>Supported · release pending</span></a>
+            <a href="/downloads#windows" data-iea-nav role="menuitem">Windows <span>Supported · download now</span></a>
             <a href="/downloads#macos" data-iea-nav role="menuitem">macOS <span>Coming soon</span></a>
             <a href="/downloads#android" data-iea-nav role="menuitem">Android <span>Coming soon</span></a>
             <a href="/downloads#ios" data-iea-nav role="menuitem">iOS <span>Coming soon</span></a>
@@ -1542,7 +1565,7 @@
         <details class="iea-mobile-downloads">
           <summary data-iea-path="/downloads">Downloads</summary>
           <div class="iea-mobile-downloads-menu">
-            <a href="/downloads#windows" data-iea-nav>Windows · Supported</a>
+            <a href="/downloads#windows" data-iea-nav>Windows · Supported · Download now</a>
             <a href="/downloads#macos" data-iea-nav>macOS · Coming soon</a>
             <a href="/downloads#android" data-iea-nav>Android · Coming soon</a>
             <a href="/downloads#ios" data-iea-nav>iOS · Coming soon</a>
@@ -2253,6 +2276,115 @@
           }
         }
 
+        function windowsSetupGuideMarkup() {
+          return '<div class="iea-setup-guide">' +
+            '<section><h3>How the Windows application works</h3>' +
+              '<p>Institutional EA is a Windows desktop companion. It runs on your PC, opens and works with the MetaTrader 5 desktop terminal installed on that same computer, reads the connected trading account details such as account identity, balance and equity, and deploys its Expert Advisor (EA) to the logged-in MT5 account. After the connection is established, you use the application to monitor the account and control the bot\'s activity.</p>' +
+              '<p>The Windows application uses your local MT5 installation. It is separate from cloud-hosted bot services and does not create a cloud trading server.</p></section>' +
+            '<section><h3>Requirements before installation</h3><ul>' +
+              '<li>A Windows 10 or Windows 11 PC with a 64-bit (x64) operating system.</li>' +
+              '<li>MetaTrader 5 desktop installed from your broker or the official MetaTrader source.</li>' +
+              '<li>A valid broker trading account, with the intended account already signed in to the MT5 terminal.</li>' +
+              '<li>A reliable internet connection. Keep the PC awake, connected and the MT5 terminal and Institutional EA application running while using local automated execution.</li>' +
+              '<li>Permission to install desktop software. Keep your broker login credentials inside the MT5 terminal; do not share them in chat or with support.</li>' +
+            '</ul></section>' +
+            '<section><h3>Installation and first connection</h3><ol>' +
+              '<li>Use the official <strong>Download for Windows</strong> button on this website to download <strong>Institutional.EA.exe</strong>. Do not use installers from file-sharing sites or unofficial mirrors.</li>' +
+              '<li>Before opening the installer, verify its SHA-256 checksum against the published release value: <code>42b48da5cf8c0c689bdc8d2f98770df19c9355a9657d4c97e1b2eb6cfeef4f38</code>. A matching checksum confirms the file matches that release asset; it does not certify the publisher or guarantee that software is safe.</li>' +
+              '<li>Run the installer and follow the Windows setup prompts. When installation completes, launch Institutional EA from the installed application or its shortcut.</li>' +
+              '<li>Open MetaTrader 5 and sign in to the broker account you intend the bot to use. Confirm the broker/server and account are correct before connecting.</li>' +
+              '<li>In Institutional EA, connect to the local MT5 terminal. Allow the application to open or detect the installed terminal and deploy its EA when prompted. Wait for the connection status and account information to populate.</li>' +
+              '<li>Check that the displayed account identity, broker/server, balance and equity correspond to the account you intended to connect. If the details do not match, disconnect and correct the MT5 login before proceeding.</li>' +
+            '</ol></section>' +
+            '<section><h3>Configure the bot and run a practice session</h3><ol>' +
+              '<li>Start with a broker demo/practice account. Review the available strategy, symbol, risk and protective settings in the Windows application before enabling the bot.</li>' +
+              '<li>Confirm the EA is attached/deployed to the intended MT5 account and that MT5 reports the connection as active. If MT5 asks for automated-trading permission, review the request and enable it only for the intended EA and account.</li>' +
+              '<li>Use the application\'s connect/start control to begin the bot. Monitor the connection state, account balance and equity, open positions and activity in the application and MT5.</li>' +
+              '<li>Use the application\'s pause or stop controls when you want the bot to stop initiating activity. Check open positions in MT5 separately; stopping the bot does not necessarily close positions already open unless the application explicitly says it will.</li>' +
+              '<li>Keep the computer, internet connection and MT5 terminal available throughout the session. If the terminal disconnects or the PC sleeps or shuts down, local automated execution may stop.</li>' +
+            '</ol></section>' +
+            '<section class="iea-setup-warning"><h3>Windows Defender / SmartScreen warning</h3>' +
+              '<p>This release installer was previously inspected and found to be unsigned. Windows may therefore show an unknown-publisher or “Windows protected your PC” warning. Only if you intentionally downloaded the file from this official Institutional EA website/GitHub release and its SHA-256 checksum matches the value above, you can choose <strong>More info</strong>, review the displayed application, then choose <strong>Run anyway</strong> to continue. If the source is uncertain, the checksum does not match, or the warning names an unexpected file, choose <strong>Don\'t run</strong> and delete the installer. Do not disable Windows Defender or your antivirus protection.</p>' +
+            '</section>' +
+            '<section><h3>Important trading and availability notes</h3>' +
+              '<p>Trading involves substantial risk. Test with a demo account first, use conservative risk settings, and understand the bot controls before considering a live account. Live trading availability depends on the installed application configuration, broker permissions and your explicit authorization; do not assume it is enabled.</p>' +
+              '<p>The Windows application provides local execution. Cloud bot access is currently under temporary maintenance and will resume when the cloud service is restored.</p>' +
+            '</section>' +
+          '</div>';
+        }
+
+        function mountWindowsInfoModal(options) {
+          var previousFocus = document.activeElement;
+          var modal = document.createElement("div");
+          modal.className = "iea-modal";
+          modal.setAttribute("role", "presentation");
+          modal.innerHTML =
+            '<div class="iea-modal-backdrop" data-iea-modal-close></div>' +
+            '<section class="iea-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="iea-windows-modal-title" tabindex="-1">' +
+              '<div class="iea-modal-head"><h2 id="iea-windows-modal-title">' + options.title + '</h2>' +
+                '<button type="button" class="iea-modal-close" data-iea-modal-close aria-label="Close dialog">&times;</button></div>' +
+              (options.intro ? '<p class="iea-modal-intro">' + options.intro + '</p>' : '') +
+              (options.download ? '<div class="iea-modal-actions"><a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a></div>' : '') +
+              options.content +
+              '<div class="iea-modal-actions"><button type="button" class="iea-btn iea-btn-secondary" data-iea-modal-close>' + (options.download ? 'Continue to dashboard' : 'Close guide') + '</button></div>' +
+            '</section>';
+          document.body.appendChild(modal);
+          document.body.classList.add("iea-modal-open");
+          var dialog = modal.querySelector('[role="dialog"]');
+          var close = function () {
+            document.removeEventListener("keydown", onKeyDown);
+            modal.remove();
+            document.body.classList.remove("iea-modal-open");
+            if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
+          };
+          var onKeyDown = function (event) {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              close();
+            }
+            if (event.key === "Tab" && dialog) {
+              var focusable = dialog.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+              if (!focusable.length) return;
+              var first = focusable[0];
+              var last = focusable[focusable.length - 1];
+              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+            }
+          };
+          modal.addEventListener("click", function (event) {
+            if (event.target.closest("[data-iea-modal-close]")) close();
+          });
+          document.addEventListener("keydown", onKeyDown);
+          var firstControl = dialog && dialog.querySelector("button, a[href]");
+          if (firstControl) firstControl.focus();
+          return modal;
+        }
+
+        function showWindowsGuideModal() {
+          mountWindowsInfoModal({
+            title: "How it works — Windows application",
+            intro: "Follow this guide to install Institutional EA, connect it to your logged-in MetaTrader 5 account and operate the bot locally.",
+            content: windowsSetupGuideMarkup(),
+            download: false
+          });
+        }
+
+        function showCloudMaintenanceNotice() {
+          if (!currentSession) return;
+          try {
+            if (sessionStorage.getItem("iea_cloud_maintenance_notice_v1") === "shown") return;
+            sessionStorage.setItem("iea_cloud_maintenance_notice_v1", "shown");
+          } catch (_) {}
+          if (document.getElementById("iea-cloud-maintenance-notice")) return;
+          var modal = mountWindowsInfoModal({
+            title: "Cloud bot access is under temporary maintenance",
+            intro: "The cloud bot service is temporarily unavailable while maintenance is carried out. Services will resume as soon as possible. You can use the Windows application to connect to the MetaTrader 5 terminal installed on your own PC in the meantime.",
+            content: windowsSetupGuideMarkup(),
+            download: true
+          });
+          modal.id = "iea-cloud-maintenance-notice";
+        }
+
         function renderDownloadsPage() {
           document.title = "Downloads | Institutional EA";
           landing.innerHTML =
@@ -2268,6 +2400,7 @@
                 '<p>The Windows installer is available now. Download the latest published release and run the installer on your Windows PC.</p>' +
                 '<a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a>' +
                 '<p class="iea-download-meta">Windows x64 · Institutional.EA.exe · 182 MB</p>' +
+                '<button type="button" class="iea-btn iea-btn-secondary" data-iea-open-windows-guide aria-haspopup="dialog">How it works for the Windows application</button>' +
               '</article>' +
               '<article class="iea-card iea-download-platform" id="macos"><span class="iea-download-status">Coming soon</span><h2>macOS</h2><p>A native macOS desktop package is not available yet.</p></article>' +
               '<article class="iea-card iea-download-platform" id="android"><span class="iea-download-status">Coming soon</span><h2>Android</h2><p>A native Android app is not available yet. You can still use the responsive web dashboard in a mobile browser.</p></article>' +
@@ -2840,6 +2973,7 @@
           }
           document.title = "Dashboard | Institutional EA";
           showOnly("dashboard");
+          showCloudMaintenanceNotice();
           if (window.__IEA_ENTITLEMENT__ && window.__IEA_ENTITLEMENT__.refresh) {
             window.__IEA_ENTITLEMENT__.refresh(true);
           }
@@ -2913,6 +3047,7 @@
           if (currentSession) {
             document.title = "Dashboard | Institutional EA";
             showOnly("dashboard");
+            showCloudMaintenanceNotice();
             if (window.__IEA_ENTITLEMENT__ && window.__IEA_ENTITLEMENT__.refresh) {
               window.__IEA_ENTITLEMENT__.refresh(true);
             }
@@ -2964,6 +3099,12 @@
 
         // ── Event Wiring ─────────────────────────────────────────
         document.addEventListener("click", function (event) {
+          var windowsGuideButton = event.target.closest("[data-iea-open-windows-guide]");
+          if (windowsGuideButton) {
+            event.preventDefault();
+            showWindowsGuideModal();
+            return;
+          }
           var upBtn = event.target.closest("[data-open-upgrade]");
           if (upBtn) {
             event.preventDefault();
