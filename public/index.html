@@ -2220,6 +2220,7 @@
         body.iea-mode-dashboard .iea-main-panel {
           min-width: 0; min-height: 0; height: 100dvh; overflow: hidden;
         }
+        body.iea-mode-dashboard .iea-sidebar-rail { display: none !important; }
         body.iea-mode-dashboard .iea-main-panel > main {
           flex: 1 1 auto; min-height: 0; min-width: 0; overflow-x: hidden; overflow-y: auto;
           -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
@@ -2270,6 +2271,7 @@
           border: 1px solid transparent; border-radius: 13px; gap: 3px;
           justify-content: center; line-height: 1.1; touch-action: manipulation;
         }
+        body.iea-mode-dashboard .iea-main-panel + nav[aria-label="Mobile Companion Navigation"] > button.text-iea-accent,
         body.iea-mode-dashboard .iea-main-panel + nav[aria-label="Mobile Companion Navigation"] > button[aria-current="page"],
         body.iea-mode-dashboard .iea-main-panel + nav[aria-label="Mobile Companion Navigation"] > button[data-active="true"] {
           color: #60a5fa; background: rgba(59,130,246,.15); border-color: rgba(96,165,250,.22);
