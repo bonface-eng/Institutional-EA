@@ -120,7 +120,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   assert.match(pricingJs, /snap\.expiresAt \|\| snap\.trialEndsAt/, "expired paid plans must display their explicit expiry date");
 });
 
-test("hero background video, poster, blur, solid overlay, and exact copy are present with no gradients", () => {
+test("hero background video is softly blended into the active theme surface", () => {
   assert.match(html, /Automated MetaTrader 5 Trading/);
   assert.match(html, /Trade with Structure, Discipline, and Built-In Risk Protection/);
   assert.match(html, /Connect MetaTrader 5, review market structure, manage risk and monitor trading from one dashboard\./);
@@ -134,9 +134,12 @@ test("hero background video, poster, blur, solid overlay, and exact copy are pre
   assert.match(html, /heroVideoHtml \+/);
   assert.match(html, /filter:\s*blur\(3\.5px\)/);
   assert.match(html, /transform:\s*scale\(1\.06\)/);
-  assert.match(html, /background-color:\s*rgba\(0,\s*0,\s*0,\s*0\.56\)/);
+  assert.match(html, /background-color:\s*var\(--iea-shell-bg\)/);
+  assert.match(html, /background:\s*[\s\S]*linear-gradient\([\s\S]*var\(--iea-shell-bg\)/);
+  assert.match(html, /radial-gradient\([\s\S]*rgba\(0,\s*0,\s*0,\s*0\.62\)/);
+  assert.match(html, /border:\s*0;[\s\S]*box-shadow:\s*none;/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
-  assert.doesNotMatch(html, /gradient/i);
+  assert.match(html, /prefers-reduced-motion:\s*reduce/);
 });
 
 test("all asset references in index.html are root-relative for nested routes", () => {
@@ -194,8 +197,8 @@ test("Cloud Pairing modal, triggers, and API methods are completely removed", ()
   assert.ok(html.includes("navigator.serviceWorker.getRegistrations"), "defensive SW/cache cleanup missing");
 });
 
-test("zero CSS gradients remain and theme toggle shares institutional_ea_theme", () => {
-  assert.doesNotMatch(html, /gradient/i);
+test("hero edge gradients are isolated from pricing styles and theme toggle shares institutional_ea_theme", () => {
+  assert.doesNotMatch(pricingJs, /gradient/i);
   assert.doesNotMatch(css, /gradient/i);
   assert.match(html, /data-iea-theme-toggle/);
   assert.match(html, /institutional_ea_theme/);
