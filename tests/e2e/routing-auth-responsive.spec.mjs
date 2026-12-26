@@ -842,7 +842,7 @@ test.describe("Responsive layout across all required viewports", () => {
 test("public tablet and phone header stays aligned and moves account actions into the menu", async ({ page }) => {
   await installMockSupabase(page);
 
-  for (const width of [360, 390, 768, 960]) {
+  for (const width of [360, 390, 768, 960, 1024, 1100]) {
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/");
     const header = page.locator("#iea-header");
