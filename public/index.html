@@ -2176,35 +2176,37 @@
         body.iea-mode-dashboard .iea-main-panel > main section[aria-label="Terminal Top Status Bar"] > div[aria-label="Engine and MT5 Controls"] {
           display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: stretch; gap: 8px; width: 100%; min-width: 0;
         }
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:nth-child(1),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:nth-child(2) {
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid^="btn-connect-mt5"]),
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="btn-start-engine"]) {
           grid-column: span 3; min-width: 0; width: 100%;
         }
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(3),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(4),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(5) {
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-pause-resume-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-stop-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-close-all"] {
           grid-column: span 2; min-width: 0; width: 100%; min-height: 42px; height: auto; padding: 8px 7px; justify-content: center; gap: 6px; white-space: normal; line-height: 1.2; text-align: center;
         }
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:nth-child(6) { display: none; }
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:nth-child(7) {
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="utc-clock"]) {
           grid-column: span 3; width: 100%; min-width: 0; min-height: 42px; justify-content: center; padding-inline: 8px; gap: 7px;
         }
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(n+8) {
-          width: 100%; min-width: 40px; min-height: 42px; height: auto; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div.h-5.w-px { display: none; }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[aria-label="Bot Engine & Operations Centre"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[aria-label="Open Alert & Notification Centre"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[aria-label="Toggle color theme"] {
+          grid-column: span 1; width: 100%; min-width: 40px; min-height: 42px; height: auto; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
         }
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(8),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(9),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(10) { grid-column: span 1; }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] button[data-testid^="btn-"] {
+          min-height: 42px; max-width: 100%; justify-content: center;
+        }
       }
       @media (max-width: 420px) {
         body.iea-mode-dashboard .iea-main-panel > main section[aria-label="Terminal Top Status Bar"] { gap: 10px; }
         body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:nth-child(1),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:nth-child(2),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(3),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(4),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button:nth-child(5),
-        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:nth-child(7) { grid-column: span 2; }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid^="btn-connect-mt5"]),
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="btn-start-engine"]),
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-pause-resume-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-stop-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-close-all"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="utc-clock"]) { grid-column: span 2; }
       }
     </style>
 
