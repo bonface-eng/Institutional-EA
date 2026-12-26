@@ -123,7 +123,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
 test("hero background video, poster, blur, solid overlay, and exact copy are present with no gradients", () => {
   assert.match(html, /Automated MetaTrader 5 Trading/);
   assert.match(html, /Trade with Structure, Discipline, and Built-In Risk Protection/);
-  assert.match(html, /Institutional EA connects to your MetaTrader 5 account to scan market structure, manage position risk automatically, and give you clear, real-time oversight from one clean dashboard\./);
+  assert.match(html, /Connect MetaTrader 5, review market structure, manage risk and monitor trading from one dashboard\./);
   assert.match(html, /Starts in practice mode by default\. You stay in control at every step\./);
   assert.match(html, /src="\/Instituitional%20EA%20hero\.mp4\?v=20261223"/);
   assert.match(html, /poster="\/hero-poster\.jpg\?v=20261223"/);
