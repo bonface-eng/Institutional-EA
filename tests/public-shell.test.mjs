@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/index-1dd25618.css", import.meta.url), "utf8");
+const dashboardThemeCss = await readFile(new URL("../public/dashboard-theme.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const entJs = await readFile(new URL("../public/entitlements.js", import.meta.url), "utf8");
 const pricingJs = await readFile(new URL("../public/pricing-shared.js", import.meta.url), "utf8");
@@ -210,6 +211,38 @@ test("hero edge gradients are isolated from pricing styles and theme toggle shar
   assert.match(html, /institutional_ea_theme/);
   assert.match(html, /prefers-color-scheme: light/);
   assert.match(html, /#000000/);
+});
+
+test("dashboard and every authenticated route inherit the landing page dark and light theme", () => {
+  assert.match(html, /href="\/dashboard-theme\.css\?v=20261226"/);
+  assert.match(html, /institutional_ea_theme/);
+  assert.match(js, /const x1=T\.createContext/);
+  assert.match(js, /pr="institutional_ea_theme"/);
+  assert.match(js, /data-theme/);
+  assert.match(dashboardThemeCss, /html\.dark,[\s\S]*?--iea-bg-canvas:\s*var\(--iea-shell-bg\)/);
+  assert.match(dashboardThemeCss, /html\.light,[\s\S]*?--iea-bg-canvas:\s*var\(--iea-shell-bg\)/);
+  for (const token of [
+    "--iea-surface-card",
+    "--iea-surface-card-alt",
+    "--iea-surface-inset",
+    "--iea-sidebar-bg",
+    "--iea-sidebar-text",
+    "--iea-text-primary",
+    "--iea-text-secondary",
+    "--iea-accent-primary",
+    "--iea-chart-bg",
+    "--iea-tooltip-bg",
+    "--institutional-ea-bg",
+    "--institutional-ea-card",
+  ]) {
+    assert.ok(dashboardThemeCss.includes(token), "missing shared dashboard theme token " + token);
+  }
+  assert.match(dashboardThemeCss, /body\.iea-mode-dashboard #root/);
+  assert.match(dashboardThemeCss, /body\[data-iea-route="dashboard"\] #root/);
+  assert.match(dashboardThemeCss, /\[class~="bg-\[#0A0A0C\]"\]/);
+  assert.match(dashboardThemeCss, /\[class~="text-\[#E5E7EB\]"\]/);
+  assert.match(dashboardThemeCss, /\[class~="border-white\/10"\]/);
+  assert.doesNotMatch(dashboardThemeCss, /LIVE_TRADING_ENABLED|EXECUTION_MODE|supabase|fetch\(/i);
 });
 
 test("user-visible copy contains no developer-facing jargon", () => {
