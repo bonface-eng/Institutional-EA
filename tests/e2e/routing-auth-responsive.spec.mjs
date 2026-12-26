@@ -410,6 +410,59 @@ test("direct /dashboard navigation sends signed-out visitors to sign-in, never t
   await expect(page.locator("#root")).toBeHidden();
 });
 
+test("dashboard toolbar controls stay aligned and inside the viewport on phones and tablets", async ({ page }) => {
+  await installMockSupabase(page, {
+    initialSession: {
+      access_token: "tok_existing",
+      user: { id: "u-1", email: "trader@example.com" },
+    },
+  });
+  await page.goto("/dashboard");
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+
+  for (const width of [360, 390, 420, 768, 820, 1023]) {
+    await page.setViewportSize({ width, height: 900 });
+    const toolbar = page.locator('section[aria-label="Terminal Top Status Bar"]');
+    const controls = toolbar.locator('[aria-label="Engine and MT5 Controls"]');
+    await expect(toolbar).toBeVisible();
+    await expect(toolbar.getByRole("button", { name: "Search instruments and terminal actions" })).toBeVisible();
+    await expect(page.getByTestId("utc-clock")).toBeVisible();
+    await expect(controls.getByRole("button", { name: "Open Alert & Notification Centre" })).toBeVisible();
+    await expect(controls.getByRole("button", { name: "Toggle color theme" })).toBeVisible();
+    await expect(controls.getByTestId("btn-start-engine")).toBeVisible();
+    await expect(controls.getByTestId("btn-pause-resume-engine")).toBeVisible();
+    await expect(controls.getByTestId("btn-stop-engine")).toBeVisible();
+
+    const metrics = await controls.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const buttons = [...el.querySelectorAll("button")].map((button) => {
+        const box = button.getBoundingClientRect();
+        return { left: box.left, right: box.right, width: box.width, height: box.height };
+      });
+      return {
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+        display: style.display,
+        buttons,
+      };
+    });
+    expect(metrics.left).toBeGreaterThanOrEqual(-1);
+    expect(metrics.right).toBeLessThanOrEqual(width + 1);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2);
+    expect(metrics.display).toBe("grid");
+    for (const button of metrics.buttons) {
+      expect(button.width).toBeGreaterThanOrEqual(38);
+      expect(button.height).toBeGreaterThanOrEqual(38);
+      expect(button.left).toBeGreaterThanOrEqual(-1);
+      expect(button.right).toBeLessThanOrEqual(width + 1);
+    }
+  }
+});
+
 test("theme toggle switches and persists across landing, sign-in, reload, and dashboard", async ({ page }) => {
     await installMockSupabase(page);
     await page.goto("/");
