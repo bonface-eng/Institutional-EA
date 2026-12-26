@@ -45,6 +45,7 @@ async function installMockSupabase(page, options = {}) {
     const body = `
       (function () {
         var listeners = [];
+        window.__IEA_MOCK_AUTH_CALLS__ = { getSession: 0, signInWithPassword: 0, onAuthStateChange: 0 };
         var session = ${JSON.stringify(initialSession)};
         var signedInOnce = Boolean(session);
         var failGetSessionAfterSignIn = ${JSON.stringify(Boolean(options.failGetSessionAfterSignIn))};
@@ -69,12 +70,14 @@ async function installMockSupabase(page, options = {}) {
             return {
               auth: {
                 getSession: async function () {
+                  window.__IEA_MOCK_AUTH_CALLS__.getSession += 1;
                   if (failGetSessionAfterSignIn && signedInOnce) {
                     return { data: { session: null }, error: { message: "Simulated transient session refresh failure" } };
                   }
                   return { data: { session: readStored() }, error: null };
                 },
                 signInWithPassword: async function (creds) {
+                  window.__IEA_MOCK_AUTH_CALLS__.signInWithPassword += 1;
                   if (creds.email === "trader@example.com" && creds.password === "ValidPass123!") {
                     var s = { access_token: "tok_test", user: { id: "u-1", email: creds.email } };
                     writeStored(s);
@@ -113,6 +116,7 @@ async function installMockSupabase(page, options = {}) {
                   return { error: null };
                 },
                 onAuthStateChange: function (cb) {
+                  window.__IEA_MOCK_AUTH_CALLS__.onAuthStateChange += 1;
                   listeners.push(cb);
                   // Supabase emits INITIAL_SESSION after subscription; model that browser lifecycle event.
                   setTimeout(function () {
@@ -336,6 +340,42 @@ test("successful sign-in stays on the dashboard when a secondary session read tr
   await page.waitForTimeout(1200);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+});
+
+test("successful sign-in enters only the dashboard once and shows maintenance guidance there", async ({ page }) => {
+  await installMockSupabase(page);
+  await page.goto("/sign-in");
+  await page.fill("#iea-signin-email", "trader@example.com");
+  await page.fill("#iea-signin-password", "ValidPass123!");
+  await page.locator("#iea-signin-form button[type='submit']").click();
+
+  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect(page.locator("body")).toHaveAttribute("data-iea-route", "dashboard");
+  await expect(page.locator("#root")).toBeVisible();
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+  await expect(page.locator("#iea-header")).toBeHidden();
+  await expect(page.locator("#iea-public-landing")).toBeHidden();
+  await expect(page.locator("#iea-public-footer")).toBeHidden();
+  await expect(page.locator("#iea-auth-page")).toBeHidden();
+
+  const notice = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText(/Cloud bot access will resume as soon as possible/i);
+  await expect(notice.getByRole("link", { name: /Download for Windows/i })).toHaveAttribute(
+    "href",
+    "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
+  );
+  await notice.getByRole("button", { name: "Continue to dashboard" }).click();
+  await expect(notice).toBeHidden();
+  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect(page.locator("#iea-public-landing")).toBeHidden();
+
+  await page.waitForTimeout(250);
+  const authCalls = await page.evaluate(() => window.__IEA_MOCK_AUTH_CALLS__);
+  expect(authCalls.signInWithPassword).toBe(1);
+  expect(authCalls.onAuthStateChange).toBe(1);
 });
 
 test("direct /dashboard navigation sends signed-out visitors to sign-in, never the public landing", async ({ page }) => {
