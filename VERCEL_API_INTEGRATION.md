@@ -43,7 +43,7 @@ Set the following variables in Vercel:
 - `SUPABASE_ANON_KEY=<publishable or legacy anon key>`
 - `VPS_ENGINE_BASE_URL=https://mt5-api.institutionalea.com`
 - `VPS_ENGINE_API_KEY=<random 32+ character secret shared with the VPS gateway>`
-- `PUBLIC_APP_ORIGINS=https://www.institutionalea.com`
+- `PUBLIC_APP_ORIGINS=https://institutionalea.com,https://www.institutionalea.com`
 - `API_CANONICAL_HOST=api.institutionalea.com`
 
 Never prefix a server secret with `VITE_`. A Supabase publishable/anon key is intended for the browser and is safe only with correct Supabase RLS. Do not configure or use a service-role key for this integration.

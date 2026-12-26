@@ -38,7 +38,7 @@ Configure the following in the frontend Vercel project. Apply public build varia
 - `SUPABASE_ANON_KEY=<publishable or legacy anon key>`
 - `VPS_ENGINE_BASE_URL=https://mt5-api.institutionalea.com`
 - `VPS_ENGINE_API_KEY=<same random 32+ character secret configured on the VPS>`
-- `PUBLIC_APP_ORIGINS=https://www.institutionalea.com`
+- `PUBLIC_APP_ORIGINS=https://institutionalea.com,https://www.institutionalea.com`
 - `API_CANONICAL_HOST=api.institutionalea.com`
 
 The API function uses the signed-in user's access token for Supabase Auth, RLS-scoped trading-account reads, and entitlement RPC calls. Do not configure a Supabase service-role key for this integration.
