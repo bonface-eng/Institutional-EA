@@ -743,6 +743,25 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     expect(pricingText).not.toMatch(new RegExp([["TPP26", "iUr"], ["TRC", "20"], ["TX", "ID"], ["Bin", "ance"], ["USD", "T"], ["Deposit", " Address"]].map((parts) => parts.join("")).join("|"), "i"));
   });
 
+  test("authenticated desktop sidebar opens the shared Downloads page", async ({ page }) => {
+    await installMockSupabase(page, {
+      initialSession: {
+        access_token: "tok_existing",
+        user: { id: "u-1", email: "trader@example.com" },
+      },
+    });
+    await page.goto("/dashboard");
+    await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+    const downloads = page.getByTestId("sidebar-downloads-button");
+    await expect(downloads).toBeVisible();
+    await expect(downloads).toHaveAttribute("aria-label", "Downloads");
+    await downloads.click();
+    await expect(page).toHaveURL(/\/downloads$/);
+    await expect(page.getByRole("heading", { name: "Get Institutional EA" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download Institutional EA for Windows" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download Institutional EA for Android" })).toBeVisible();
+  });
+
   test("Account & Billing navigation remains available in the authenticated workspace without wallet UI", async ({ page }) => {
     await installMockSupabase(page);
     await page.goto("/sign-in");
@@ -968,6 +987,7 @@ test.describe("Dashboard mobile and tablet navigation", () => {
       await toggle.click();
       const menu = page.getByRole("dialog", { name: "Dashboard navigation" });
       await expect(menu).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Downloads" })).toBeVisible();
       await expect(menu.getByRole("button", { name: "Account & Billing" })).toBeVisible();
       await expect(menu.getByRole("button", { name: "Settings" })).toBeVisible();
       await expect(menu.getByRole("button", { name: "Sign out" })).toBeVisible();
