@@ -139,7 +139,6 @@ test("hero background video is softly blended into the active theme surface", ()
   assert.match(html, /radial-gradient\([\s\S]*rgba\(0,\s*0,\s*0,\s*0\.62\)/);
   assert.match(html, /border:\s*0;[\s\S]*box-shadow:\s*none;/);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
-  assert.match(html, /prefers-reduced-motion:\s*reduce/);
 });
 
 test("all asset references in index.html are root-relative for nested routes", () => {
