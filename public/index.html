@@ -343,8 +343,13 @@
       .iea-setup-guide code { overflow-wrap: anywhere; font-size: .78rem; color: var(--iea-shell-text); }
       .iea-setup-warning { border-color: var(--iea-shell-warning-border) !important; background: var(--iea-shell-warning-bg) !important; }
       .iea-setup-warning p, .iea-setup-warning li { color: var(--iea-shell-warning-text); }
-      .iea-device-icon { width: 54px; height: 54px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--iea-shell-border-strong); border-radius: 16px; background: var(--iea-shell-accent-soft); color: var(--iea-shell-accent-text); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
-      .iea-device-icon svg { width: 29px; height: 29px; }
+      .iea-device-icon { width: 58px; height: 58px; flex: 0 0 58px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(191,219,254,.2); border-radius: 17px; background: #071e3b; box-shadow: 0 8px 18px rgba(2,8,23,.2), inset 0 1px 0 rgba(255,255,255,.12); }
+      .iea-device-icon img { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .iea-device-icon[data-platform-icon="android"] img { width: 36px; height: 40px; }
+      .iea-device-icon[data-platform-icon="windows"] img { width: 40px; height: 36px; }
+      .iea-device-icon[data-platform-icon="macos"] img,
+      .iea-device-icon[data-platform-icon="ios"] img { width: 38px; height: 41px; }
+      @media (max-width: 600px) { .iea-device-icon { width: 52px; height: 52px; flex-basis: 52px; border-radius: 15px; } .iea-device-icon img { width: 34px; height: 34px; } .iea-device-icon[data-platform-icon="android"] img { width: 32px; height: 36px; } .iea-device-icon[data-platform-icon="windows"] img { width: 36px; height: 32px; } .iea-device-icon[data-platform-icon="macos"] img, .iea-device-icon[data-platform-icon="ios"] img { width: 34px; height: 37px; } }
       .iea-platform-heading { display: flex; align-items: center; gap: .9rem; }
       .iea-maintenance-modal .iea-modal-backdrop { background: rgba(2, 8, 23, .82); }
       .iea-maintenance-modal .iea-modal-dialog { color: #eff6ff; border-color: rgba(96,165,250,.34); background: #0b1930; box-shadow: 0 28px 90px rgba(2,8,23,.62); }
@@ -2913,10 +2918,10 @@
 
         function platformDeviceIcon(platform) {
           var icons = {
-            windows: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5 10.5 4v7H3zM12.5 3.6 21 2v9h-8.5zM3 13h7.5v7L3 18.5zM12.5 13H21v9l-8.5-1.6z"/></svg>',
-            macos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M2 21h20l-2-4H4zM12 7c1.1-1.2 2.3-1.1 2.8-1.1-.1 1.2-.7 2.1-1.6 2.5M12 8.5c-1.8-1.8-4.4-.4-4.4 2.1 0 2.3 1.5 5.3 3 5.3.7 0 1-.5 1.6-.5s.9.5 1.6.5c1 0 1.8-1.5 2.4-2.8-2.1-.8-2.1-3.6-.2-4.5-1.2-1.5-2.7-1.3-4-.1z"/></svg>',
-            android: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 8.5a5.5 5.5 0 0 1 11 0zM5 9.5h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8 4.5 6.5 2.5M16 4.5l1.5-2M8.5 12v.01M15.5 12v.01M8 19.5v2M16 19.5v2"/></svg>',
-            ios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 5h4M11 18.5h2M12 8c.8-.9 1.7-.8 2.1-.8-.1.9-.5 1.5-1.2 1.8M12 10c-1.4-1.4-3.4-.3-3.4 1.6 0 1.7 1.1 4 2.3 4 .5 0 .8-.4 1.2-.4s.7.4 1.2.4c.8 0 1.4-1.1 1.8-2.1-1.6-.6-1.6-2.7-.2-3.4-1-.9-2.1-.8-3-.1z"/></svg>'
+            windows: '<img src="/images/platform-windows.svg" alt="" loading="lazy" decoding="async">',
+            macos: '<img src="/images/platform-apple.svg" alt="" loading="lazy" decoding="async">',
+            android: '<img src="/images/platform-android.svg" alt="" loading="lazy" decoding="async">',
+            ios: '<img src="/images/platform-apple.svg" alt="" loading="lazy" decoding="async">'
           };
           return '<span class="iea-device-icon" data-platform-icon="' + platform + '" aria-hidden="true">' + icons[platform] + '</span>';
         }
