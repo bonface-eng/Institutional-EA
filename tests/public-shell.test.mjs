@@ -25,6 +25,7 @@ const REQUIRED_ROUTES = [
   "/pricing",
   "/about",
   "/contact",
+  "/downloads",
   "/terms",
   "/privacy",
 ];
@@ -299,7 +300,7 @@ test("Vercel CSP permits Supabase SDK and API origins and build script blocks se
 });
 
 test("all public marketing and legal routes define real content and aliases", () => {
-  for (const route of ["/features", "/platform", "/pricing", "/about", "/contact", "/terms", "/privacy"]) {
+  for (const route of ["/features", "/platform", "/pricing", "/about", "/contact", "/downloads", "/terms", "/privacy"]) {
     assert.ok(html.includes('"' + route + '":'), "missing marketing route definition " + route);
   }
   for (const alias of ["/home", "/index.html", "/login", "/signin", "/signup", "/register", "/auth/sign-in", "/auth/sign-up", "/docs"]) {

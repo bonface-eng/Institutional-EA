@@ -279,6 +279,52 @@
         transition: color 0.15s ease, background 0.15s ease;
       }
 
+      .iea-downloads-dropdown { position: relative; }
+      .iea-downloads-dropdown > summary {
+        list-style: none; cursor: pointer; color: var(--iea-shell-muted);
+        font-size: 0.875rem; font-weight: 600; padding: 0.45rem 0.75rem;
+        border-radius: 0.45rem; white-space: nowrap; user-select: none;
+      }
+      .iea-downloads-dropdown > summary::-webkit-details-marker { display: none; }
+      .iea-downloads-dropdown > summary::after { content: "⌄"; margin-left: 0.4rem; color: var(--iea-shell-subtle); }
+      .iea-downloads-dropdown[open] > summary,
+      .iea-downloads-dropdown > summary:hover,
+      .iea-downloads-dropdown > summary[aria-current="page"] {
+        color: var(--iea-shell-text); background: var(--iea-shell-card-alt);
+      }
+      .iea-downloads-menu {
+        position: absolute; top: calc(100% + 0.55rem); right: 0; z-index: 1100;
+        display: none; min-width: 190px; padding: 0.45rem;
+        border: 1px solid var(--iea-shell-border-strong); border-radius: 0.7rem;
+        background: var(--iea-shell-card); box-shadow: 0 14px 34px rgba(0,0,0,.28);
+      }
+      .iea-downloads-dropdown[open] .iea-downloads-menu { display: grid; gap: 0.15rem; }
+      .iea-downloads-menu a { display: block; padding: 0.65rem 0.75rem !important; border-radius: 0.45rem !important; }
+      .iea-downloads-menu a span { display: block; margin-top: 0.12rem; color: var(--iea-shell-subtle); font-size: 0.72rem; font-weight: 500; }
+      .iea-mobile-downloads { display: grid; gap: 0.25rem; }
+      .iea-mobile-downloads > summary {
+        list-style: none; cursor: pointer; padding: 0.7rem 0.85rem;
+        border-radius: 0.5rem; color: var(--iea-shell-text); font-size: 0.95rem; font-weight: 600;
+      }
+      .iea-mobile-downloads > summary::-webkit-details-marker { display: none; }
+      .iea-mobile-downloads[open] > summary,
+      .iea-mobile-downloads > summary:hover,
+      .iea-mobile-downloads > summary[aria-current="page"] {
+        background: var(--iea-shell-card-alt); color: var(--iea-shell-accent-text);
+      }
+      .iea-mobile-downloads-menu { display: none; flex-direction: column; gap: 0.15rem; padding-left: 0.75rem; }
+      .iea-mobile-downloads[open] .iea-mobile-downloads-menu { display: flex; }
+      .iea-download-platform { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; min-width: 0; }
+      .iea-download-status {
+        display: inline-flex; align-items: center; padding: 0.25rem 0.6rem;
+        border: 1px solid var(--iea-shell-border-strong); border-radius: 999px;
+        color: var(--iea-shell-muted); background: var(--iea-shell-card-alt);
+        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.035em; text-transform: uppercase;
+      }
+      .iea-download-platform h2 { margin: 0; font-size: 1.2rem; color: var(--iea-shell-text); }
+      .iea-download-platform p { margin: 0; color: var(--iea-shell-muted); line-height: 1.6; }
+      .iea-download-platform .iea-btn { margin-top: 0.2rem; }
+
       #iea-desktop-nav a:hover,
       #iea-desktop-nav a[aria-current="page"] {
         color: var(--iea-shell-text);
@@ -1452,6 +1498,15 @@
         <a href="/pricing" data-iea-nav>Pricing</a>
         <a href="/about" data-iea-nav>About</a>
         <a href="/contact" data-iea-nav>Contact</a>
+        <details class="iea-downloads-dropdown">
+          <summary data-iea-path="/downloads" aria-label="Downloads and platform options">Downloads</summary>
+          <div class="iea-downloads-menu" role="menu" aria-label="Download platforms">
+            <a href="/downloads#windows" data-iea-nav role="menuitem">Windows <span>Supported · release pending</span></a>
+            <a href="/downloads#macos" data-iea-nav role="menuitem">macOS <span>Coming soon</span></a>
+            <a href="/downloads#android" data-iea-nav role="menuitem">Android <span>Coming soon</span></a>
+            <a href="/downloads#ios" data-iea-nav role="menuitem">iOS <span>Coming soon</span></a>
+          </div>
+        </details>
       </nav>
 
       <div class="iea-header-actions" id="iea-auth-buttons">
@@ -1484,6 +1539,15 @@
         <a href="/pricing" data-iea-nav>Pricing</a>
         <a href="/about" data-iea-nav>About</a>
         <a href="/contact" data-iea-nav>Contact</a>
+        <details class="iea-mobile-downloads">
+          <summary data-iea-path="/downloads">Downloads</summary>
+          <div class="iea-mobile-downloads-menu">
+            <a href="/downloads#windows" data-iea-nav>Windows · Supported</a>
+            <a href="/downloads#macos" data-iea-nav>macOS · Coming soon</a>
+            <a href="/downloads#android" data-iea-nav>Android · Coming soon</a>
+            <a href="/downloads#ios" data-iea-nav>iOS · Coming soon</a>
+          </div>
+        </details>
       </nav>
       <div class="iea-mobile-actions" id="iea-mobile-auth-buttons">
         <a class="iea-btn iea-btn-secondary" href="/sign-in" data-iea-nav>Sign In</a>
@@ -1570,6 +1634,11 @@
         var MENU_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>';
 
         var PUBLIC_MARKETING_ROUTES = {
+          "/downloads": {
+            title: "Downloads",
+            headline: "Get Institutional EA",
+            intro: "Choose the supported desktop platform or explore upcoming native apps."
+          },
           "/features": {
             title: "Features",
             headline: "Everything you need to trade with discipline",
@@ -1923,8 +1992,8 @@
 
         function updateActiveNav(path) {
           var current = normalizePath(path);
-          document.querySelectorAll("#iea-desktop-nav a, #iea-mobile-menu nav a").forEach(function (a) {
-            var href = normalizePath(a.getAttribute("href") || "/");
+          document.querySelectorAll("#iea-desktop-nav a, #iea-mobile-menu nav a, #iea-desktop-nav summary[data-iea-path], #iea-mobile-menu summary[data-iea-path]").forEach(function (a) {
+            var href = normalizePath(a.getAttribute("href") || a.getAttribute("data-iea-path") || "/");
             if (href === current) a.setAttribute("aria-current", "page");
             else a.removeAttribute("aria-current");
           });
@@ -2184,8 +2253,40 @@
           }
         }
 
+        function renderDownloadsPage() {
+          document.title = "Downloads | Institutional EA";
+          landing.innerHTML =
+            '<section class="iea-page-header"><div class="iea-container">' +
+              '<h1>Get Institutional EA</h1>' +
+              '<p>Choose your platform. Windows is the supported desktop platform; other native apps are planned and are not available yet.</p>' +
+              '<a class="iea-back-link" href="/" data-iea-nav>&larr; Back to Home</a>' +
+            '</div></section>' +
+            '<section class="iea-section"><div class="iea-container"><div class="iea-grid-2">' +
+              '<article class="iea-card iea-download-platform" id="windows">' +
+                '<span class="iea-download-status">Windows · Supported</span><h2>Windows desktop app</h2>' +
+                '<p>The Windows companion runs on your PC and manages the local trading-engine and MetaTrader 5 bridge processes. Your computer and MT5 terminal must remain running and connected while you rely on this local execution setup.</p>' +
+                '<p>The installer is undergoing release-signing and publication checks. A verified download will be posted here once the signed release asset is published.</p>' +
+                '<a class="iea-btn iea-btn-secondary" href="https://github.com/bonface-eng/Institutional-EA/releases" target="_blank" rel="noopener noreferrer">View GitHub Releases</a>' +
+              '</article>' +
+              '<article class="iea-card iea-download-platform" id="macos"><span class="iea-download-status">Coming soon</span><h2>macOS</h2><p>A native macOS desktop package is not available yet.</p></article>' +
+              '<article class="iea-card iea-download-platform" id="android"><span class="iea-download-status">Coming soon</span><h2>Android</h2><p>A native Android app is not available yet. You can still use the responsive web dashboard in a mobile browser.</p></article>' +
+              '<article class="iea-card iea-download-platform" id="ios"><span class="iea-download-status">Coming soon</span><h2>iOS</h2><p>A native iPhone or iPad app is not available yet. You can still use the responsive web dashboard in Safari.</p></article>' +
+            '</div></div></section>' +
+            '<section class="iea-section"><div class="iea-container">' +
+              '<div class="iea-section-head"><h2>Local desktop execution vs cloud access</h2><p>These are separate operating models. Installing the Windows companion does not provision a cloud trading server.</p></div>' +
+              '<div class="iea-grid-2">' +
+                '<article class="iea-card"><h3>Local Windows execution</h3><p>The companion and its supervised processes run on your Windows computer and connect to a MetaTrader 5 terminal installed on that computer. The PC must stay on, connected to the internet, and available for local execution.</p></article>' +
+                '<article class="iea-card"><h3>Web dashboard and cloud services</h3><p>The browser dashboard provides account access and cloud-connected features. Actual cloud-hosted trading requires a separately provisioned and configured server runtime; the Windows installer does not create or start that runtime.</p></article>' +
+              '</div><p class="iea-disclaimer">Trading involves risk. Use a practice account first. No software can guarantee trading profits.</p>' +
+            '</div></section>';
+        }
+
         function renderMarketingPage(path) {
           var key = normalizePath(path);
+          if (key === "/downloads") {
+            renderDownloadsPage();
+            return;
+          }
           var page = PUBLIC_MARKETING_ROUTES[key];
           if (!page) { renderLandingPage(); return; }
           document.title = page.title + " | Institutional EA";
