@@ -2515,6 +2515,9 @@
         // Auth events are authoritative over an in-flight getSession() restore.
         var authStateRevision = 0;
         var isSubmitting = false;
+        // A single Supabase sign-in can emit SIGNED_IN and resolve signInWithPassword.
+        // Keep the resulting dashboard transition idempotent for that session token.
+        var dashboardEntryToken = null;
 
         // ── DOM References ───────────────────────────────────────
         var landing = document.getElementById("iea-public-landing");
@@ -2833,6 +2836,12 @@
         }
 
         function showOnly(which) {
+          // The protected URL is authoritative once a session has been accepted.
+          // Late auth callbacks or UI helpers must never replace it with the public shell.
+          if (currentSession && normalizePath(window.location.pathname) === "/dashboard") {
+            which = "dashboard";
+          }
+          document.body.setAttribute("data-iea-route", which);
           document.body.classList.remove("iea-mode-public", "iea-mode-auth", "iea-mode-dashboard");
           if (which === "landing") document.body.classList.add("iea-mode-public");
           else if (which === "auth") document.body.classList.add("iea-mode-auth");
@@ -3728,6 +3737,8 @@
         }
 
         function enterDashboard(session) {
+          if (!session || !session.access_token) return;
+          var token = String(session.access_token);
           currentSession = session;
           window.__IEA_SUPABASE_SESSION = session;
           window.__IEA_SHOW_LOGIN_ON_BOOT = false;
@@ -3736,6 +3747,16 @@
           if (normalizePath(window.location.pathname) !== normalizePath(targetPath)) {
             window.history.replaceState({}, document.title, dest);
           }
+
+          // Supabase emits SIGNED_IN as well as resolving signInWithPassword.
+          // Only the first callback performs the dashboard transition and its side effects.
+          if (
+            dashboardEntryToken === token &&
+            document.body.getAttribute("data-iea-route") === "dashboard" &&
+            normalizePath(window.location.pathname) === "/dashboard"
+          ) return;
+          dashboardEntryToken = token;
+
           document.title = "Dashboard | Institutional EA";
           showOnly("dashboard");
           showCloudMaintenanceNotice();
@@ -3752,6 +3773,24 @@
           var path = resolveAlias(rawPath);
           if (path !== originalPath) {
             window.history.replaceState({}, document.title, path + window.location.search + window.location.hash);
+          }
+
+          // Resolve the authenticated workspace before any public/marketing renderer.
+          // /dashboard must never fall through to a landing-page route, even if a future
+          // marketing route table or alias is accidentally broadened.
+          if (path === "/dashboard") {
+            if (currentSession) {
+              enterDashboard(currentSession);
+            } else {
+              var dashboardDestination = window.location.pathname + window.location.search;
+              window.history.replaceState(
+                {},
+                document.title,
+                "/sign-in?redirectTo=" + encodeURIComponent(dashboardDestination)
+              );
+              renderSignInForm();
+            }
+            return;
           }
 
           if (path === "/") {
@@ -3788,23 +3827,6 @@
             }
             if (path === "/sign-in") renderSignInForm();
             else renderSignUpForm(path === "/get-started");
-            return;
-          }
-
-          // /dashboard is an explicit protected application route, never a public marketing page.
-          // Resolve it only after boot() has checked the persisted Supabase session.
-          if (path === "/dashboard") {
-            if (currentSession) {
-              enterDashboard(currentSession);
-            } else {
-              var dashboardDestination = window.location.pathname + window.location.search;
-              window.history.replaceState(
-                {},
-                document.title,
-                "/sign-in?redirectTo=" + encodeURIComponent(dashboardDestination)
-              );
-              renderSignInForm();
-            }
             return;
           }
 
