@@ -423,13 +423,14 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
   await page.goto("/dashboard");
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
 
-  for (const width of [360, 390, 420, 768, 820, 1023]) {
+  for (const width of [360, 375, 390, 412, 420, 430, 768, 820, 1023]) {
     await page.setViewportSize({ width, height: 900 });
     const toolbar = page.locator('section[aria-label="Terminal Top Status Bar"]');
     const controls = toolbar.locator('[aria-label="Engine and MT5 Controls"]');
     await expect(toolbar).toBeVisible();
     await expect(toolbar.getByRole("button", { name: "Search instruments and terminal actions" })).toBeVisible();
     await expect(page.getByTestId("utc-clock")).toBeVisible();
+    await expect(page.getByTestId("demo-lock-badge")).toBeVisible();
     await expect(controls.getByRole("button", { name: "Open Alert & Notification Centre" })).toBeVisible();
     await expect(controls.getByRole("button", { name: "Toggle color theme" })).toBeVisible();
 
