@@ -27,12 +27,12 @@ test("production CSP authorizes only the real central API and required Supabase 
   const [policy] = collectCspHeaders(vercel);
   const value = policy.value;
 
-  assert.match(value, /(?:^|;)\\s*default-src 'self'(?:;|$)/);
-  assert.match(value, /connect-src 'self' https:\/\/api\\.institutionalea\\.com https:\/\/\\*\\.supabase\\.co wss:\/\/\\*\\.supabase\\.co(?:;|$)/);
+  assert.match(value, /(?:^|;)\s*default-src 'self'(?:;|$)/);
+  assert.match(value, /connect-src 'self' https:\/\/api\.institutionalea\.com https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co(?:;|$)/);
   assert.match(value, /frame-ancestors 'none'/);
-  assert.doesNotMatch(value, /yourdomain\\.com|127\\.0\\.0\\.1|localhost|mt5-api\\.institutionalea\\.com/i);
+  assert.doesNotMatch(value, /yourdomain\.com|127\.0\.0\.1|localhost|mt5-api\.institutionalea\.com/i);
 });
 
 test("frontend document does not add a second meta-delivered CSP", () => {
-  assert.doesNotMatch(html, /http-equiv\\s*=\\s*["']?content-security-policy/i);
+  assert.doesNotMatch(html, /http-equiv\s*=\s*["']?content-security-policy/i);
 });
