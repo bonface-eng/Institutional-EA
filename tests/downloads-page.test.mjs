@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const dashboardBundle = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 
 test("desktop and mobile headers expose all four download platforms", () => {
@@ -90,6 +91,11 @@ test("all download platforms have distinct accessible device icons", () => {
     assert.ok(html.includes('platformDeviceIcon("' + platform + '")'), "missing " + platform + " icon");
   }
   assert.match(html, /iea-device-icon/);
+});
+
+test("application titlebar omits the duplicated Practice Mode brand labels", () => {
+  assert.doesNotMatch(dashboardBundle, /children:mt\.brand\.subtitle/);
+  assert.doesNotMatch(dashboardBundle, /className:"text-\[10px\] font-mono text-iea-textMuted hidden sm:inline",children:"Practice Mode"/);
 });
 
 test("dashboard mobile navigation exposes sidebar actions through sign out", () => {
