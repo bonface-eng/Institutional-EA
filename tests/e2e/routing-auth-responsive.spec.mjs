@@ -169,19 +169,21 @@ async function installMockSupabase(page, options = {}) {
   // Dismiss that notice automatically unless a test explicitly opts in to inspect it.
   if (!options.keepMaintenanceNotice) {
     await page.addInitScript(() => {
-      const dismissMaintenanceNotice = () => {
-        const notice = document.getElementById("iea-cloud-maintenance-notice");
-        if (!notice) return;
-        const continueButton = Array.from(notice.querySelectorAll("button[data-iea-modal-close]"))
-          .find((button) => /Continue to dashboard/i.test(button.textContent || ""));
-        if (continueButton) {
-          observer.disconnect();
-          continueButton.click();
-        }
-      };
-      const observer = new MutationObserver(dismissMaintenanceNotice);
-      observer.observe(document.documentElement, { childList: true, subtree: true });
-      document.addEventListener("DOMContentLoaded", dismissMaintenanceNotice, { once: true });
+      document.addEventListener("DOMContentLoaded", () => {
+        const dismissMaintenanceNotice = () => {
+          const notice = document.getElementById("iea-cloud-maintenance-notice");
+          if (!notice) return;
+          const continueButton = Array.from(notice.querySelectorAll("button[data-iea-modal-close]"))
+            .find((button) => /Continue to dashboard/i.test(button.textContent || ""));
+          if (continueButton) {
+            observer.disconnect();
+            continueButton.click();
+          }
+        };
+        const observer = new MutationObserver(dismissMaintenanceNotice);
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+        dismissMaintenanceNotice();
+      }, { once: true });
     });
   }
 
