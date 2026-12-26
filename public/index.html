@@ -146,6 +146,7 @@
         --iea-shell-warning-border: #854d0e;
         --iea-shell-warning-text: #fde68a;
         --iea-shell-header-h: 72px;
+        --iea-shell-public-header-offset: var(--iea-shell-header-h);
         color-scheme: dark;
       }
 
@@ -557,7 +558,7 @@
         flex-direction: column;
         width: 100%;
         min-height: calc(100vh - 140px);
-        padding-top: var(--iea-shell-header-h);
+        padding-top: var(--iea-shell-public-header-offset);
         background: var(--iea-shell-bg);
         color: var(--iea-shell-text);
         font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -576,7 +577,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        min-height: clamp(500px, 78vh, 690px);
+        min-height: calc(100vh - var(--iea-shell-public-header-offset));
+        min-height: calc(100svh - var(--iea-shell-public-header-offset));
         padding: clamp(4.5rem, 11vh, 7.5rem) 0 clamp(3.75rem, 8vh, 5.5rem);
         text-align: center;
         background-color: #000000;
@@ -1948,6 +1950,20 @@
         #iea-header *,
         #iea-mobile-menu *,
         .iea-header-actions .iea-btn { transition: none !important; }
+      }
+
+      /* Align the public hero exactly with the rendered bottom edge of the
+         compact, inset header on tablet and mobile without changing the
+         shared header sizing used by auth and dashboard surfaces. */
+      @media (max-width: 1100px) {
+        #iea-public-landing {
+          --iea-shell-public-header-offset: 72px;
+        }
+      }
+      @media (max-width: 600px) {
+        #iea-public-landing {
+          --iea-shell-public-header-offset: 70px;
+        }
       }
 
     </style>
