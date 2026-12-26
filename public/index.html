@@ -1539,6 +1539,168 @@
           transition: none;
         }
       }
+
+      /* ── Tablet and mobile public header refinement ─────────── */
+      @media (max-width: 1100px) {
+        #iea-header {
+          display: flex;
+          min-width: 0;
+          height: var(--iea-shell-header-h);
+          gap: clamp(0.5rem, 2vw, 1rem);
+          padding-inline: clamp(0.75rem, 3vw, 1.5rem);
+        }
+
+        #iea-desktop-nav {
+          display: none !important;
+        }
+
+        #iea-auth-buttons .iea-hide-mobile {
+          display: none !important;
+        }
+
+        #iea-menu-toggle {
+          display: inline-flex !important;
+          flex: 0 0 40px;
+          width: 40px;
+          height: 40px;
+        }
+
+        .iea-brand {
+          min-width: 0;
+          flex: 1 1 auto;
+          gap: 0.6rem;
+          font-size: clamp(0.9rem, 2vw, 1.05rem);
+        }
+
+        .iea-brand span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .iea-header-actions {
+          flex: 0 0 auto;
+          gap: 0.5rem;
+          margin-left: auto;
+        }
+
+        #iea-theme-toggle {
+          flex: 0 0 40px;
+          width: 40px;
+          height: 40px;
+        }
+
+        #iea-mobile-menu {
+          width: 100%;
+          max-height: calc(100vh - var(--iea-shell-header-h));
+          max-height: calc(100dvh - var(--iea-shell-header-h));
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          padding: 0.85rem clamp(0.75rem, 3vw, 1.5rem) max(1rem, env(safe-area-inset-bottom));
+        }
+
+        #iea-mobile-menu nav {
+          gap: 0.2rem;
+          margin-bottom: 0.85rem;
+        }
+
+        #iea-mobile-menu nav > a,
+        .iea-mobile-downloads > summary {
+          display: flex;
+          align-items: center;
+          min-height: 44px;
+          padding: 0.65rem 0.85rem;
+        }
+
+        .iea-mobile-downloads-menu {
+          padding: 0.15rem 0 0.35rem 0.75rem;
+        }
+
+        .iea-mobile-downloads-menu a {
+          display: flex;
+          align-items: center;
+          min-height: 42px;
+          padding: 0.55rem 0.75rem;
+          border-radius: 0.45rem;
+          color: var(--iea-shell-muted);
+          text-decoration: none;
+          font-size: 0.9rem;
+        }
+
+        .iea-mobile-downloads-menu a:hover,
+        .iea-mobile-downloads-menu a:focus-visible {
+          color: var(--iea-shell-text);
+          background: var(--iea-shell-card-alt);
+          outline: none;
+        }
+
+        .iea-mobile-actions {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.65rem;
+          padding-top: 0.9rem;
+        }
+
+        .iea-mobile-actions > * {
+          width: 100%;
+          min-width: 0;
+        }
+      }
+
+      @media (max-width: 600px) {
+        :root {
+          --iea-shell-header-h: 64px;
+        }
+
+        #iea-header {
+          padding-inline: max(0.75rem, env(safe-area-inset-left));
+        }
+
+        .iea-brand img {
+          width: 32px;
+          height: 32px;
+        }
+
+        .iea-header-actions {
+          gap: 0.4rem;
+        }
+      }
+
+      @media (max-width: 380px) {
+        #iea-header {
+          gap: 0.45rem;
+          padding-inline: max(0.6rem, env(safe-area-inset-left));
+        }
+
+        .iea-brand {
+          gap: 0.45rem;
+        }
+
+        .iea-brand span {
+          font-size: 0.88rem;
+          letter-spacing: -0.025em;
+        }
+
+        #iea-theme-toggle,
+        #iea-menu-toggle {
+          flex-basis: 38px;
+          width: 38px;
+          height: 38px;
+        }
+
+        .iea-header-actions {
+          gap: 0.35rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #iea-mobile-menu,
+        #iea-mobile-menu a,
+        .iea-mobile-downloads > summary {
+          scroll-behavior: auto;
+          transition: none;
+        }
+      }
+
     </style>
   </head>
   <body class="bg-institutional-ea-bg text-institutional-ea-text antialiased font-sans iea-mode-public">

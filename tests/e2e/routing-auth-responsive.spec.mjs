@@ -839,6 +839,52 @@ test.describe("Responsive layout across all required viewports", () => {
 });
 
 
+test("public tablet and phone header stays aligned and moves account actions into the menu", async ({ page }) => {
+  await installMockSupabase(page);
+
+  for (const width of [360, 390, 768, 960, 1024, 1100]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/");
+    const header = page.locator("#iea-header");
+    const brand = page.locator("#iea-header .iea-brand");
+    const actions = page.locator("#iea-header .iea-header-actions");
+    await expect(header).toBeVisible();
+    await expect(brand).toBeVisible();
+    await expect(page.locator("#iea-theme-toggle")).toBeVisible();
+    await expect(page.locator("#iea-menu-toggle")).toBeVisible();
+    await expect(page.locator("#iea-desktop-nav")).toBeHidden();
+    const desktopAccountLinks = page.locator("#iea-auth-buttons a.iea-hide-mobile");
+    await expect(desktopAccountLinks).toHaveCount(2);
+    await expect(desktopAccountLinks.nth(0)).toBeHidden();
+    await expect(desktopAccountLinks.nth(1)).toBeHidden();
+
+    const geometry = await page.evaluate(() => {
+      const brandRect = document.querySelector("#iea-header .iea-brand").getBoundingClientRect();
+      const actionsRect = document.querySelector("#iea-header .iea-header-actions").getBoundingClientRect();
+      const headerRect = document.querySelector("#iea-header").getBoundingClientRect();
+      return {
+        brandRight: brandRect.right,
+        actionsLeft: actionsRect.left,
+        actionsRight: actionsRect.right,
+        headerLeft: headerRect.left,
+        headerRight: headerRect.right,
+        viewportWidth: window.innerWidth,
+      };
+    });
+    expect(geometry.brandRight, `brand overlaps header actions at ${width}px`).toBeLessThanOrEqual(geometry.actionsLeft + 1);
+    expect(geometry.actionsRight, `header actions overflow at ${width}px`).toBeLessThanOrEqual(geometry.viewportWidth + 1);
+    expect(geometry.headerLeft).toBeGreaterThanOrEqual(0);
+    expect(geometry.headerRight).toBeLessThanOrEqual(geometry.viewportWidth + 1);
+
+    await page.locator("#iea-menu-toggle").click();
+    await expect(page.locator("#iea-mobile-menu")).toBeVisible();
+    await expect(page.locator("#iea-mobile-auth-buttons a")).toHaveCount(2);
+    await expect(page.locator("#iea-mobile-auth-buttons a").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#iea-mobile-menu")).toBeHidden();
+  }
+});
+
 test("signed-in web dashboard exposes no enabled trading mutation controls", async ({ page }) => {
   await installMockSupabase(page);
   await page.goto("/sign-in");
