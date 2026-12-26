@@ -174,7 +174,10 @@ async function installMockSupabase(page, options = {}) {
         if (!notice) return;
         const continueButton = Array.from(notice.querySelectorAll("button[data-iea-modal-close]"))
           .find((button) => /Continue to dashboard/i.test(button.textContent || ""));
-        if (continueButton) continueButton.click();
+        if (continueButton) {
+          observer.disconnect();
+          continueButton.click();
+        }
       };
       const observer = new MutationObserver(dismissMaintenanceNotice);
       observer.observe(document.documentElement, { childList: true, subtree: true });
@@ -990,7 +993,7 @@ test("authenticated dashboard shows the cloud maintenance notice and Windows app
     "href",
     "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
   );
-  await expect(dialog.getByText(/Requirements before installation/i)).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Requirements" })).toBeVisible();
   await expect(dialog.getByText(/More info/i)).toBeVisible();
   await dialog.getByRole("button", { name: "Continue to dashboard" }).click();
   await expect(dialog).toBeHidden();
