@@ -1105,3 +1105,14 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
     expect(layout.cardRadius).toBe(viewport.width <= 767 ? "17px" : "20px");
   }
 });
+
+
+test("desktop Downloads dropdown closes when the pointer leaves the disclosure", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  const dropdown = page.locator("details.iea-downloads-dropdown").first();
+  await dropdown.locator("summary").click();
+  await expect(dropdown).toHaveAttribute("open", "");
+  await page.mouse.move(24, 360);
+  await expect(dropdown).not.toHaveAttribute("open", "");
+});
