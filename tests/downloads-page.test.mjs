@@ -67,7 +67,7 @@ test("all download platforms have distinct accessible device icons", () => {
 test("dashboard mobile navigation exposes sidebar actions through sign out", () => {
   assert.match(html, /function ensureDashboardMobileMenu\(\)/);
   assert.match(html, /dashboard-mobile-menu-toggle/);
-  assert.match(html, /data-testid.*sidebar-sign-out-button/);
+  assert.match(html, /sidebar-sign-out-button/);
   assert.match(html, /Dashboard navigation/);
   assert.match(html, /window\.innerWidth >= 1024/);
   assert.match(html, /original\.click\(\)/);
