@@ -14,16 +14,25 @@ test("desktop and mobile headers expose all four download platforms", () => {
   assert.match(html, /data-iea-path="\/downloads"/);
 });
 
-test("downloads route distinguishes supported Windows from upcoming native apps", () => {
+test("downloads route exposes Windows and Android while retaining upcoming platforms", () => {
   assert.match(html, /function renderDownloadsPage\(\)/);
-  assert.match(html, /Supported/);
+  assert.match(html, /Windows desktop app[\s\S]*?Available/);
   assert.match(html, /macOS/);
   assert.match(html, /Android/);
+  assert.match(html, /Download for Android/);
+  assert.match(html, /InstitutionalEA\.apk/);
+  assert.match(html, /7d04bfbe960c2226c669c861079c09caf2eea9c63ee8076dfe7055a29a1db87d/);
+  assert.match(html, /releases\/download\/apk\/InstitutionalEA\.apk/);
   assert.match(html, /iOS/);
-  assert.match(html, /Coming soon/);
+  assert.match(html, /macOS[\s\S]*?Coming soon/);
+  assert.match(html, /iOS[\s\S]*?Coming soon/);
   assert.doesNotMatch(html, /installer is undergoing release-signing and publication checks/i);
   assert.match(html, /href="https:\/\/github\.com\/bonface-eng\/Institutional-EA\/releases\/download\/Setup\.exe\/Institutional\.EA\.exe"/);
   assert.match(html, /Download for Windows/);
+  assert.match(html, /Windows <span>Available · download now<\/span>/);
+  assert.match(html, /Windows · Available · Download now/);
+  assert.match(html, /Android <span>Available · download now<\/span>/);
+  assert.match(html, /Android · Available · Download now/);
   assert.match(html, /Windows x64/);
   assert.ok(vercel.rewrites.some((rule) => rule.source === "/downloads" && rule.destination === "/index.html"));
 });
