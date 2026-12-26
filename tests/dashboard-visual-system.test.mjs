@@ -43,13 +43,13 @@ test("mobile and tablet dashboard shell keeps fixed navigation safe-area aware a
   assert.match(shell, /data-testid="control-service-status-pill"/);
 });
 
-test("landing Downloads disclosures dismiss on pointer exit, outside tap, focus exit and Escape", () => {
-  assert.match(shell, /function closeDownloadsDisclosures\(except\)/);
-  assert.match(shell, /document\.addEventListener\("pointerout"/);
-  assert.match(shell, /document\.addEventListener\("pointerdown"/);
-  assert.match(shell, /document\.addEventListener\("focusout"/);
-  assert.match(shell, /event\.key === "Escape"\) closeDownloadsDisclosures/);
-  assert.match(shell, /event\.pointerType === "touch"\) return/);
+test("landing Downloads disclosures stay open until an outside interaction or Escape", () => {
+  assert.ok(shell.includes('function closeDownloadsDisclosures(except)'));
+  assert.ok(shell.includes('document.addEventListener("pointerdown"'));
+  assert.ok(shell.includes('if (!inside) closeDownloadsDisclosures(null)'));
+  assert.ok(shell.includes('event.key === "Escape"'));
+  assert.ok(!shell.includes('document.addEventListener("pointerout"'));
+  assert.ok(!shell.includes('document.addEventListener("focusout"'));
 });
 
 

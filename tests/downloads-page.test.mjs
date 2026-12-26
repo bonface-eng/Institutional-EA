@@ -144,3 +144,15 @@ test("download platform cards use the supplied native platform logo artwork", ()
   assert.match(html, /\.iea-device-icon img/);
   assert.match(html, /background: #071e3b/);
 });
+
+test("Downloads menus stay open after pointer and focus leave, and close only on outside interaction or Escape", () => {
+  const start = html.indexOf("// Downloads disclosures are click/tap toggles:");
+  const end = html.indexOf("// ── Event Wiring", start);
+  assert.ok(start >= 0 && end > start, "Downloads disclosure handlers should be present");
+  const handlers = html.slice(start, end);
+  assert.match(handlers, /document\.addEventListener\("pointerdown"/);
+  assert.match(handlers, /if \(!inside\) closeDownloadsDisclosures\(null\)/);
+  assert.match(handlers, /event\.key === "Escape"/);
+  assert.doesNotMatch(handlers, /addEventListener\("pointerout"/);
+  assert.doesNotMatch(handlers, /addEventListener\("focusout"/);
+});
