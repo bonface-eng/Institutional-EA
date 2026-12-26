@@ -22,6 +22,7 @@ test("downloads route exposes Windows and Android while retaining upcoming platf
   assert.match(html, /Download for Android/);
   assert.match(html, /InstitutionalEA\.apk/);
   assert.match(html, /7d04bfbe960c2226c669c861079c09caf2eea9c63ee8076dfe7055a29a1db87d/);
+  assert.match(html, /Install on Android:[\s\S]*allow your browser or file manager[\s\S]*Keep Play Protect enabled/);
   assert.match(html, /releases\/download\/apk\/InstitutionalEA\.apk/);
   assert.match(html, /iOS/);
   assert.match(html, /macOS[\s\S]*?Coming soon/);
