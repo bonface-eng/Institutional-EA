@@ -572,6 +572,7 @@
 
       .iea-hero {
         position: relative;
+        isolation: isolate;
         overflow: hidden;
         display: flex;
         align-items: center;
@@ -579,8 +580,9 @@
         min-height: clamp(500px, 78vh, 690px);
         padding: clamp(4.5rem, 11vh, 7.5rem) 0 clamp(3.75rem, 8vh, 5.5rem);
         text-align: center;
-        background-color: #000000;
-        border-bottom: 1px solid var(--iea-shell-border);
+        background-color: var(--iea-shell-bg);
+        border: 0;
+        box-shadow: none;
       }
 
       .iea-hero-media {
@@ -591,7 +593,7 @@
         height: 100%;
         overflow: hidden;
         pointer-events: none;
-        background-color: #000000;
+        background-color: var(--iea-shell-bg);
       }
 
       .iea-hero-video,
@@ -645,7 +647,29 @@
         position: absolute;
         inset: 0;
         z-index: 2;
-        background-color: rgba(0, 0, 0, 0.56);
+        /* Keep the visual focus dark for legible white copy, then dissolve every
+           edge into the active page surface instead of exposing a hard frame. */
+        background:
+          linear-gradient(
+            to bottom,
+            var(--iea-shell-bg) 0%,
+            transparent 19%,
+            transparent 76%,
+            var(--iea-shell-bg) 100%
+          ),
+          linear-gradient(
+            to right,
+            var(--iea-shell-bg) 0%,
+            transparent 14%,
+            transparent 86%,
+            var(--iea-shell-bg) 100%
+          ),
+          radial-gradient(
+            ellipse at center,
+            rgba(0, 0, 0, 0.62) 0%,
+            rgba(0, 0, 0, 0.46) 54%,
+            rgba(0, 0, 0, 0.16) 100%
+          );
         pointer-events: none;
       }
 
