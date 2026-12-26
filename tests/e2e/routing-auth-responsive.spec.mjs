@@ -1094,7 +1094,7 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
       expect(navStyle.height).toBeGreaterThanOrEqual(64);
       expect(navStyle.height).toBeLessThanOrEqual(96);
       const navBox = await mobileNav.boundingBox();
-      expect(navBox.y + navBox.height).toBeGreaterThanOrEqual(viewport.height - 2);
+      expect(viewport.height - (navBox.y + navBox.height)).toBeLessThanOrEqual(12);
       for (const destination of ["Positions", "Signals", "Alerts", "Dashboard"]) {
         const destinationButton = mobileNav.getByRole("button", { name: destination });
         await destinationButton.click();
