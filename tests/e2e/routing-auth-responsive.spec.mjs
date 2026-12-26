@@ -853,7 +853,10 @@ test("public tablet and phone header stays aligned and moves account actions int
     await expect(page.locator("#iea-theme-toggle")).toBeVisible();
     await expect(page.locator("#iea-menu-toggle")).toBeVisible();
     await expect(page.locator("#iea-desktop-nav")).toBeHidden();
-    await expect(page.locator("#iea-auth-buttons a.iea-hide-mobile")).toBeHidden();
+    const desktopAccountLinks = page.locator("#iea-auth-buttons a.iea-hide-mobile");
+    await expect(desktopAccountLinks).toHaveCount(2);
+    await expect(desktopAccountLinks.nth(0)).toBeHidden();
+    await expect(desktopAccountLinks.nth(1)).toBeHidden();
 
     const geometry = await page.evaluate(() => {
       const brandRect = document.querySelector("#iea-header .iea-brand").getBoundingClientRect();
