@@ -903,6 +903,10 @@ test.describe("Dashboard mobile and tablet navigation", () => {
       await page.fill("#iea-signin-password", "ValidPass123!");
       await page.locator("#iea-signin-form button[type='submit']").click();
       await expect(page).toHaveURL(/dashboard$/);
+      const maintenanceNotice = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
+      if (await maintenanceNotice.isVisible().catch(() => false)) {
+        await maintenanceNotice.getByRole("button", { name: "Continue to dashboard" }).click();
+      }
       const toggle = page.getByTestId("dashboard-mobile-menu-toggle");
       await expect(toggle).toBeVisible();
       await toggle.click();
