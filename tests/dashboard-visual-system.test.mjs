@@ -35,6 +35,7 @@ test("mobile and tablet dashboard shell keeps fixed navigation safe-area aware a
   assert.match(shell, /height: calc\(64px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(shell, /\.iea-main-panel \+ nav\[aria-label="Mobile Companion Navigation"\]/);
   assert.match(shell, /display: grid !important; position: fixed; z-index: 60/);
+  assert.match(shell, /\.iea-sidebar-rail \{ display: none !important; \}/);
   assert.match(shell, /overflow-y: auto/);
   assert.match(shell, /overscroll-behavior-y: contain/);
   assert.match(shell, /@media \(min-width: 600px\) and \(max-width: 1023px\)/);
