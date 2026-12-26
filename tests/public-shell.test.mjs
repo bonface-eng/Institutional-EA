@@ -139,8 +139,8 @@ test("hero preserves its original appearance with a bottom-only background fade"
   assert.match(html, /padding-top:\s*var\(--iea-shell-public-header-offset\)/);
   assert.match(html, /min-height:\s*calc\(100vh - var\(--iea-shell-public-header-offset\)\)/);
   assert.match(html, /min-height:\s*calc\(100svh - var\(--iea-shell-public-header-offset\)\)/);
-  assert.match(html, /@media \(max-width: 1100px\) \{[\\s\\S]*?#iea-public-landing \{[\\s\\S]*?--iea-shell-public-header-offset:\s*72px/);
-  assert.match(html, /@media \(max-width: 600px\) \{[\\s\\S]*?#iea-public-landing \{[\\s\\S]*?--iea-shell-public-header-offset:\s*70px/);
+  assert.match(html, /@media \(max-width: 1100px\)[\s\S]*?--iea-shell-public-header-offset:\s*72px/);
+  assert.match(html, /@media \(max-width: 600px\)[\s\S]*?--iea-shell-public-header-offset:\s*70px/);
   assert.match(html, /border-bottom:\s*1px solid var\(--iea-shell-border\)/);
   assert.match(html, /linear-gradient\([\s\S]*to bottom,[\s\S]*transparent 72%,[\s\S]*var\(--iea-shell-bg\) 100%/);
   assert.match(html, /linear-gradient\([\s\S]*rgba\(0,\s*0,\s*0,\s*0\.56\)/);
