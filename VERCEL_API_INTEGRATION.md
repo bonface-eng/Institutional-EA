@@ -81,3 +81,12 @@ Production checks:
 6. A valid owner can read only their own active account data; a different user cannot.
 7. VPS gateway and Companion remain bound to loopback, and ports 8765/8766 are not public.
 8. POST, PUT, PATCH, and DELETE remain rejected. Do not enable EA/order execution as part of this dashboard integration.
+
+
+## Production Content Security Policy (CSP)
+
+The frontend's enforced CSP is owned by the single catch-all response-header rule in `vercel.json`. Keep exactly one `Content-Security-Policy` response header for the frontend document and assets. Its `connect-src` must allow the browser-facing central API `https://api.institutionalea.com` and the required Supabase HTTPS/WebSocket origins. The browser must not connect directly to `mt5-api.institutionalea.com`, the VPS loopback ports, or localhost in production.
+
+Do not add a second CSP in a Vercel Dashboard header override, deployment middleware, CDN/proxy layer, or HTML meta tag. Multiple enforced CSP headers are cumulative: a permissive policy cannot override a restrictive one. Remove any stale Vercel project-level CSP overrides (including placeholder `yourdomain.com` origins) so the response contains only the repository policy. The repository cannot delete settings stored in the Vercel project dashboard; verify the deployed document response headers after redeployment.
+
+The regression test `tests/production-csp.test.mjs` checks the repository policy for a single enforced header, the exact central API origin, required Supabase origins, and the absence of development/VPS origins.
