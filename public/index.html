@@ -213,8 +213,16 @@
       body.iea-mode-dashboard #iea-mobile-menu,
       body.iea-mode-dashboard #iea-public-landing,
       body.iea-mode-dashboard #iea-public-footer,
-      body.iea-mode-dashboard #iea-auth-page {
+      body.iea-mode-dashboard #iea-auth-page,
+      body[data-iea-route="dashboard"] #iea-header,
+      body[data-iea-route="dashboard"] #iea-mobile-menu,
+      body[data-iea-route="dashboard"] #iea-public-landing,
+      body[data-iea-route="dashboard"] #iea-public-footer,
+      body[data-iea-route="dashboard"] #iea-auth-page {
         display: none !important;
+      }
+      body[data-iea-route="dashboard"] #root {
+        display: block !important;
       }
 
       body.iea-mode-public #root,
