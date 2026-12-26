@@ -5,10 +5,10 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 
 test("tablet header collapses navigation and account actions into a single aligned row", () => {
-  assert.match(html, /@media \(max-width: 960px\)[\s\S]*?#iea-header\s*\{[\s\S]*?display:\s*flex/);
-  assert.match(html, /@media \(max-width: 960px\)[\s\S]*?#iea-desktop-nav\s*\{[\s\S]*?display:\s*none\s*!important/);
-  assert.match(html, /@media \(max-width: 960px\)[\s\S]*?#iea-auth-buttons \.iea-hide-mobile\s*\{[\s\S]*?display:\s*none\s*!important/);
-  assert.match(html, /@media \(max-width: 960px\)[\s\S]*?#iea-menu-toggle\s*\{[\s\S]*?display:\s*inline-flex\s*!important/);
+  assert.match(html, /@media \(max-width: 1100px\)[\s\S]*?#iea-header\s*\{[\s\S]*?display:\s*flex/);
+  assert.match(html, /@media \(max-width: 1100px\)[\s\S]*?#iea-desktop-nav\s*\{[\s\S]*?display:\s*none\s*!important/);
+  assert.match(html, /@media \(max-width: 1100px\)[\s\S]*?#iea-auth-buttons \.iea-hide-mobile\s*\{[\s\S]*?display:\s*none\s*!important/);
+  assert.match(html, /@media \(max-width: 1100px\)[\s\S]*?#iea-menu-toggle\s*\{[\s\S]*?display:\s*inline-flex\s*!important/);
   assert.match(html, /\.iea-brand\s*\{[\s\S]*?min-width:\s*0[\s\S]*?flex:\s*1 1 auto/);
 });
 
