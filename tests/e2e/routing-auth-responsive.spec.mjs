@@ -917,7 +917,7 @@ test.describe("Dashboard mobile and tablet navigation", () => {
       await expect(menu.getByRole("button", { name: "Sign out" })).toBeVisible();
       await menu.getByRole("button", { name: "Account & Billing" }).click();
       await expect(menu).toBeHidden();
-      await expect(page.locator("#iea-account-billing-mount")).toBeVisible();
+      await expect(page.locator('[data-testid="supabase-hover-sidebar"] button[aria-label="Account & Billing"]')).toHaveAttribute("aria-current", "page");
       await toggle.click();
       await page.getByRole("dialog", { name: "Dashboard navigation" }).getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/$/);
