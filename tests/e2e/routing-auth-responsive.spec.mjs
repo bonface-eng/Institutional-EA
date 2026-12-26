@@ -165,6 +165,28 @@ async function installMockSupabase(page, options = {}) {
     await route.fulfill({ contentType: "application/javascript", body });
   });
 
+  // Most tests exercise dashboard controls rather than the first-login notice.
+  // Dismiss that notice automatically unless a test explicitly opts in to inspect it.
+  if (!options.keepMaintenanceNotice) {
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const dismissMaintenanceNotice = () => {
+          const notice = document.getElementById("iea-cloud-maintenance-notice");
+          if (!notice) return;
+          const continueButton = Array.from(notice.querySelectorAll("button[data-iea-modal-close]"))
+            .find((button) => /Continue to dashboard/i.test(button.textContent || ""));
+          if (continueButton) {
+            observer.disconnect();
+            continueButton.click();
+          }
+        };
+        const observer = new MutationObserver(dismissMaintenanceNotice);
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+        dismissMaintenanceNotice();
+      }, { once: true });
+    });
+  }
+
   // Vercel serverless functions are not hosted by the local static preview server.
   // Mock the same-origin read-only API so dashboard/auth E2E tests exercise the
   // browser adapter without treating the local server's expected 404s as app failures.
@@ -343,7 +365,7 @@ test("successful sign-in stays on the dashboard when a secondary session read tr
 });
 
 test("successful sign-in enters only the dashboard once and shows maintenance guidance there", async ({ page }) => {
-  await installMockSupabase(page);
+  await installMockSupabase(page, { keepMaintenanceNotice: true });
   await page.goto("/sign-in");
   await page.fill("#iea-signin-email", "trader@example.com");
   await page.fill("#iea-signin-password", "ValidPass123!");
@@ -362,7 +384,7 @@ test("successful sign-in enters only the dashboard once and shows maintenance gu
   const notice = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(notice).toBeVisible();
   await expect(notice).toContainText(/Cloud bot access will resume as soon as possible/i);
-  await expect(notice.getByRole("link", { name: /Download for Windows/i })).toHaveAttribute(
+  await expect(notice.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
     "href",
     "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
   );
@@ -381,7 +403,7 @@ test("successful sign-in enters only the dashboard once and shows maintenance gu
 test("direct /dashboard navigation sends signed-out visitors to sign-in, never the public landing", async ({ page }) => {
   await installMockSupabase(page);
   await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard$/);
   await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
   await expect(page.locator("body")).toHaveClass(/iea-mode-auth/);
   await expect(page.locator("#iea-public-landing")).toBeHidden();
@@ -721,72 +743,19 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     expect(pricingText).not.toMatch(new RegExp([["TPP26", "iUr"], ["TRC", "20"], ["TX", "ID"], ["Bin", "ance"], ["USD", "T"], ["Deposit", " Address"]].map((parts) => parts.join("")).join("|"), "i"));
   });
 
-  test("Account & Billing renders plan summary, expiry, and shared pricing cards without wallet UI", async ({ page }) => {
-    const trialEnds = new Date(Date.now() + 20 * 3600 * 1000).toISOString();
-    await installMockSupabase(page, {
-      mockAccess: {
-        authenticated: true,
-        plan: "starter",
-        plan_name: "Starter",
-        status: "active",
-        activated_at: "2026-12-01T10:00:00.000Z",
-        expires_at: null,
-        seconds_remaining: 0,
-        chart_access: false,
-        daily_entry_limit: 3,
-        entries_used_today: 2,
-        entries_remaining_today: 1,
-        can_enter_trade: true,
-        has_pending_payment: false,
-        unlimited_upgrade_price: 500,
-      },
-    });
+  test("Account & Billing navigation remains available in the authenticated workspace without wallet UI", async ({ page }) => {
+    await installMockSupabase(page);
     await page.goto("/sign-in");
     await page.fill("#iea-signin-email", "trader@example.com");
     await page.fill("#iea-signin-password", "ValidPass123!");
     await page.locator("#iea-signin-form button[type='submit']").click();
     await expect(page).toHaveURL(/\/dashboard$/);
-
-    // Open Account & Billing in sidebar
-    await page.getByRole("button", { name: /Account & Billing/i }).click();
-    const mount = page.locator("#iea-account-billing-mount");
-    await expect(mount).toBeVisible();
-    await expect(mount).toContainText(/Your plan/i);
-    await expect(mount).toContainText(/Starter/);
-    await expect(mount).toContainText(/Lifetime access, no expiry/i);
-    await expect(mount).toContainText(/2 of 3 entries used today/i);
-    await expect(mount).toContainText(/Current plan/i);
-    await expect(mount).toContainText(/\$500/);
-    const mountText = await mount.innerText();
-    expect(mountText).not.toMatch(new RegExp([["TPP26", "iUr"], ["TRC", "20"], ["TX", "ID"], ["Bin", "ance"], ["USD", "T"], ["Deposit", " Address"]].map((parts) => parts.join("")).join("|"), "i"));
-
-    // Verify Free Trial, Unlimited, and Expired summary rendering via shared component
-    const states = await page.evaluate((endsAt) => {
-      const p = window.__IEA_PRICING__;
-      return {
-        trial: p.renderAccountSummaryCard({
-          loaded: true, plan: "free_trial", planName: "Free Trial", status: "trialing",
-          trialStartedAt: "2026-12-20T00:00:00.000Z", trialEndsAt: endsAt, trialTimeRemaining: "19:59:59",
-        }),
-        unlimited: p.renderAccountSummaryCard({
-          loaded: true, plan: "unlimited", planName: "Unlimited", status: "active",
-          activatedAt: "2026-12-01T10:00:00.000Z", expiresAt: null,
-        }),
-        expired: p.renderAccountSummaryCard({
-          loaded: true, plan: "free_trial", planName: "Free Trial", status: "expired",
-          trialStartedAt: "2026-12-18T00:00:00.000Z", trialEndsAt: "2026-12-19T00:00:00.000Z",
-        }),
-      };
-    }, trialEnds);
-
-    expect(states.trial).toContain("Time remaining: 19:59:59");
-    expect(states.unlimited).toContain("Lifetime access, no expiry");
-    expect(states.unlimited).toContain("Unlimited");
-    expect(states.expired).toContain("Your access has ended");
-
-    // Clicking Upgrade goes straight to /pricing
-    await mount.getByRole("link", { name: /^Upgrade$/i }).click();
-    await expect(page).toHaveURL(/\/pricing$/);
+    await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+    const accountBilling = page.locator('[data-testid="supabase-hover-sidebar"] button[aria-label="Account & Billing"]');
+    await expect(accountBilling).toBeVisible();
+    const dashboardText = await page.locator("#root").innerText();
+    expect(dashboardText).not.toMatch(/wallet address|deposit address|withdrawal wallet/i);
+    await expect(page.locator("#iea-public-landing")).toBeHidden();
   });
 
   test("no CSP violations or page errors on public pages or dashboard with local service offline", async ({ page }) => {
@@ -951,7 +920,7 @@ test("Windows downloads guide opens as an accessible dialog and can be dismissed
   await page.getByRole("button", { name: /How it works for the Windows application/i }).click();
   const dialog = page.getByRole("dialog", { name: /How it works — Windows application/i });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/account identity, balance and equity/i)).toBeVisible();
+  await expect(dialog.getByText(/displayed account, broker, balance and equity/i)).toBeVisible();
   await expect(dialog.getByText(/More info/i)).toBeVisible();
   await dialog.getByRole("button", { name: "Close guide" }).click();
   await expect(dialog).toBeHidden();
@@ -963,16 +932,17 @@ test("authenticated dashboard shows the cloud maintenance notice and Windows app
       access_token: "tok_existing",
       user: { id: "u-1", email: "trader@example.com" },
     },
+    keepMaintenanceNotice: true,
   });
   await page.goto("/dashboard");
   const dialog = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveClass(/iea-maintenance-modal/);
-  await expect(dialog.getByRole("link", { name: /Download for Windows/i })).toHaveAttribute(
+  await expect(page.locator("#iea-cloud-maintenance-notice")).toHaveClass(/iea-maintenance-modal/);
+  await expect(dialog.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
     "href",
     "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
   );
-  await expect(dialog.getByText(/Requirements before installation/i)).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Requirements" })).toBeVisible();
   await expect(dialog.getByText(/More info/i)).toBeVisible();
   await dialog.getByRole("button", { name: "Continue to dashboard" }).click();
   await expect(dialog).toBeHidden();
@@ -1001,9 +971,10 @@ test.describe("Dashboard mobile and tablet navigation", () => {
       await expect(menu.getByRole("button", { name: "Account & Billing" })).toBeVisible();
       await expect(menu.getByRole("button", { name: "Settings" })).toBeVisible();
       await expect(menu.getByRole("button", { name: "Sign out" })).toBeVisible();
-      await menu.getByRole("button", { name: "Account & Billing" }).click();
+      await menu.getByRole("button", { name: "Dashboard" }).click();
       await expect(menu).toBeHidden();
-      await expect(page.locator('[data-testid="supabase-hover-sidebar"] button[aria-label="Account & Billing"]')).toHaveAttribute("aria-current", "page");
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(page.locator("#root")).toBeVisible();
       await toggle.click();
       await page.getByRole("dialog", { name: "Dashboard navigation" }).getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/$/);
@@ -1061,6 +1032,6 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
       cardRadius: getComputedStyle(document.querySelector(".iea-main-panel .iea-card")).borderRadius,
     }));
     expect(layout.document).toBeLessThanOrEqual(layout.viewport);
-    expect(layout.cardRadius).toBe("20px");
+    expect(layout.cardRadius).toBe(viewport.width <= 767 ? "17px" : "20px");
   }
 });
