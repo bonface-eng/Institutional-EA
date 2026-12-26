@@ -857,3 +857,36 @@ test("signed-in web dashboard exposes no enabled trading mutation controls", asy
   expect(states.length).toBeGreaterThan(0);
   expect(states.every((item) => item.disabled && item.ariaDisabled === "true")).toBe(true);
 });
+
+
+test("Windows downloads guide opens as an accessible dialog and can be dismissed", async ({ page }) => {
+  await installMockSupabase(page);
+  await page.goto("/downloads");
+  await page.getByRole("button", { name: /How it works for the Windows application/i }).click();
+  const dialog = page.getByRole("dialog", { name: /How it works — Windows application/i });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/account identity, balance and equity/i)).toBeVisible();
+  await expect(dialog.getByText(/More info/i)).toBeVisible();
+  await dialog.getByRole("button", { name: "Close guide" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("authenticated dashboard shows the cloud maintenance notice and Windows app guide", async ({ page }) => {
+  await installMockSupabase(page, {
+    initialSession: {
+      access_token: "tok_existing",
+      user: { id: "u-1", email: "trader@example.com" },
+    },
+  });
+  await page.goto("/dashboard");
+  const dialog = page.getByRole("dialog", { name: /Cloud bot access is under temporary maintenance/i });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: /Download for Windows/i })).toHaveAttribute(
+    "href",
+    "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
+  );
+  await expect(dialog.getByText(/Requirements before installation/i)).toBeVisible();
+  await expect(dialog.getByText(/More info/i)).toBeVisible();
+  await dialog.getByRole("button", { name: "Continue to dashboard" }).click();
+  await expect(dialog).toBeHidden();
+});
