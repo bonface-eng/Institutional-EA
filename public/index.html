@@ -4124,31 +4124,21 @@
           return { ok: true };
         };
 
-        // Dismiss public-header Downloads disclosures when pointer/focus leaves them.
-        // Native <details> remains the single source of open/closed state for mouse, keyboard and touch.
+        // Downloads disclosures are click/tap toggles: once opened they stay open
+        // while the user browses the menu. Only an outside pointer interaction or
+        // Escape closes them; moving the pointer or keyboard focus must not dismiss
+        // the menu before the user has selected an option.
         function closeDownloadsDisclosures(except) {
           document.querySelectorAll("details.iea-downloads-dropdown[open], details.iea-mobile-downloads[open]").forEach(function (details) {
             if (details !== except) details.removeAttribute("open");
           });
         }
-        document.addEventListener("pointerout", function (event) {
-          if (event.pointerType === "touch") return;
-          var details = event.target && event.target.closest
-            ? event.target.closest("details.iea-downloads-dropdown, details.iea-mobile-downloads")
-            : null;
-          if (details && !details.contains(event.relatedTarget)) details.removeAttribute("open");
-        });
         document.addEventListener("pointerdown", function (event) {
           var inside = event.target && event.target.closest
             ? event.target.closest("details.iea-downloads-dropdown, details.iea-mobile-downloads")
             : null;
-          closeDownloadsDisclosures(inside);
-        });
-        document.addEventListener("focusout", function (event) {
-          var details = event.target && event.target.closest
-            ? event.target.closest("details.iea-downloads-dropdown, details.iea-mobile-downloads")
-            : null;
-          if (details && !details.contains(event.relatedTarget)) details.removeAttribute("open");
+          if (!inside) closeDownloadsDisclosures(null);
+          else closeDownloadsDisclosures(inside);
         });
         document.addEventListener("keydown", function (event) {
           if (event.key === "Escape") closeDownloadsDisclosures(null);
