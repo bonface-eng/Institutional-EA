@@ -2853,6 +2853,7 @@
             if (restoreFocus) toggle.focus();
           };
           var buildMenu = function () {
+            ensureDashboardDownloadsItem();
             var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
             panel.innerHTML = '<div class="iea-dashboard-menu-head"><div class="iea-dashboard-menu-brand"><img src="/institutional-ea-logo.png" alt="" /><span>INSTITUTIONAL EA</span></div><button type="button" class="iea-dashboard-menu-close" data-iea-dashboard-menu-close aria-label="Close menu">&times;</button></div><nav class="iea-dashboard-menu-list" aria-label="Dashboard sections"></nav><div class="iea-dashboard-menu-foot">Your workspace · Account controls</div>';
             var list = panel.querySelector(".iea-dashboard-menu-list");
