@@ -343,6 +343,41 @@
       .iea-setup-guide code { overflow-wrap: anywhere; font-size: .78rem; color: var(--iea-shell-text); }
       .iea-setup-warning { border-color: var(--iea-shell-warning-border) !important; background: var(--iea-shell-warning-bg) !important; }
       .iea-setup-warning p, .iea-setup-warning li { color: var(--iea-shell-warning-text); }
+      .iea-device-icon { width: 54px; height: 54px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--iea-shell-border-strong); border-radius: 16px; background: linear-gradient(145deg, var(--iea-shell-accent-soft), var(--iea-shell-card-alt)); color: var(--iea-shell-accent-text); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+      .iea-device-icon svg { width: 29px; height: 29px; }
+      .iea-platform-heading { display: flex; align-items: center; gap: .9rem; }
+      .iea-maintenance-modal .iea-modal-backdrop { background: rgba(2, 8, 23, .82); }
+      .iea-maintenance-modal .iea-modal-dialog { color: #eff6ff; border-color: rgba(96,165,250,.34); background: radial-gradient(ellipse at 88% 0%, rgba(37,99,235,.25), transparent 48%), linear-gradient(145deg, #09152b 0%, #10213c 55%, #0b1930 100%); box-shadow: 0 28px 90px rgba(2,8,23,.62); }
+      .iea-maintenance-modal .iea-modal-head h2 { color: #f8fbff; }
+      .iea-maintenance-modal .iea-modal-intro { color: #c4d5ee; }
+      .iea-maintenance-modal .iea-modal-close { color: #eff6ff; background: rgba(255,255,255,.07); border-color: rgba(191,219,254,.2); }
+      .iea-maintenance-modal .iea-setup-guide section { background: rgba(255,255,255,.045); border-color: rgba(191,219,254,.16); }
+      .iea-maintenance-modal .iea-setup-guide h3 { color: #eff6ff; }
+      .iea-maintenance-modal .iea-setup-guide p, .iea-maintenance-modal .iea-setup-guide li { color: #c4d5ee; }
+      .iea-maintenance-modal .iea-setup-guide code { color: #f8fbff; }
+      .iea-maintenance-modal .iea-setup-warning { background: rgba(245,158,11,.09) !important; border-color: rgba(251,191,36,.32) !important; }
+      .iea-maintenance-modal .iea-setup-warning p { color: #fde7b0; }
+      .iea-maintenance-mark { display: inline-flex; width: 42px; height: 42px; flex: 0 0 auto; align-items: center; justify-content: center; border: 1px solid rgba(147,197,253,.28); border-radius: 13px; background: rgba(59,130,246,.18); color: #93c5fd; }
+      .iea-maintenance-mark svg { width: 22px; height: 22px; }
+      .iea-maintenance-modal .iea-btn-secondary { color: #eff6ff; background: rgba(255,255,255,.07); border-color: rgba(191,219,254,.22); }
+      .iea-maintenance-modal .iea-btn-secondary:hover { background: rgba(255,255,255,.12); }
+      .iea-dashboard-menu-toggle, .iea-dashboard-menu-close { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--iea-border-default); border-radius: 12px; background: var(--iea-sidebar-bg); color: var(--iea-text-primary); box-shadow: 0 10px 30px rgba(0,0,0,.22); cursor: pointer; }
+      .iea-dashboard-menu-toggle { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 1200; width: 44px; height: 44px; }
+      .iea-dashboard-menu-toggle svg { width: 21px; height: 21px; }
+      .iea-dashboard-menu-backdrop { position: fixed; inset: 0; z-index: 1190; border: 0; background: rgba(2,6,23,.66); backdrop-filter: blur(3px); }
+      .iea-dashboard-menu-panel { position: fixed; inset: 0 auto 0 0; z-index: 1201; display: flex; flex-direction: column; width: min(86vw, 340px); padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); border-right: 1px solid var(--iea-border-default); background: var(--iea-sidebar-bg); color: var(--iea-text-primary); box-shadow: 20px 0 60px rgba(0,0,0,.3); }
+      .iea-dashboard-menu-panel[hidden], .iea-dashboard-menu-backdrop[hidden], .iea-dashboard-menu-toggle[hidden] { display: none !important; }
+      .iea-dashboard-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 4px 2px 14px; border-bottom: 1px solid var(--iea-border-subtle); }
+      .iea-dashboard-menu-brand { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; }
+      .iea-dashboard-menu-brand img { width: 34px; height: 34px; border: 1px solid var(--iea-border-default); border-radius: 10px; background: #000; object-fit: contain; }
+      .iea-dashboard-menu-close { width: 38px; height: 38px; box-shadow: none; }
+      .iea-dashboard-menu-list { display: grid; gap: 5px; overflow-y: auto; min-height: 0; padding: 14px 0; }
+      .iea-dashboard-menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--iea-sidebar-text); text-align: left; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .iea-dashboard-menu-item svg { width: 19px; height: 19px; flex: 0 0 auto; }
+      .iea-dashboard-menu-item:hover, .iea-dashboard-menu-item:focus-visible { border-color: var(--iea-accent-primary-border); background: var(--iea-sidebar-active); color: var(--iea-text-primary); outline: none; }
+      .iea-dashboard-menu-item[data-menu-signout="true"] { margin-top: 8px; border-top-color: var(--iea-border-subtle); border-radius: 0 0 11px 11px; color: var(--iea-danger); }
+      .iea-dashboard-menu-foot { margin-top: auto; padding: 12px 4px 2px; border-top: 1px solid var(--iea-border-subtle); color: var(--iea-text-muted); font-size: 10px; line-height: 1.5; }
+      @media (min-width: 1024px) { .iea-dashboard-menu-toggle, .iea-dashboard-menu-panel, .iea-dashboard-menu-backdrop { display: none !important; } }
       @media (max-width: 600px) {
         .iea-modal { padding: .55rem; align-items: flex-end; }
         .iea-modal-dialog { max-height: 94vh; border-radius: .9rem .9rem .55rem .55rem; }
@@ -2064,6 +2099,123 @@
           syncThemeToggleButtons();
         }
 
+        function ensureDashboardMobileMenu() {
+          var active = document.body.classList.contains("iea-mode-dashboard");
+          var toggle = document.getElementById("iea-dashboard-menu-toggle");
+          var backdrop = document.getElementById("iea-dashboard-menu-backdrop");
+          var panel = document.getElementById("iea-dashboard-menu-panel");
+          if (!active) {
+            if (panel) panel.hidden = true;
+            if (backdrop) backdrop.hidden = true;
+            if (toggle) { toggle.hidden = true; toggle.setAttribute("aria-expanded", "false"); }
+            document.body.classList.remove("iea-dashboard-menu-open");
+            return;
+          }
+          if (!toggle) {
+            toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.id = "iea-dashboard-menu-toggle";
+            toggle.className = "iea-dashboard-menu-toggle";
+            toggle.setAttribute("aria-label", "Open dashboard menu");
+            toggle.setAttribute("aria-controls", "iea-dashboard-menu-panel");
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.dataset.testid = "dashboard-mobile-menu-toggle";
+            toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+            document.body.appendChild(toggle);
+          }
+          if (!backdrop) {
+            backdrop = document.createElement("button");
+            backdrop.type = "button";
+            backdrop.id = "iea-dashboard-menu-backdrop";
+            backdrop.className = "iea-dashboard-menu-backdrop";
+            backdrop.setAttribute("aria-label", "Close dashboard menu");
+            backdrop.hidden = true;
+            document.body.appendChild(backdrop);
+          }
+          if (!panel) {
+            panel = document.createElement("aside");
+            panel.id = "iea-dashboard-menu-panel";
+            panel.className = "iea-dashboard-menu-panel";
+            panel.setAttribute("aria-label", "Dashboard navigation");
+            panel.setAttribute("aria-modal", "true");
+            panel.setAttribute("role", "dialog");
+            panel.hidden = true;
+            document.body.appendChild(panel);
+          }
+          toggle.hidden = window.innerWidth >= 1024;
+          if (toggle.dataset.bound === "true") return;
+          toggle.dataset.bound = "true";
+          var closeMenu = function (restoreFocus) {
+            panel.hidden = true;
+            backdrop.hidden = true;
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.setAttribute("aria-label", "Open dashboard menu");
+            toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+            document.body.classList.remove("iea-dashboard-menu-open");
+            if (restoreFocus) toggle.focus();
+          };
+          var buildMenu = function () {
+            var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
+            panel.innerHTML = '<div class="iea-dashboard-menu-head"><div class="iea-dashboard-menu-brand"><img src="/institutional-ea-logo.png" alt="" /><span>INSTITUTIONAL EA</span></div><button type="button" class="iea-dashboard-menu-close" data-iea-dashboard-menu-close aria-label="Close menu">&times;</button></div><nav class="iea-dashboard-menu-list" aria-label="Dashboard sections"></nav><div class="iea-dashboard-menu-foot">Your workspace · Account controls</div>';
+            var list = panel.querySelector(".iea-dashboard-menu-list");
+            if (!sidebar) {
+              var pending = document.createElement("p");
+              pending.textContent = "Dashboard navigation is loading.";
+              list.appendChild(pending);
+              return;
+            }
+            var originals = Array.prototype.slice.call(sidebar.querySelectorAll("button[aria-label]")).filter(function (original) {
+              var label = original.getAttribute("aria-label") || "";
+              return !/pin navigation sidebar/i.test(label);
+            });
+            originals.forEach(function (original) {
+              var label = original.getAttribute("aria-label") || original.title || original.textContent.trim();
+              var isSignout = original.getAttribute("data-testid") === "sidebar-sign-out-button";
+              if (isSignout) label = "Sign out";
+              if (!label) return;
+              var item = document.createElement("button");
+              item.type = "button";
+              item.className = "iea-dashboard-menu-item";
+              item.textContent = label;
+              var icon = original.querySelector("svg");
+              if (icon) item.insertBefore(icon.cloneNode(true), item.firstChild);
+              if (isSignout) item.dataset.menuSignout = "true";
+              if (original.getAttribute("aria-current") === "page") item.setAttribute("aria-current", "page");
+              item.addEventListener("click", function () {
+                original.click();
+                closeMenu(false);
+              });
+              list.appendChild(item);
+            });
+          };
+          var openMenu = function () {
+            buildMenu();
+            panel.hidden = false;
+            backdrop.hidden = false;
+            toggle.setAttribute("aria-expanded", "true");
+            toggle.setAttribute("aria-label", "Close dashboard menu");
+            toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+            document.body.classList.add("iea-dashboard-menu-open");
+            var first = panel.querySelector("button:not([data-iea-dashboard-menu-close])");
+            if (first) first.focus();
+          };
+          toggle.addEventListener("click", function () {
+            if (panel.hidden) openMenu();
+            else closeMenu(true);
+          });
+          backdrop.addEventListener("click", function () { closeMenu(true); });
+          panel.addEventListener("click", function (event) {
+            if (event.target.closest("[data-iea-dashboard-menu-close]")) closeMenu(true);
+          });
+          document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !panel.hidden) closeMenu(true);
+          });
+          window.addEventListener("resize", function () {
+            toggle.hidden = !document.body.classList.contains("iea-mode-dashboard") || window.innerWidth >= 1024;
+            if (window.innerWidth >= 1024 && !panel.hidden) closeMenu(false);
+          });
+        }
+
         function showOnly(which) {
           document.body.classList.remove("iea-mode-public", "iea-mode-auth", "iea-mode-dashboard");
           if (which === "landing") document.body.classList.add("iea-mode-public");
@@ -2077,6 +2229,7 @@
           if (root) root.style.display = which === "dashboard" ? "block" : "none";
           if (splash) splash.style.display = "none";
 
+          ensureDashboardMobileMenu();
           setMobileMenuOpen(false);
           updateHeaderAuthButtons();
           updateActiveNav(window.location.pathname);
