@@ -90,3 +90,17 @@ test("maintenance notice uses its dedicated dark-blue theme and concise shared g
   assert.match(html, /Run anyway/);
   assert.match(html, /Cloud bot access will resume as soon as possible/);
 });
+
+test("shared header uses the soft segmented design and scales cleanly across tablet and mobile", () => {
+  assert.match(html, /Neumorphic responsive header system/);
+  assert.match(html, /--iea-header-raised/);
+  assert.match(html, /--iea-header-pill/);
+  assert.match(html, /border-radius: 20px/);
+  assert.match(html, /@media \(max-width: 1100px\)/);
+  assert.match(html, /@media \(max-width: 600px\)/);
+  assert.match(html, /@media \(max-width: 360px\)/);
+  assert.match(html, /env\(safe-area-inset-top\)/);
+  assert.match(html, /#iea-mobile-menu nav > a\[aria-current="page"\]/);
+  assert.match(html, /aria-controls="iea-mobile-menu"/);
+  assert.match(html, /data-iea-theme-toggle/);
+});
