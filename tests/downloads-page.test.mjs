@@ -30,8 +30,6 @@ test("downloads route exposes Windows and Android while retaining upcoming platf
   assert.match(html, /Android/);
   assert.match(html, /Download for Android/);
   assert.match(html, /InstitutionalEA\.apk/);
-  assert.match(html, /7d04bfbe960c2226c669c861079c09caf2eea9c63ee8076dfe7055a29a1db87d/);
-  assert.match(html, /Install on Android:[\s\S]*allow your browser or file manager[\s\S]*Keep Play Protect enabled/);
   assert.match(html, /releases\/download\/apk\/InstitutionalEA\.apk/);
   assert.match(html, /iOS/);
   assert.match(html, /macOS[\s\S]*?Coming soon/);
@@ -47,12 +45,23 @@ test("downloads route exposes Windows and Android while retaining upcoming platf
   assert.ok(vercel.rewrites.some((rule) => rule.source === "/downloads" && rule.destination === "/index.html"));
 });
 
+test("downloads screen omits the removed MT5 and Android install copy", () => {
+  const start = html.indexOf("function renderDownloadsPage()");
+  const end = html.indexOf("function renderMarketingPage(", start);
+  assert.ok(start >= 0 && end > start, "downloads renderer should be present");
+  const downloads = html.slice(start, end);
+  assert.doesNotMatch(downloads, /Connect the app to MT5 on your PC to view account data and control the bot/i);
+  assert.doesNotMatch(downloads, /Keep your PC and MT5 terminal running during local execution/i);
+  assert.doesNotMatch(downloads, /SHA-256:\s*7d04bfbe960c2226c669c861079c09caf2eea9c63ee8076dfe7055a29a1db87d/i);
+  assert.doesNotMatch(downloads, /Install on Android:/i);
+});
+
 test("downloads copy separates local desktop execution from cloud-hosted trading", () => {
   assert.match(html, /Local Windows execution/);
   assert.match(html, /Web dashboard and cloud services/);
   assert.match(html, /does not create a cloud server/i);
   assert.match(html, /separately configured server/i);
-  assert.match(html, /Keep your PC and MT5 terminal running/i);
+  assert.match(html, /Keep both running and online during local execution/i);
 });
 
 test("Windows application guide explains requirements, MT5 connection, safe setup and trading workflow", () => {
@@ -112,6 +121,10 @@ test("shared header uses the soft segmented design and scales cleanly across tab
   assert.match(html, /#iea-mobile-menu nav > a\[aria-current="page"\]/);
   assert.match(html, /aria-controls="iea-mobile-menu"/);
   assert.match(html, /data-iea-theme-toggle/);
+  assert.match(html, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(html, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(html, /aria-label="Terminal Top Status Bar"/);
+  assert.match(html, /aria-label="Engine and MT5 Controls"/);
 });
 
 test("download platform cards use the supplied native platform logo artwork", () => {
