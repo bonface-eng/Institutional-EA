@@ -1559,9 +1559,9 @@
         <details class="iea-downloads-dropdown">
           <summary data-iea-path="/downloads" aria-label="Downloads and platform options">Downloads</summary>
           <div class="iea-downloads-menu" role="menu" aria-label="Download platforms">
-            <a href="/downloads#windows" data-iea-nav role="menuitem">Windows <span>Supported · download now</span></a>
+            <a href="/downloads#windows" data-iea-nav role="menuitem">Windows <span>Available · download now</span></a>
             <a href="/downloads#macos" data-iea-nav role="menuitem">macOS <span>Coming soon</span></a>
-            <a href="/downloads#android" data-iea-nav role="menuitem">Android <span>Coming soon</span></a>
+            <a href="/downloads#android" data-iea-nav role="menuitem">Android <span>Available · download now</span></a>
             <a href="/downloads#ios" data-iea-nav role="menuitem">iOS <span>Coming soon</span></a>
           </div>
         </details>
@@ -1600,9 +1600,9 @@
         <details class="iea-mobile-downloads">
           <summary data-iea-path="/downloads">Downloads</summary>
           <div class="iea-mobile-downloads-menu">
-            <a href="/downloads#windows" data-iea-nav>Windows · Supported · Download now</a>
+            <a href="/downloads#windows" data-iea-nav>Windows · Available · Download now</a>
             <a href="/downloads#macos" data-iea-nav>macOS · Coming soon</a>
-            <a href="/downloads#android" data-iea-nav>Android · Coming soon</a>
+            <a href="/downloads#android" data-iea-nav>Android · Available · Download now</a>
             <a href="/downloads#ios" data-iea-nav>iOS · Coming soon</a>
           </div>
         </details>
@@ -2539,12 +2539,12 @@
           landing.innerHTML =
             '<section class="iea-page-header"><div class="iea-container">' +
               '<h1>Get Institutional EA</h1>' +
-              '<p>Choose your platform. Windows is the supported desktop platform; other native apps are planned and are not available yet.</p>' +
+              '<p>Choose your platform. Windows and Android apps are available now; macOS and iOS are coming soon.</p>' +
               '<a class="iea-back-link" href="/" data-iea-nav>&larr; Back to Home</a>' +
             '</div></section>' +
             '<section class="iea-section"><div class="iea-container"><div class="iea-grid-2">' +
               '<article class="iea-card iea-download-platform" id="windows">' +
-                '<div class="iea-platform-heading">' + platformDeviceIcon("windows") + '<div><span class="iea-download-status">Supported</span><h2>Windows desktop app</h2></div></div>' +
+                '<div class="iea-platform-heading">' + platformDeviceIcon("windows") + '<div><span class="iea-download-status">Available</span><h2>Windows desktop app</h2></div></div>' +
                 '<p>Connect the app to MT5 on your PC to view account data and control the bot.</p>' +
                 '<p>Keep your PC and MT5 terminal running during local execution.</p>' +
                 '<a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a>' +
@@ -2552,7 +2552,7 @@
                 '<button type="button" class="iea-btn iea-btn-secondary" data-iea-open-windows-guide aria-haspopup="dialog">How it works for the Windows application</button>' +
               '</article>' +
               '<article class="iea-card iea-download-platform" id="macos"><div class="iea-platform-heading">' + platformDeviceIcon("macos") + '<div><span class="iea-download-status">Coming soon</span><h2>macOS</h2></div></div><p>Native Mac app in development.</p></article>' +
-              '<article class="iea-card iea-download-platform" id="android"><div class="iea-platform-heading">' + platformDeviceIcon("android") + '<div><span class="iea-download-status">Coming soon</span><h2>Android</h2></div></div><p>Native Android app in development. Use the mobile web dashboard meanwhile.</p></article>' +
+              '<article class="iea-card iea-download-platform" id="android"><div class="iea-platform-heading">' + platformDeviceIcon("android") + '<div><span class="iea-download-status">Available</span><h2>Android</h2></div></div><p>Read-only mobile access to your Institutional EA account and trading activity.</p><a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/apk/InstitutionalEA.apk" aria-label="Download Institutional EA for Android">Download for Android <span aria-hidden="true">↓</span></a><p class="iea-download-meta">Android APK · InstitutionalEA.apk · 77.1 MB</p><p class="iea-download-meta">SHA-256: 7d04bfbe960c2226c669c861079c09caf2eea9c63ee8076dfe7055a29a1db87d</p></article>' +
               '<article class="iea-card iea-download-platform" id="ios"><div class="iea-platform-heading">' + platformDeviceIcon("ios") + '<div><span class="iea-download-status">Coming soon</span><h2>iOS</h2></div></div><p>Native iPhone and iPad app in development. Use Safari meanwhile.</p></article>' +
             '</div></div></section>' +
             '<section class="iea-section"><div class="iea-container">' +
