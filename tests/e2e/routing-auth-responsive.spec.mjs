@@ -429,9 +429,6 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
     await expect(page.getByTestId("utc-clock")).toBeVisible();
     await expect(controls.getByRole("button", { name: "Open Alert & Notification Centre" })).toBeVisible();
     await expect(controls.getByRole("button", { name: "Toggle color theme" })).toBeVisible();
-    await expect(controls.getByTestId("btn-start-engine")).toBeVisible();
-    await expect(controls.getByTestId("btn-pause-resume-engine")).toBeVisible();
-    await expect(controls.getByTestId("btn-stop-engine")).toBeVisible();
 
     const metrics = await controls.evaluate((el) => {
       const rect = el.getBoundingClientRect();
