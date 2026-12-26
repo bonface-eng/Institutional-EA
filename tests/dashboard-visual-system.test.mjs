@@ -51,3 +51,16 @@ test("landing Downloads disclosures dismiss on pointer exit, outside tap, focus 
   assert.match(shell, /event\.key === "Escape"\) closeDownloadsDisclosures/);
   assert.match(shell, /event\.pointerType === "touch"\) return/);
 });
+
+
+test("public header and dashboard bottom navigation use edge-to-edge layout", async () => {
+  const shell = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.ok(shell.includes('id="iea-edge-to-edge-shell-layout"'));
+  assert.ok(shell.includes("body.iea-mode-public #iea-header"));
+  assert.ok(shell.includes("body.iea-mode-auth #iea-header"));
+  assert.ok(shell.includes("position: sticky !important"));
+  assert.ok(shell.includes('body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"]'));
+  assert.ok(shell.includes("bottom: 0 !important"));
+  assert.ok(shell.includes("border-radius: 0 !important"));
+  assert.ok(shell.includes("env(safe-area-inset-bottom)"));
+});

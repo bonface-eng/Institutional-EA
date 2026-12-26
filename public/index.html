@@ -2210,7 +2210,32 @@
       }
     </style>
 
-  
+    <style id="iea-edge-to-edge-shell-layout">
+      body.iea-mode-public #iea-header,
+      body.iea-mode-auth #iea-header {
+        position: sticky !important; top: 0 !important; inset-inline: 0 !important;
+        width: 100% !important; max-width: none !important; margin: 0 !important;
+        border-radius: 0 !important; transform: none !important; box-shadow: none !important; z-index: 1000;
+      }
+      body.iea-mode-public #iea-mobile-menu,
+      body.iea-mode-auth #iea-mobile-menu {
+        inset-inline: 0 !important; width: 100% !important; max-width: none !important;
+        border-radius: 0 0 14px 14px;
+      }
+      body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] {
+        position: fixed !important; inset-inline: 0 !important; left: 0 !important; right: 0 !important;
+        bottom: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important;
+        border-radius: 0 !important; border-inline: 0 !important; border-bottom: 0 !important;
+        box-shadow: 0 -4px 16px rgba(0,0,0,.16) !important;
+        padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important;
+        height: calc(68px + env(safe-area-inset-bottom)) !important;
+      }
+      body.iea-mode-dashboard .iea-main-panel > main {
+        padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+        scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+      }
+    </style>
+
     <style id="iea-mobile-tablet-dashboard-unification">
       /* One compact, consistent dashboard shell for phones and tablets. */
       @media (max-width: 1023px) {
