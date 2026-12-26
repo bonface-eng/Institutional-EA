@@ -970,3 +970,57 @@ test.describe("Dashboard mobile and tablet navigation", () => {
     });
   }
 });
+
+
+test("authenticated dashboard surfaces adapt cleanly on phone, tablet and desktop", async ({ page }) => {
+  await installMockSupabase(page, {
+    initialSession: {
+      access_token: "tok_existing",
+      user: { id: "u-1", email: "trader@example.com" },
+    },
+  });
+  await page.goto("/dashboard");
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+
+  for (const viewport of [
+    { width: 360, height: 800, mobile: true },
+    { width: 390, height: 844, mobile: true },
+    { width: 768, height: 1024, mobile: false },
+    { width: 1024, height: 768, mobile: false },
+    { width: 1440, height: 900, mobile: false },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const mobileNav = page.getByRole("navigation", { name: "Mobile Companion Navigation" });
+    const sidebar = page.getByTestId("supabase-hover-sidebar");
+
+    if (viewport.mobile) {
+      await expect(mobileNav).toBeVisible();
+      await expect(sidebar).toBeHidden();
+      const navStyle = await mobileNav.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { position: style.position, radius: style.borderRadius, height: el.getBoundingClientRect().height };
+      });
+      expect(navStyle.position).toBe("fixed");
+      expect(navStyle.radius).toBe("19px");
+      expect(navStyle.height).toBe(64);
+    } else {
+      await expect(sidebar).toBeVisible();
+      await expect(mobileNav).toBeHidden();
+      const sidebarStyle = await sidebar.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { radius: style.borderRadius, borderTopWidth: style.borderTopWidth };
+      });
+      expect(sidebarStyle.radius).toContain("22px");
+      expect(sidebarStyle.borderTopWidth).toBe("1px");
+    }
+
+    const layout = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      cardRadius: getComputedStyle(document.querySelector(".iea-main-panel .iea-card")).borderRadius,
+    }));
+    expect(layout.document).toBeLessThanOrEqual(layout.viewport);
+    expect(layout.cardRadius).toBe("20px");
+  }
+});
