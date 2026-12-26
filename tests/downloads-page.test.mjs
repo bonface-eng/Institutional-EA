@@ -35,3 +35,23 @@ test("downloads copy separates local desktop execution from cloud-hosted trading
   assert.match(html, /separately provisioned and configured server runtime/i);
   assert.match(html, /PC must stay on/);
 });
+
+test("Windows application guide explains requirements, MT5 connection, safe setup and trading workflow", () => {
+  assert.match(html, /How it works for the Windows application/);
+  assert.match(html, /function windowsSetupGuideMarkup\(\)/);
+  assert.match(html, /account details such as account identity, balance and equity/i);
+  assert.match(html, /MetaTrader 5 desktop installed/i);
+  assert.match(html, /deploy its EA/i);
+  assert.match(html, /More info[\s\S]*Run anyway/i);
+  assert.match(html, /42b48da5cf8c0c689bdc8d2f98770df19c9355a9657d4c97e1b2eb6cfeef4f38/);
+  assert.match(html, /data-iea-open-windows-guide/);
+});
+
+test("authenticated cloud dashboard displays maintenance notice with Windows download and shared setup guide", () => {
+  assert.match(html, /function showCloudMaintenanceNotice\(\)/);
+  assert.match(html, /Cloud bot access is under temporary maintenance/);
+  assert.match(html, /showCloudMaintenanceNotice\(\);/);
+  assert.match(html, /download: true/);
+  assert.match(html, /sessionStorage\.getItem\("iea_cloud_maintenance_notice_v1"\)/);
+  assert.match(html, /content: windowsSetupGuideMarkup\(\)/);
+});
