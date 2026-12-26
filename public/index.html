@@ -1932,6 +1932,230 @@
       }
 
     </style>
+  
+    <style id="iea-dashboard-neumorphic-workspace">
+      /* Dashboard visual system: match the public segmented header language. */
+      body.iea-mode-dashboard {
+        --iea-bg-canvas: #090e18;
+        --iea-bg-titlebar: #0d1523;
+        --iea-surface-panel: #0d1523;
+        --iea-surface-panel-grad: none;
+        --iea-surface-card: #111c2c;
+        --iea-surface-card-alt: #162337;
+        --iea-surface-inset: #0b1422;
+        --iea-surface-elevated: #1a2940;
+        --iea-surface-active: #223550;
+        --iea-card-shadow: 0 12px 30px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.035);
+        --iea-hover-bg: rgba(148,163,184,.09);
+        --iea-table-header: #152238;
+        --iea-table-row-hover: rgba(96,165,250,.07);
+        --iea-table-row-stripe: rgba(148,163,184,.025);
+        --iea-border-subtle: rgba(148,163,184,.12);
+        --iea-border-default: rgba(148,163,184,.19);
+        --iea-border-strong: rgba(148,163,184,.28);
+        --iea-border-divider: rgba(148,163,184,.10);
+        --iea-sidebar-bg: #0d1727;
+        --iea-sidebar-rail-bg: #0d1727;
+        --iea-sidebar-border: rgba(148,163,184,.14);
+        --iea-radius-card: 20px;
+        --iea-radius-btn: 14px;
+        --iea-radius-pill: 999px;
+        background: #090e18;
+      }
+      html.light body.iea-mode-dashboard,
+      html[data-theme="light"] body.iea-mode-dashboard {
+        --iea-bg-canvas: #eef2f7;
+        --iea-bg-titlebar: #f8fafc;
+        --iea-surface-panel: #f4f7fb;
+        --iea-surface-panel-grad: none;
+        --iea-surface-card: #f8fafc;
+        --iea-surface-card-alt: #eef3f9;
+        --iea-surface-inset: #e9eff6;
+        --iea-surface-elevated: #f1f5f9;
+        --iea-surface-active: #e2eaf4;
+        --iea-card-shadow: 0 12px 28px rgba(15,23,42,.065), inset 0 1px 0 rgba(255,255,255,.95);
+        --iea-hover-bg: rgba(15,23,42,.055);
+        --iea-table-header: #edf2f8;
+        --iea-table-row-hover: rgba(37,99,235,.055);
+        --iea-table-row-stripe: rgba(15,23,42,.018);
+        --iea-border-subtle: rgba(100,116,139,.16);
+        --iea-border-default: rgba(100,116,139,.23);
+        --iea-border-strong: rgba(100,116,139,.32);
+        --iea-border-divider: rgba(100,116,139,.13);
+        --iea-sidebar-bg: #f8fafc;
+        --iea-sidebar-rail-bg: #f8fafc;
+        --iea-sidebar-border: rgba(100,116,139,.18);
+        background: #eef2f7;
+      }
+
+      body.iea-mode-dashboard .iea-shell-bg,
+      body.iea-mode-dashboard .iea-main-panel {
+        background-color: var(--iea-bg-canvas);
+      }
+      body.iea-mode-dashboard .iea-sidebar-rail {
+        top: 12px !important;
+        bottom: 12px !important;
+        border: 1px solid var(--iea-sidebar-border);
+        border-left: 0;
+        border-radius: 0 22px 22px 0;
+        box-shadow: 8px 12px 30px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.035);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+      }
+      body.iea-mode-dashboard .iea-sidebar-rail > div:first-child > div:first-child {
+        min-height: 76px;
+        height: 76px;
+        margin: 8px 8px 6px;
+        padding-inline: 12px;
+        border: 1px solid var(--iea-border-subtle);
+        border-radius: 17px;
+        background: var(--iea-surface-card);
+        box-shadow: 5px 7px 16px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.04);
+      }
+      body.iea-mode-dashboard .iea-sidebar-rail nav {
+        padding: 10px 10px 14px;
+      }
+      body.iea-mode-dashboard .iea-sidebar-rail nav button {
+        min-height: 42px;
+        border-radius: 13px;
+      }
+      body.iea-mode-dashboard .iea-sidebar-rail nav button[aria-current="page"] {
+        background: var(--iea-surface-active);
+        border-color: var(--iea-border-default);
+        box-shadow: 4px 6px 14px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.045);
+      }
+      body.iea-mode-dashboard .iea-sidebar-rail nav button:hover:not([aria-current="page"]) {
+        background: var(--iea-hover-bg);
+      }
+      body.iea-mode-dashboard .iea-main-panel {
+        min-width: 0;
+      }
+      body.iea-mode-dashboard .iea-main-panel > header {
+        min-height: 66px;
+        height: auto;
+        margin: 12px 16px 0;
+        padding: 10px clamp(14px, 2vw, 24px);
+        border: 1px solid var(--iea-border-subtle);
+        border-radius: 18px;
+        background: var(--iea-surface-card);
+        box-shadow: var(--iea-card-shadow);
+        flex-wrap: wrap;
+        row-gap: 8px;
+      }
+      body.iea-mode-dashboard .iea-main-panel > main {
+        padding: clamp(14px, 2vw, 26px);
+        padding-bottom: calc(clamp(18px, 2.5vw, 30px) + env(safe-area-inset-bottom));
+        scroll-padding-block: 20px;
+        overscroll-behavior: contain;
+      }
+      body.iea-mode-dashboard .iea-main-panel .iea-card,
+      body.iea-mode-dashboard .iea-main-panel .iea-glass-card {
+        border: 1px solid var(--iea-border-subtle);
+        border-radius: 20px;
+        background-color: var(--iea-surface-card);
+        box-shadow: var(--iea-card-shadow);
+      }
+      body.iea-mode-dashboard .iea-main-panel .iea-card:hover,
+      body.iea-mode-dashboard .iea-main-panel .iea-glass-card:hover {
+        border-color: var(--iea-border-default);
+        box-shadow: 0 16px 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.045);
+      }
+      body.iea-mode-dashboard .iea-main-panel .iea-inset {
+        border-radius: 14px;
+      }
+      body.iea-mode-dashboard .iea-main-panel button,
+      body.iea-mode-dashboard .iea-main-panel a {
+        -webkit-tap-highlight-color: transparent;
+      }
+      body.iea-mode-dashboard .iea-main-panel button:focus-visible,
+      body.iea-mode-dashboard .iea-main-panel a:focus-visible,
+      body.iea-mode-dashboard .iea-sidebar-rail button:focus-visible {
+        outline: 2px solid var(--iea-accent-primary);
+        outline-offset: 3px;
+      }
+      body.iea-mode-dashboard .iea-main-panel table {
+        min-width: 620px;
+      }
+      body.iea-mode-dashboard .iea-main-panel .overflow-x-auto {
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+      }
+      body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: max(10px, env(safe-area-inset-bottom)) !important;
+        height: 68px !important;
+        padding: 6px 8px;
+        border: 1px solid var(--iea-border-default);
+        border-radius: 21px;
+        background: color-mix(in srgb, var(--iea-surface-card) 92%, transparent);
+        box-shadow: 0 14px 36px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.055);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] button {
+        min-width: 0;
+        min-height: 52px;
+        gap: 4px;
+        border: 1px solid transparent;
+        border-radius: 15px;
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: -.01em;
+      }
+      body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] button[class*="text-iea-accent"] {
+        background: var(--iea-surface-active);
+        border-color: var(--iea-border-default);
+        box-shadow: 4px 6px 12px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.05);
+      }
+      @media (max-width: 767px) {
+        body.iea-mode-dashboard .iea-main-panel > main {
+          padding: 14px 12px calc(94px + env(safe-area-inset-bottom));
+        }
+        body.iea-mode-dashboard .iea-main-panel > header {
+          margin: 10px 10px 0;
+          padding: 10px 12px;
+          border-radius: 16px;
+        }
+        body.iea-mode-dashboard .iea-main-panel > header > div:last-child {
+          max-width: 100%;
+          flex-wrap: wrap;
+          gap: 6px;
+          font-size: 10px;
+        }
+        body.iea-mode-dashboard .iea-main-panel .iea-card,
+        body.iea-mode-dashboard .iea-main-panel .iea-glass-card {
+          border-radius: 17px;
+        }
+        body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] {
+          left: 8px !important;
+          right: 8px !important;
+          bottom: max(8px, env(safe-area-inset-bottom)) !important;
+          height: 64px !important;
+          border-radius: 19px;
+        }
+      }
+      @media (max-width: 380px) {
+        body.iea-mode-dashboard .iea-main-panel > main { padding-inline: 9px; }
+        body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] {
+          left: 6px !important;
+          right: 6px !important;
+          padding-inline: 5px;
+        }
+        body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] button {
+          font-size: 9px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body.iea-mode-dashboard .iea-card,
+        body.iea-mode-dashboard .iea-sidebar-rail,
+        body.iea-mode-dashboard nav[aria-label="Mobile Companion Navigation"] * {
+          transition: none !important;
+        }
+      }
+    </style>
+
   </head>
   <body class="bg-institutional-ea-bg text-institutional-ea-text antialiased font-sans iea-mode-public">
     <!-- Persistent Responsive Public Navigation Header -->
