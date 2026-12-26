@@ -33,6 +33,7 @@ test("dashboard visual refresh preserves the existing read-only mobile mode and 
 test("mobile and tablet dashboard shell keeps fixed navigation safe-area aware and content independently scrollable", () => {
   assert.match(shell, /iea-mobile-tablet-dashboard-unification/);
   assert.match(shell, /height: calc\(64px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(shell, /\.iea-main-panel \+ nav\[aria-label="Mobile Companion Navigation"\]/);
   assert.match(shell, /display: grid !important; position: fixed; z-index: 60/);
   assert.match(shell, /overflow-y: auto/);
   assert.match(shell, /overscroll-behavior-y: contain/);
