@@ -21,7 +21,10 @@ test("downloads route distinguishes supported Windows from upcoming native apps"
   assert.match(html, /Android/);
   assert.match(html, /iOS/);
   assert.match(html, /Coming soon/);
-  assert.match(html, /release-signing and publication checks/);
+  assert.doesNotMatch(html, /installer is undergoing release-signing and publication checks/i);
+  assert.match(html, /href="https:\/\/github\.com\/bonface-eng\/Institutional-EA\/releases\/download\/Setup\.exe\/Institutional\.EA\.exe"/);
+  assert.match(html, /Download for Windows/);
+  assert.match(html, /Windows x64/);
   assert.ok(vercel.rewrites.some((rule) => rule.source === "/downloads" && rule.destination === "/index.html"));
 });
 
