@@ -2726,6 +2726,76 @@
           syncThemeToggleButtons();
         }
 
+        function ensureDashboardDownloadsItem() {
+          if (!document.body.classList.contains("iea-mode-dashboard")) return;
+          var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
+          if (!sidebar) return;
+          var existing = sidebar.querySelector('[data-testid="sidebar-downloads-button"]');
+          if (existing) return;
+
+          var expanded = sidebar.getAttribute("data-expanded") === "true";
+          var item = document.createElement("button");
+          item.type = "button";
+          item.className = "group relative w-full flex items-center rounded-[11px] transition-all duration-200 text-iea-textSecondary hover:text-iea-textPrimary hover:bg-[var(--iea-hover-bg)] border border-transparent " +
+            (expanded ? "h-10 px-3 justify-between" : "h-10 justify-center");
+          item.setAttribute("aria-label", "Downloads");
+          item.title = "Downloads — Windows and Android apps";
+          item.dataset.testid = "sidebar-downloads-button";
+          item.innerHTML =
+            '<span class="flex items-center space-x-3 min-w-0">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] shrink-0">' +
+                '<path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/>' +
+              '</svg>' +
+              (expanded ? '<span class="iea-sidebar-label text-[13px] whitespace-nowrap truncate">Downloads</span>' : '') +
+            '</span>';
+          item.addEventListener("click", function () {
+            navigate("/downloads");
+          });
+
+          var accountBilling = sidebar.querySelector('button[aria-label="Account & Billing"]');
+          var signOut = sidebar.querySelector('[data-testid="sidebar-sign-out-button"]');
+          var anchor = accountBilling || signOut;
+          if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(item, anchor);
+          else sidebar.appendChild(item);
+        }
+
+        function observeDashboardDownloadsSidebar() {
+          if (!document.body.classList.contains("iea-mode-dashboard")) {
+            if (window.__ieaDownloadsSidebarObserver) {
+              window.__ieaDownloadsSidebarObserver.disconnect();
+              window.__ieaDownloadsSidebarObserver = null;
+            }
+            return;
+          }
+          ensureDashboardDownloadsItem();
+          if (window.__ieaDownloadsSidebarObserver) return;
+          window.__ieaDownloadsSidebarObserver = new MutationObserver(function () {
+            ensureDashboardDownloadsItem();
+            var item = document.querySelector('[data-testid="sidebar-downloads-button"]');
+            var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
+            if (item && sidebar) {
+              var expanded = sidebar.getAttribute("data-expanded") === "true";
+              var label = item.querySelector(".iea-sidebar-label");
+              if (expanded && !label) {
+                var content = item.querySelector("span.flex");
+                if (content) content.insertAdjacentHTML("beforeend", '<span class="iea-sidebar-label text-[13px] whitespace-nowrap truncate">Downloads</span>');
+                item.classList.remove("justify-center");
+                item.classList.add("px-3", "justify-between");
+              } else if (!expanded && label) {
+                label.remove();
+                item.classList.remove("px-3", "justify-between");
+                item.classList.add("justify-center");
+              }
+            }
+          });
+          window.__ieaDownloadsSidebarObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["data-expanded"]
+          });
+        }
+
         function ensureDashboardMobileMenu() {
           var active = document.body.classList.contains("iea-mode-dashboard");
           var toggle = document.getElementById("iea-dashboard-menu-toggle");
@@ -2769,6 +2839,7 @@
             panel.hidden = true;
             document.body.appendChild(panel);
           }
+          observeDashboardDownloadsSidebar();
           toggle.hidden = window.innerWidth >= 1024;
           if (toggle.dataset.bound === "true") return;
           toggle.dataset.bound = "true";
@@ -2782,6 +2853,7 @@
             if (restoreFocus) toggle.focus();
           };
           var buildMenu = function () {
+            ensureDashboardDownloadsItem();
             var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
             panel.innerHTML = '<div class="iea-dashboard-menu-head"><div class="iea-dashboard-menu-brand"><img src="/institutional-ea-logo.png" alt="" /><span>INSTITUTIONAL EA</span></div><button type="button" class="iea-dashboard-menu-close" data-iea-dashboard-menu-close aria-label="Close menu">&times;</button></div><nav class="iea-dashboard-menu-list" aria-label="Dashboard sections"></nav><div class="iea-dashboard-menu-foot">Your workspace · Account controls</div>';
             var list = panel.querySelector(".iea-dashboard-menu-list");
