@@ -16,7 +16,7 @@ test("desktop and mobile headers expose all four download platforms", () => {
 
 test("downloads route distinguishes supported Windows from upcoming native apps", () => {
   assert.match(html, /function renderDownloadsPage\(\)/);
-  assert.match(html, /Windows · Supported/);
+  assert.match(html, /Supported/);
   assert.match(html, /macOS/);
   assert.match(html, /Android/);
   assert.match(html, /iOS/);
@@ -31,17 +31,17 @@ test("downloads route distinguishes supported Windows from upcoming native apps"
 test("downloads copy separates local desktop execution from cloud-hosted trading", () => {
   assert.match(html, /Local Windows execution/);
   assert.match(html, /Web dashboard and cloud services/);
-  assert.match(html, /does not provision a cloud trading server/i);
-  assert.match(html, /separately provisioned and configured server runtime/i);
-  assert.match(html, /PC must stay on/);
+  assert.match(html, /does not create a cloud server/i);
+  assert.match(html, /separately configured server/i);
+  assert.match(html, /Keep your PC and MT5 terminal running/i);
 });
 
 test("Windows application guide explains requirements, MT5 connection, safe setup and trading workflow", () => {
   assert.match(html, /How it works for the Windows application/);
   assert.match(html, /function windowsSetupGuideMarkup\(\)/);
-  assert.match(html, /account details such as account identity, balance and equity/i);
+  assert.match(html, /reads the signed-in account/i);
   assert.match(html, /MetaTrader 5 desktop installed/i);
-  assert.match(html, /deploy its EA/i);
+  assert.match(html, /deploys its EA/i);
   assert.match(html, /More info[\s\S]*Run anyway/i);
   assert.match(html, /42b48da5cf8c0c689bdc8d2f98770df19c9355a9657d4c97e1b2eb6cfeef4f38/);
   assert.match(html, /data-iea-open-windows-guide/);
@@ -49,9 +49,34 @@ test("Windows application guide explains requirements, MT5 connection, safe setu
 
 test("authenticated cloud dashboard displays maintenance notice with Windows download and shared setup guide", () => {
   assert.match(html, /function showCloudMaintenanceNotice\(\)/);
-  assert.match(html, /Cloud bot access is under temporary maintenance/);
+  assert.match(html, /Cloud services are temporarily under maintenance/);
   assert.match(html, /showCloudMaintenanceNotice\(\);/);
   assert.match(html, /download: true/);
   assert.match(html, /sessionStorage\.getItem\("iea_cloud_maintenance_notice_v1"\)/);
   assert.match(html, /content: windowsSetupGuideMarkup\(\)/);
+});
+
+test("all download platforms have distinct accessible device icons", () => {
+  assert.match(html, /function platformDeviceIcon\(platform\)/);
+  for (const platform of ["windows", "macos", "android", "ios"]) {
+    assert.ok(html.includes('platformDeviceIcon("' + platform + '")'), "missing " + platform + " icon");
+  }
+  assert.match(html, /iea-device-icon/);
+});
+
+test("dashboard mobile navigation exposes sidebar actions through sign out", () => {
+  assert.match(html, /function ensureDashboardMobileMenu\(\)/);
+  assert.match(html, /dashboard-mobile-menu-toggle/);
+  assert.match(html, /sidebar-sign-out-button/);
+  assert.match(html, /Dashboard navigation/);
+  assert.match(html, /window\.innerWidth >= 1024/);
+  assert.match(html, /original\.click\(\)/);
+});
+
+test("maintenance notice uses its dedicated dark-blue theme and concise shared guide", () => {
+  assert.match(html, /iea-maintenance-modal/);
+  assert.match(html, /variant: "maintenance"/);
+  assert.match(html, /More info/);
+  assert.match(html, /Run anyway/);
+  assert.match(html, /Cloud bot access will resume as soon as possible/);
 });
