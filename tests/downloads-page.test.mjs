@@ -104,3 +104,15 @@ test("shared header uses the soft segmented design and scales cleanly across tab
   assert.match(html, /aria-controls="iea-mobile-menu"/);
   assert.match(html, /data-iea-theme-toggle/);
 });
+
+test("download platform cards use the supplied native platform logo artwork", () => {
+  assert.match(html, /platform-windows\.svg/);
+  assert.match(html, /platform-android\.svg/);
+  assert.match(html, /platform-apple\.svg/);
+  assert.match(html, /macos: '<img src="\/images\/platform-apple\.svg"/);
+  assert.match(html, /ios: '<img src="\/images\/platform-apple\.svg"/);
+  assert.match(html, /windows: '<img src="\/images\/platform-windows\.svg"/);
+  assert.match(html, /android: '<img src="\/images\/platform-android\.svg"/);
+  assert.match(html, /\.iea-device-icon img/);
+  assert.match(html, /background: #071e3b/);
+});
