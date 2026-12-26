@@ -968,7 +968,7 @@ test("Windows downloads guide opens as an accessible dialog and can be dismissed
   await page.getByRole("button", { name: /How it works for the Windows application/i }).click();
   const dialog = page.getByRole("dialog", { name: /How it works — Windows application/i });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/account identity, balance and equity/i)).toBeVisible();
+  await expect(dialog.getByText(/displayed account, broker, balance and equity/i)).toBeVisible();
   await expect(dialog.getByText(/More info/i)).toBeVisible();
   await dialog.getByRole("button", { name: "Close guide" }).click();
   await expect(dialog).toBeHidden();
