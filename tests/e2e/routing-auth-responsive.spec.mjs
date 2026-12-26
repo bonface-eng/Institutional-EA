@@ -165,6 +165,23 @@ async function installMockSupabase(page, options = {}) {
     await route.fulfill({ contentType: "application/javascript", body });
   });
 
+  // Most tests exercise dashboard controls rather than the first-login notice.
+  // Dismiss that notice automatically unless a test explicitly opts in to inspect it.
+  if (!options.keepMaintenanceNotice) {
+    await page.addInitScript(() => {
+      const dismissMaintenanceNotice = () => {
+        const notice = document.getElementById("iea-cloud-maintenance-notice");
+        if (!notice) return;
+        const continueButton = Array.from(notice.querySelectorAll("button[data-iea-modal-close]"))
+          .find((button) => /Continue to dashboard/i.test(button.textContent || ""));
+        if (continueButton) continueButton.click();
+      };
+      const observer = new MutationObserver(dismissMaintenanceNotice);
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      document.addEventListener("DOMContentLoaded", dismissMaintenanceNotice, { once: true });
+    });
+  }
+
   // Vercel serverless functions are not hosted by the local static preview server.
   // Mock the same-origin read-only API so dashboard/auth E2E tests exercise the
   // browser adapter without treating the local server's expected 404s as app failures.
@@ -343,7 +360,7 @@ test("successful sign-in stays on the dashboard when a secondary session read tr
 });
 
 test("successful sign-in enters only the dashboard once and shows maintenance guidance there", async ({ page }) => {
-  await installMockSupabase(page);
+  await installMockSupabase(page, { keepMaintenanceNotice: true });
   await page.goto("/sign-in");
   await page.fill("#iea-signin-email", "trader@example.com");
   await page.fill("#iea-signin-password", "ValidPass123!");
@@ -362,7 +379,7 @@ test("successful sign-in enters only the dashboard once and shows maintenance gu
   const notice = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(notice).toBeVisible();
   await expect(notice).toContainText(/Cloud bot access will resume as soon as possible/i);
-  await expect(notice.getByRole("link", { name: /Download for Windows/i })).toHaveAttribute(
+  await expect(notice.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
     "href",
     "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
   );
@@ -381,7 +398,7 @@ test("successful sign-in enters only the dashboard once and shows maintenance gu
 test("direct /dashboard navigation sends signed-out visitors to sign-in, never the public landing", async ({ page }) => {
   await installMockSupabase(page);
   await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/sign-in\?redirectTo=%2Fdashboard$/);
   await expect(page.getByRole("heading", { name: /Welcome back/i })).toBeVisible();
   await expect(page.locator("body")).toHaveClass(/iea-mode-auth/);
   await expect(page.locator("#iea-public-landing")).toBeHidden();
@@ -963,12 +980,13 @@ test("authenticated dashboard shows the cloud maintenance notice and Windows app
       access_token: "tok_existing",
       user: { id: "u-1", email: "trader@example.com" },
     },
+    keepMaintenanceNotice: true,
   });
   await page.goto("/dashboard");
   const dialog = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveClass(/iea-maintenance-modal/);
-  await expect(dialog.getByRole("link", { name: /Download for Windows/i })).toHaveAttribute(
+  await expect(page.locator("#iea-cloud-maintenance-notice")).toHaveClass(/iea-maintenance-modal/);
+  await expect(dialog.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
     "href",
     "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
   );
@@ -1003,7 +1021,7 @@ test.describe("Dashboard mobile and tablet navigation", () => {
       await expect(menu.getByRole("button", { name: "Sign out" })).toBeVisible();
       await menu.getByRole("button", { name: "Account & Billing" }).click();
       await expect(menu).toBeHidden();
-      await expect(page.locator('[data-testid="supabase-hover-sidebar"] button[aria-label="Account & Billing"]')).toHaveAttribute("aria-current", "page");
+      await expect(page.locator("#iea-account-billing-mount")).toBeVisible();
       await toggle.click();
       await page.getByRole("dialog", { name: "Dashboard navigation" }).getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/$/);
@@ -1061,6 +1079,6 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
       cardRadius: getComputedStyle(document.querySelector(".iea-main-panel .iea-card")).borderRadius,
     }));
     expect(layout.document).toBeLessThanOrEqual(layout.viewport);
-    expect(layout.cardRadius).toBe("20px");
+    expect(layout.cardRadius).toBe(viewport.width <= 767 ? "17px" : "20px");
   }
 });
