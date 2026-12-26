@@ -2162,6 +2162,52 @@
           transition: none !important;
         }
       }
+      /* Compact, balanced dashboard toolbar for phones and tablets. */
+      @media (max-width: 1023px) {
+        body.iea-mode-dashboard .iea-main-panel > main section[aria-label="Terminal Top Status Bar"] {
+          display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; min-width: 0; padding-bottom: 14px;
+        }
+        body.iea-mode-dashboard .iea-main-panel > main section[aria-label="Terminal Top Status Bar"] > div:first-child {
+          display: flex; align-items: center; flex-wrap: wrap; gap: 7px; width: 100%; min-width: 0;
+        }
+        body.iea-mode-dashboard .iea-main-panel > main section[aria-label="Terminal Top Status Bar"] > div:first-child > button[aria-label="Search instruments and terminal actions"] {
+          width: 40px; height: 40px; min-width: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px;
+        }
+        body.iea-mode-dashboard .iea-main-panel > main section[aria-label="Terminal Top Status Bar"] > div[aria-label="Engine and MT5 Controls"] {
+          display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: stretch; gap: 8px; width: 100%; min-width: 0;
+        }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid^="btn-connect-mt5"]),
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="btn-start-engine"]) {
+          grid-column: span 3; min-width: 0; width: 100%;
+        }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-pause-resume-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-stop-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-close-all"] {
+          grid-column: span 2; min-width: 0; width: 100%; min-height: 42px; height: auto; padding: 8px 7px; justify-content: center; gap: 6px; white-space: normal; line-height: 1.2; text-align: center;
+        }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="utc-clock"]) {
+          grid-column: span 3; width: 100%; min-width: 0; min-height: 42px; justify-content: center; padding-inline: 8px; gap: 7px;
+        }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div.h-5.w-px { display: none; }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[aria-label="Bot Engine & Operations Centre"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[aria-label="Open Alert & Notification Centre"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[aria-label="Toggle color theme"] {
+          grid-column: span 1; width: 100%; min-width: 40px; min-height: 42px; height: auto; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
+        }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] button[data-testid^="btn-"] {
+          min-height: 42px; max-width: 100%; justify-content: center;
+        }
+      }
+      @media (max-width: 420px) {
+        body.iea-mode-dashboard .iea-main-panel > main section[aria-label="Terminal Top Status Bar"] { gap: 10px; }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid^="btn-connect-mt5"]),
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="btn-start-engine"]),
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-pause-resume-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-stop-engine"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > button[data-testid="btn-close-all"],
+        body.iea-mode-dashboard .iea-main-panel [aria-label="Engine and MT5 Controls"] > div:has([data-testid="utc-clock"]) { grid-column: span 2; }
+      }
     </style>
 
   </head>
@@ -3250,14 +3296,12 @@
             '<section class="iea-section"><div class="iea-container"><div class="iea-grid-2">' +
               '<article class="iea-card iea-download-platform" id="windows">' +
                 '<div class="iea-platform-heading">' + platformDeviceIcon("windows") + '<div><span class="iea-download-status">Available</span><h2>Windows desktop app</h2></div></div>' +
-                '<p>Connect the app to MT5 on your PC to view account data and control the bot.</p>' +
-                '<p>Keep your PC and MT5 terminal running during local execution.</p>' +
                 '<a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a>' +
                 '<p class="iea-download-meta">Windows x64 · Institutional.EA.exe · 182 MB</p>' +
                 '<button type="button" class="iea-btn iea-btn-secondary" data-iea-open-windows-guide aria-haspopup="dialog">How it works for the Windows application</button>' +
               '</article>' +
               '<article class="iea-card iea-download-platform" id="macos"><div class="iea-platform-heading">' + platformDeviceIcon("macos") + '<div><span class="iea-download-status">Coming soon</span><h2>macOS</h2></div></div><p>Native Mac app in development.</p></article>' +
-              '<article class="iea-card iea-download-platform" id="android"><div class="iea-platform-heading">' + platformDeviceIcon("android") + '<div><span class="iea-download-status">Available</span><h2>Android</h2></div></div><p>Read-only mobile access to your Institutional EA account and trading activity.</p><a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/apk/InstitutionalEA.apk" aria-label="Download Institutional EA for Android">Download for Android <span aria-hidden="true">↓</span></a><p class="iea-download-meta">Android APK · InstitutionalEA.apk · 77.1 MB</p><p class="iea-download-meta">SHA-256: 7d04bfbe960c2226c669c861079c09caf2eea9c63ee8076dfe7055a29a1db87d</p><p class="iea-download-meta"><strong>Install on Android:</strong> Open the downloaded APK and tap Install. If prompted, allow your browser or file manager to install apps from this source in Android Settings, then return to the installer. Keep Play Protect enabled.</p></article>' +
+              '<article class="iea-card iea-download-platform" id="android"><div class="iea-platform-heading">' + platformDeviceIcon("android") + '<div><span class="iea-download-status">Available</span><h2>Android</h2></div></div><p>Read-only mobile access to your Institutional EA account and trading activity.</p><a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/apk/InstitutionalEA.apk" aria-label="Download Institutional EA for Android">Download for Android <span aria-hidden="true">↓</span></a><p class="iea-download-meta">Android APK · InstitutionalEA.apk · 77.1 MB</p></article>' +
               '<article class="iea-card iea-download-platform" id="ios"><div class="iea-platform-heading">' + platformDeviceIcon("ios") + '<div><span class="iea-download-status">Coming soon</span><h2>iOS</h2></div></div><p>Native iPhone and iPad app in development. Use Safari meanwhile.</p></article>' +
             '</div></div></section>' +
             '<section class="iea-section"><div class="iea-container">' +
