@@ -2210,6 +2210,96 @@
       }
     </style>
 
+  
+    <style id="iea-mobile-tablet-dashboard-unification">
+      /* One compact, consistent dashboard shell for phones and tablets. */
+      @media (max-width: 1023px) {
+        body.iea-mode-dashboard,
+        body.iea-mode-dashboard #root,
+        body.iea-mode-dashboard #root > div { min-height: 100dvh; }
+        body.iea-mode-dashboard .iea-main-panel {
+          min-width: 0; min-height: 0; height: 100dvh; overflow: hidden;
+        }
+        body.iea-mode-dashboard .iea-sidebar-rail { display: none !important; }
+        body.iea-mode-dashboard #root .iea-no-drag.relative.z-10 { width: 100%; padding-left: 0 !important; }
+        body.iea-mode-dashboard .iea-main-panel > main {
+          flex: 1 1 auto; min-height: 0; min-width: 0; overflow-x: hidden; overflow-y: auto;
+          -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+          padding: 14px 12px calc(84px + env(safe-area-inset-bottom));
+          scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom));
+        }
+        /* The same section header is used on Dashboard, Positions, Signals and Alerts. */
+        body.iea-mode-dashboard .iea-main-panel > header {
+          flex: 0 0 auto; min-width: 0; min-height: 54px; height: auto;
+          margin: max(8px, env(safe-area-inset-top)) 10px 0; padding: 8px 10px;
+          gap: 8px; border-radius: 16px; align-items: center;
+        }
+        body.iea-mode-dashboard .iea-main-panel > header > div:first-child,
+        body.iea-mode-dashboard .iea-main-panel > header > div:last-child {
+          min-width: 0; flex-wrap: wrap; gap: 6px;
+        }
+        body.iea-mode-dashboard .iea-main-panel > header h1 {
+          min-width: 0; font-size: clamp(14px, 2vw, 18px); line-height: 1.25;
+        }
+        /* The terminal toolbar is the Dashboard's header; keep its status chips readable. */
+        body.iea-mode-dashboard .iea-main-panel section[aria-label="Terminal Top Status Bar"] {
+          min-width: 0; width: 100%;
+        }
+        body.iea-mode-dashboard .iea-main-panel [data-testid="demo-lock-badge"] {
+          display: inline-flex !important; align-items: center; min-height: 30px;
+          padding: 5px 9px; border-radius: 999px; white-space: nowrap;
+        }
+        body.iea-mode-dashboard .iea-main-panel [data-testid="control-service-status-pill"] {
+          display: inline-flex; align-items: center; min-height: 30px; max-width: 100%;
+          padding: 5px 9px; border-radius: 999px; white-space: normal; line-height: 1.25;
+        }
+        body.iea-mode-dashboard .iea-main-panel [data-testid="kpi-card-account"],
+        body.iea-mode-dashboard .iea-main-panel [data-testid="kpi-card-win-rate"],
+        body.iea-mode-dashboard .iea-main-panel [data-testid="kpi-card-today-pnl"] {
+          min-width: 0; min-height: 154px; padding: clamp(14px, 2.2vw, 20px);
+        }
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] {
+          display: grid !important; position: fixed; z-index: 60; left: 0; right: 0; bottom: 0;
+          width: 100%; height: calc(64px + env(safe-area-inset-bottom)) !important;
+          padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+          grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+          background: rgba(13, 23, 39, .97); border-top: 1px solid rgba(148, 163, 184, .18);
+          box-shadow: 0 -10px 28px rgba(0,0,0,.22);
+          -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+        }
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] > button {
+          min-width: 0; min-height: 48px; height: 100%; padding: 5px 2px;
+          border: 1px solid transparent; border-radius: 13px; gap: 3px;
+          justify-content: center; line-height: 1.1; touch-action: manipulation;
+        }
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] > button.text-iea-accent,
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] > button[aria-current="page"],
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] > button[data-active="true"] {
+          color: #60a5fa; background: rgba(59,130,246,.15); border-color: rgba(96,165,250,.22);
+        }
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] > button svg {
+          width: 19px; height: 19px; flex: 0 0 auto;
+        }
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] > button span {
+          max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+          font-size: 10px;
+        }
+      }
+      @media (min-width: 600px) and (max-width: 1023px) {
+        body.iea-mode-dashboard .iea-main-panel > main { padding: 18px 20px calc(88px + env(safe-area-inset-bottom)); }
+        body.iea-mode-dashboard .iea-main-panel [data-testid="kpi-card-account"],
+        body.iea-mode-dashboard .iea-main-panel [data-testid="kpi-card-win-rate"],
+        body.iea-mode-dashboard .iea-main-panel [data-testid="kpi-card-today-pnl"] { min-height: 174px; }
+      }
+      @media (max-width: 420px) {
+        body.iea-mode-dashboard .iea-main-panel > main { padding-left: 10px; padding-right: 10px; }
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] { padding-left: 5px; padding-right: 5px; gap: 2px; }
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] > button span { font-size: 9px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body.iea-mode-dashboard .iea-no-drag.relative.z-10 + nav[aria-label="Mobile Companion Navigation"] * { transition: none !important; }
+      }
+    </style>
   </head>
   <body class="bg-institutional-ea-bg text-institutional-ea-text antialiased font-sans iea-mode-public">
     <!-- Persistent Responsive Public Navigation Header -->
@@ -4008,6 +4098,36 @@
           window.location.replace("/");
           return { ok: true };
         };
+
+        // Dismiss public-header Downloads disclosures when pointer/focus leaves them.
+        // Native <details> remains the single source of open/closed state for mouse, keyboard and touch.
+        function closeDownloadsDisclosures(except) {
+          document.querySelectorAll("details.iea-downloads-dropdown[open], details.iea-mobile-downloads[open]").forEach(function (details) {
+            if (details !== except) details.removeAttribute("open");
+          });
+        }
+        document.addEventListener("pointerout", function (event) {
+          if (event.pointerType === "touch") return;
+          var details = event.target && event.target.closest
+            ? event.target.closest("details.iea-downloads-dropdown, details.iea-mobile-downloads")
+            : null;
+          if (details && !details.contains(event.relatedTarget)) details.removeAttribute("open");
+        });
+        document.addEventListener("pointerdown", function (event) {
+          var inside = event.target && event.target.closest
+            ? event.target.closest("details.iea-downloads-dropdown, details.iea-mobile-downloads")
+            : null;
+          closeDownloadsDisclosures(inside);
+        });
+        document.addEventListener("focusout", function (event) {
+          var details = event.target && event.target.closest
+            ? event.target.closest("details.iea-downloads-dropdown, details.iea-mobile-downloads")
+            : null;
+          if (details && !details.contains(event.relatedTarget)) details.removeAttribute("open");
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closeDownloadsDisclosures(null);
+        });
 
         // ── Event Wiring ─────────────────────────────────────────
         document.addEventListener("click", function (event) {

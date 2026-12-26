@@ -20,7 +20,10 @@ const VIEWPORTS = [
   { width: 360, height: 800 },
   { width: 375, height: 812 },
   { width: 390, height: 844 },
+  { width: 412, height: 915 },
+  { width: 430, height: 932 },
   { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
   { width: 1024, height: 768 },
   { width: 1366, height: 768 },
   { width: 1440, height: 900 },
@@ -420,13 +423,14 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
   await page.goto("/dashboard");
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
 
-  for (const width of [360, 390, 420, 768, 820, 1023]) {
+  for (const width of [360, 375, 390, 412, 420, 430, 768, 820, 1023]) {
     await page.setViewportSize({ width, height: 900 });
     const toolbar = page.locator('section[aria-label="Terminal Top Status Bar"]');
     const controls = toolbar.locator('[aria-label="Engine and MT5 Controls"]');
     await expect(toolbar).toBeVisible();
     await expect(toolbar.getByRole("button", { name: "Search instruments and terminal actions" })).toBeVisible();
     await expect(page.getByTestId("utc-clock")).toBeVisible();
+    await expect(page.getByTestId("demo-lock-badge")).toBeVisible();
     await expect(controls.getByRole("button", { name: "Open Alert & Notification Centre" })).toBeVisible();
     await expect(controls.getByRole("button", { name: "Toggle color theme" })).toBeVisible();
 
@@ -1066,8 +1070,13 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
 
   for (const viewport of [
     { width: 360, height: 800, mobile: true },
+    { width: 375, height: 812, mobile: true },
     { width: 390, height: 844, mobile: true },
-    { width: 768, height: 1024, mobile: false },
+    { width: 412, height: 915, mobile: true },
+    { width: 430, height: 932, mobile: true },
+    { width: 768, height: 1024, mobile: true },
+    { width: 820, height: 1180, mobile: true },
+    { width: 1023, height: 768, mobile: true },
     { width: 1024, height: 768, mobile: false },
     { width: 1440, height: 900, mobile: false },
   ]) {
@@ -1083,8 +1092,15 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
         return { position: style.position, radius: style.borderRadius, height: el.getBoundingClientRect().height };
       });
       expect(navStyle.position).toBe("fixed");
-      expect(navStyle.radius).toBe("19px");
-      expect(navStyle.height).toBe(64);
+      expect(navStyle.height).toBeGreaterThanOrEqual(64);
+      expect(navStyle.height).toBeLessThanOrEqual(96);
+      const navBox = await mobileNav.boundingBox();
+      expect(viewport.height - (navBox.y + navBox.height)).toBeLessThanOrEqual(12);
+      for (const destination of ["Positions", "Signals", "Alerts", "Dashboard"]) {
+        const destinationButton = mobileNav.getByRole("button", { name: destination });
+        await destinationButton.click();
+        await expect(destinationButton).toHaveClass(/text-iea-accent/);
+      }
     } else {
       await expect(sidebar).toBeVisible();
       await expect(mobileNav).toBeHidden();
@@ -1104,4 +1120,15 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
     expect(layout.document).toBeLessThanOrEqual(layout.viewport);
     expect(layout.cardRadius).toBe(viewport.width <= 767 ? "17px" : "20px");
   }
+});
+
+
+test("desktop Downloads dropdown closes when the pointer leaves the disclosure", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  const dropdown = page.locator("details.iea-downloads-dropdown").first();
+  await dropdown.locator("summary").click();
+  await expect(dropdown).toHaveAttribute("open", "");
+  await page.mouse.move(24, 360);
+  await expect(dropdown).not.toHaveAttribute("open", "");
 });

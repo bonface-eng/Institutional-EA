@@ -28,3 +28,26 @@ test("dashboard visual refresh preserves the existing read-only mobile mode and 
   assert.match(bundle, /l==="logs"&&r\.jsx\(bj/);
   assert.match(shell, /body\.iea-mode-dashboard #iea-header/);
 });
+
+
+test("mobile and tablet dashboard shell keeps fixed navigation safe-area aware and content independently scrollable", () => {
+  assert.match(shell, /iea-mobile-tablet-dashboard-unification/);
+  assert.match(shell, /height: calc\(64px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(shell, /\.iea-no-drag\.relative\.z-10 \+ nav\[aria-label="Mobile Companion Navigation"\]/);
+  assert.match(shell, /display: grid !important; position: fixed; z-index: 60/);
+  assert.match(shell, /\.iea-sidebar-rail \{ display: none !important; \}/);
+  assert.match(shell, /overflow-y: auto/);
+  assert.match(shell, /overscroll-behavior-y: contain/);
+  assert.match(shell, /@media \(min-width: 600px\) and \(max-width: 1023px\)/);
+  assert.match(shell, /data-testid="demo-lock-badge"\]\s*\{[\s\S]*?display: inline-flex !important/);
+  assert.match(shell, /data-testid="control-service-status-pill"/);
+});
+
+test("landing Downloads disclosures dismiss on pointer exit, outside tap, focus exit and Escape", () => {
+  assert.match(shell, /function closeDownloadsDisclosures\(except\)/);
+  assert.match(shell, /document\.addEventListener\("pointerout"/);
+  assert.match(shell, /document\.addEventListener\("pointerdown"/);
+  assert.match(shell, /document\.addEventListener\("focusout"/);
+  assert.match(shell, /event\.key === "Escape"\) closeDownloadsDisclosures/);
+  assert.match(shell, /event\.pointerType === "touch"\) return/);
+});
