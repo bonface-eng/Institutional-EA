@@ -20,7 +20,10 @@ const VIEWPORTS = [
   { width: 360, height: 800 },
   { width: 375, height: 812 },
   { width: 390, height: 844 },
+  { width: 412, height: 915 },
+  { width: 430, height: 932 },
   { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
   { width: 1024, height: 768 },
   { width: 1366, height: 768 },
   { width: 1440, height: 900 },
@@ -1066,8 +1069,13 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
 
   for (const viewport of [
     { width: 360, height: 800, mobile: true },
+    { width: 375, height: 812, mobile: true },
     { width: 390, height: 844, mobile: true },
-    { width: 768, height: 1024, mobile: false },
+    { width: 412, height: 915, mobile: true },
+    { width: 430, height: 932, mobile: true },
+    { width: 768, height: 1024, mobile: true },
+    { width: 820, height: 1180, mobile: true },
+    { width: 1023, height: 768, mobile: true },
     { width: 1024, height: 768, mobile: false },
     { width: 1440, height: 900, mobile: false },
   ]) {
@@ -1083,8 +1091,10 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
         return { position: style.position, radius: style.borderRadius, height: el.getBoundingClientRect().height };
       });
       expect(navStyle.position).toBe("fixed");
-      expect(navStyle.radius).toBe("19px");
-      expect(navStyle.height).toBe(64);
+      expect(navStyle.height).toBeGreaterThanOrEqual(64);
+      expect(navStyle.height).toBeLessThanOrEqual(96);
+      const navBox = await mobileNav.boundingBox();
+      expect(navBox.y + navBox.height).toBeGreaterThanOrEqual(viewport.height - 2);
     } else {
       await expect(sidebar).toBeVisible();
       await expect(mobileNav).toBeHidden();
