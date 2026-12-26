@@ -879,8 +879,9 @@ test("authenticated dashboard shows the cloud maintenance notice and Windows app
     },
   });
   await page.goto("/dashboard");
-  const dialog = page.getByRole("dialog", { name: /Cloud bot access is under temporary maintenance/i });
+  const dialog = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveClass(/iea-maintenance-modal/);
   await expect(dialog.getByRole("link", { name: /Download for Windows/i })).toHaveAttribute(
     "href",
     "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
@@ -889,4 +890,33 @@ test("authenticated dashboard shows the cloud maintenance notice and Windows app
   await expect(dialog.getByText(/More info/i)).toBeVisible();
   await dialog.getByRole("button", { name: "Continue to dashboard" }).click();
   await expect(dialog).toBeHidden();
+});
+
+
+test.describe("Dashboard mobile and tablet navigation", () => {
+  for (const width of [390, 820, 1023]) {
+    test(`menu opens the full workspace navigation at ${width}px and keeps sign out available`, async ({ page }) => {
+      await installMockSupabase(page);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/sign-in");
+      await page.fill("#iea-signin-email", "trader@example.com");
+      await page.fill("#iea-signin-password", "ValidPass123!");
+      await page.locator("#iea-signin-form button[type='submit']").click();
+      await expect(page).toHaveURL(/dashboard$/);
+      const toggle = page.getByTestId("dashboard-mobile-menu-toggle");
+      await expect(toggle).toBeVisible();
+      await toggle.click();
+      const menu = page.getByRole("dialog", { name: "Dashboard navigation" });
+      await expect(menu).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Account & Billing" })).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Settings" })).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Sign out" })).toBeVisible();
+      await menu.getByRole("button", { name: "Account & Billing" }).click();
+      await expect(menu).toBeHidden();
+      await expect(page.locator("#iea-account-billing-mount")).toBeVisible();
+      await toggle.click();
+      await page.getByRole("dialog", { name: "Dashboard navigation" }).getByRole("button", { name: "Sign out" }).click();
+      await expect(page).toHaveURL(/\/$/);
+    });
+  }
 });
