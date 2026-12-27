@@ -14,12 +14,15 @@ test("PINs require server authorization, hashes, expiry and atomic redemption",(
  assert.ok(sql.includes("email_confirmed_at IS NOT NULL"));
  assert.ok(sql.includes("REVOKE ALL ON public.iea_download_admins"));
 });
-test("private storage requires a platform grant and UI uses signed URLs",()=>{
+test("legacy private storage remains protected; UI uses configured public releases after grant",()=>{
  assert.ok(sql.includes("AS RESTRICTIVE FOR SELECT"));
  assert.ok(sql.includes("public=false"));
  assert.ok(sql.includes("expires_at>now()"));
- assert.ok(ui.includes("createSignedUrl(files[k],60)"));
+ assert.ok(ui.includes("grants.indexOf(k)<0"));
+ assert.ok(ui.includes("/releases/download/Setup.exe/InstitutionalEA-Setup.exe"));
+ assert.ok(ui.includes("/releases/download/apk/InstitutionalEA.apk"));
+ assert.ok(!ui.includes("createSignedUrl"));
  assert.ok(ui.includes("status.admin===true"));
  assert.ok(ui.includes("__IEA_SUPABASE_CLIENT"));
- assert.ok(!ui.includes("github.com"));
+ assert.ok(ui.includes("github.com/bonface-eng/Institutional-EA/releases/download/"));
 });
