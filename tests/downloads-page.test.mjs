@@ -24,27 +24,12 @@ test("authenticated dashboard sidebar exposes the shared Downloads route", () =>
   assert.match(html, /observeDashboardDownloadsSidebar\(\)/);
 });
 
-test("downloads route exposes Windows and Android while retaining upcoming platforms", () => {
+test("downloads route gates installers behind PIN access", () => {
   assert.match(html, /function renderDownloadsPage\(\)/);
-  assert.match(html, /Windows desktop app[\s\S]*?Available/);
-  assert.match(html, /macOS/);
-  assert.match(html, /Android/);
-  assert.match(html, /Download for Android/);
-  assert.match(html, /InstitutionalEA\.apk/);
-  assert.match(html, /releases\/download\/apk\/InstitutionalEA\.apk/);
-  assert.match(html, /iOS/);
-  assert.match(html, /macOS[\s\S]*?Coming soon/);
-  assert.match(html, /iOS[\s\S]*?Coming soon/);
-  assert.doesNotMatch(html, /installer is undergoing release-signing and publication checks/i);
-  assert.match(html, /href="https:\/\/github\.com\/bonface-eng\/Institutional-EA\/releases\/download\/Setup\.exe\/InstitutionalEA-Setup\.exe"/);
-  assert.match(html, /Download for Windows/);
-  assert.equal((html.match(/releases\/download\/Setup\.exe\/InstitutionalEA-Setup\.exe/g) || []).length, 2, "both Windows download entry points must target the published installer");
-  assert.match(html, /href="https:\/\/github\.com\/bonface-eng\/Institutional-EA\/releases\/download\/Setup\.exe\/InstitutionalEA-Setup\.exe"/);
-  assert.match(html, /Windows <span>Available · download now<\/span>/);
-  assert.match(html, /Windows · Available · Download now/);
-  assert.match(html, /Android <span>Available · download now<\/span>/);
-  assert.match(html, /Android · Available · Download now/);
-  assert.match(html, /Windows x64/);
+  for (const platform of ["windows","android"]) assert.ok(html.includes('data-download-platform="'+platform+'"'));
+  assert.match(html, /id="iea-download-access-panel"/);
+  assert.doesNotMatch(html, /releases\/download\/Setup\.exe\/InstitutionalEA-Setup\.exe/);
+  assert.doesNotMatch(html, /releases\/download\/apk\/InstitutionalEA\.apk/);
   assert.ok(vercel.rewrites.some((rule) => rule.source === "/downloads" && rule.destination === "/index.html"));
 });
 

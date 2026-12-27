@@ -3405,7 +3405,7 @@
               '<div class="iea-modal-head">' + (options.variant === "maintenance" ? '<span class="iea-maintenance-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 1 1 .7-8.95A5.5 5.5 0 0 1 18.5 11 3.5 3.5 0 1 1 18 18H7Z"/><path d="M12 12v4m-2-2h4"/></svg></span>' : '') + '<h2 id="iea-windows-modal-title">' + options.title + '</h2>' +
                 '<button type="button" class="iea-modal-close" data-iea-modal-close aria-label="Close dialog">&times;</button></div>' +
               (options.intro ? '<p class="iea-modal-intro">' + options.intro + '</p>' : '') +
-              (options.download ? '<div class="iea-modal-actions"><a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/InstitutionalEA-Setup.exe" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a></div>' : '') +
+              (options.download ? '<div class="iea-modal-actions"><a class="iea-btn iea-btn-primary" href="#download-access" data-download-platform="windows" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a></div>' : '') +
               options.content +
               '<div class="iea-modal-actions"><button type="button" class="iea-btn iea-btn-secondary" data-iea-modal-close>' + (options.download ? 'Continue to dashboard' : 'Close guide') + '</button></div>' +
             '</section>';
@@ -3482,18 +3482,18 @@
           landing.innerHTML =
             '<section class="iea-page-header"><div class="iea-container">' +
               '<h1>Get Institutional EA</h1>' +
-              '<p>Choose your platform. Windows and Android apps are available now; macOS and iOS are coming soon.</p>' +
+              '<p>Sign in and enter your administrator-issued download PIN to unlock available installers. macOS and iOS are coming soon.</p>' +
               '<a class="iea-back-link" href="/" data-iea-nav>&larr; Back to Home</a>' +
             '</div></section>' +
-            '<section class="iea-section"><div class="iea-container"><div class="iea-grid-2">' +
+            '<section class="iea-section"><div class="iea-container" id="download-access"><div id="iea-download-access-panel" class="iea-card" aria-live="polite"></div><div class="iea-grid-2">' +
               '<article class="iea-card iea-download-platform" id="windows">' +
                 '<div class="iea-platform-heading">' + platformDeviceIcon("windows") + '<div><span class="iea-download-status">Available</span><h2>Windows desktop app</h2></div></div>' +
-                '<a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/InstitutionalEA-Setup.exe" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a>' +
+                '<a class="iea-btn iea-btn-primary" href="#download-access" data-download-platform="windows" aria-label="Download Institutional EA for Windows">Download for Windows <span aria-hidden="true">↓</span></a>' +
                 '<p class="iea-download-meta">Windows x64 · InstitutionalEA-Setup.exe · 197 MB</p>' +
                 '<button type="button" class="iea-btn iea-btn-secondary" data-iea-open-windows-guide aria-haspopup="dialog">How it works for the Windows application</button>' +
               '</article>' +
               '<article class="iea-card iea-download-platform" id="macos"><div class="iea-platform-heading">' + platformDeviceIcon("macos") + '<div><span class="iea-download-status">Coming soon</span><h2>macOS</h2></div></div><p>Native Mac app in development.</p></article>' +
-              '<article class="iea-card iea-download-platform" id="android"><div class="iea-platform-heading">' + platformDeviceIcon("android") + '<div><span class="iea-download-status">Available</span><h2>Android</h2></div></div><p>Read-only mobile access to your Institutional EA account and trading activity.</p><a class="iea-btn iea-btn-primary" href="https://github.com/bonface-eng/Institutional-EA/releases/download/apk/InstitutionalEA.apk" aria-label="Download Institutional EA for Android">Download for Android <span aria-hidden="true">↓</span></a><p class="iea-download-meta">Android APK · InstitutionalEA.apk · 77.1 MB</p></article>' +
+              '<article class="iea-card iea-download-platform" id="android"><div class="iea-platform-heading">' + platformDeviceIcon("android") + '<div><span class="iea-download-status">Available</span><h2>Android</h2></div></div><p>Read-only mobile access to your Institutional EA account and trading activity.</p><a class="iea-btn iea-btn-primary" href="#download-access" data-download-platform="android" aria-label="Download Institutional EA for Android">Download for Android <span aria-hidden="true">↓</span></a><p class="iea-download-meta">Android APK · InstitutionalEA.apk · 77.1 MB</p></article>' +
               '<article class="iea-card iea-download-platform" id="ios"><div class="iea-platform-heading">' + platformDeviceIcon("ios") + '<div><span class="iea-download-status">Coming soon</span><h2>iOS</h2></div></div><p>Native iPhone and iPad app in development. Use Safari meanwhile.</p></article>' +
             '</div></div></section>' +
             '<section class="iea-section"><div class="iea-container">' +
@@ -4392,5 +4392,6 @@
     <script src="/premium-motion.js?v=20261227-3" defer></script>
     <script src="/hero-phrase-shuffle.js?v=20261227-2" defer></script>
     <script src="/pwa-install.js" defer></script>
-  </body>
+  <script src="/download-access.js" defer></script>
+</body>
 </html>
