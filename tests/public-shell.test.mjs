@@ -194,13 +194,13 @@ test("hero preserves its original appearance with a bottom-only background fade"
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
 });
 
-test("hero headline rotates through five marketing phrases every three seconds", () => {
+test("hero headline rotates through five marketing phrases every five seconds", () => {
   assert.ok(html.includes('<h1 class="iea-hero-phrase-shuffle" data-iea-hero-shuffle>'));
   assert.ok(html.includes('<span class="iea-hero-phrase" aria-live="off">Trade with Structure, Discipline, and Built-In Risk Protection</span>'));
   assert.doesNotMatch(html, /iea-hero-typewriter|iea-hero-word/);
   assert.doesNotMatch(premiumMotionJs, /animateHeroHeadline|iea-hero-typewriter/);
   assert.doesNotMatch(premiumMotionCss, /iea-hero-typewriter|iea-hero-word/);
-  assert.ok(html.includes('src="/hero-phrase-shuffle.js?v=20261227-1"'));
+  assert.ok(html.includes('src="/hero-phrase-shuffle.js?v=20261227-2"'));
   for (const phrase of [
     "Trade with Structure, Discipline, and Built-In Risk Protection",
     "Trade Smarter with Precision, Control, and Risk-First Protection",
@@ -208,7 +208,7 @@ test("hero headline rotates through five marketing phrases every three seconds",
     "Navigate the Markets with Clarity, Confidence, and Control",
     "Build Consistency with Structured Strategies and Intelligent Risk Management",
   ]) assert.ok(heroPhraseJs.includes(phrase), "missing rotating hero phrase: " + phrase);
-  assert.ok(heroPhraseJs.includes("}, 3000);"), "phrases must rotate every three seconds");
+  assert.ok(heroPhraseJs.includes("}, 5000);"), "phrases must rotate every five seconds");
   assert.ok(heroPhraseJs.includes("next === current"), "the next phrase must differ from the current phrase");
   assert.ok(heroPhraseJs.includes("prefers-reduced-motion"));
   assert.ok(premiumMotionCss.includes(".iea-hero-phrase.is-changing"));
