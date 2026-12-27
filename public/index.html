@@ -386,7 +386,7 @@
       .iea-dashboard-menu-item:hover, .iea-dashboard-menu-item:focus-visible { border-color: var(--iea-accent-primary-border); background: var(--iea-sidebar-active); color: var(--iea-text-primary); outline: none; }
       .iea-dashboard-menu-item[data-menu-signout="true"] { margin-top: 8px; border-top-color: var(--iea-border-subtle); border-radius: 0 0 11px 11px; color: var(--iea-danger); }
       .iea-dashboard-menu-foot { margin-top: auto; padding: 12px 4px 2px; border-top: 1px solid var(--iea-border-subtle); color: var(--iea-text-muted); font-size: 10px; line-height: 1.5; }
-      @media (min-width: 1024px) { .iea-dashboard-menu-toggle, .iea-dashboard-menu-panel, .iea-dashboard-menu-backdrop { display: none !important; } }
+      @media (min-width: 768px) { .iea-dashboard-menu-toggle, .iea-dashboard-menu-panel, .iea-dashboard-menu-backdrop { display: none !important; } }
       @media (max-width: 600px) {
         .iea-modal { padding: .55rem; align-items: flex-end; }
         .iea-modal-dialog { max-height: 94vh; border-radius: .9rem .9rem .55rem .55rem; }
@@ -2911,7 +2911,7 @@
 
         function ensureDashboardDownloadsItem() {
           if (!document.body.classList.contains("iea-mode-dashboard")) return;
-          var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
+          var sidebar = document.querySelector('[data-testid="terminal-hover-sidebar"]');
           if (!sidebar) return;
           var existing = sidebar.querySelector('[data-testid="sidebar-downloads-button"]');
           if (existing) return;
@@ -2955,7 +2955,7 @@
           window.__ieaDownloadsSidebarObserver = new MutationObserver(function () {
             ensureDashboardDownloadsItem();
             var item = document.querySelector('[data-testid="sidebar-downloads-button"]');
-            var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
+            var sidebar = document.querySelector('[data-testid="terminal-hover-sidebar"]');
             if (item && sidebar) {
               var expanded = sidebar.getAttribute("data-expanded") === "true";
               var label = item.querySelector(".iea-sidebar-label");
@@ -3023,7 +3023,7 @@
             document.body.appendChild(panel);
           }
           observeDashboardDownloadsSidebar();
-          toggle.hidden = window.innerWidth >= 1024;
+          toggle.hidden = window.innerWidth >= 768;
           if (toggle.dataset.bound === "true") return;
           toggle.dataset.bound = "true";
           var closeMenu = function (restoreFocus) {
@@ -3037,7 +3037,7 @@
           };
           var buildMenu = function () {
             ensureDashboardDownloadsItem();
-            var sidebar = document.querySelector('[data-testid="supabase-hover-sidebar"]');
+            var sidebar = document.querySelector('[data-testid="terminal-hover-sidebar"]');
             panel.innerHTML = '<div class="iea-dashboard-menu-head"><div class="iea-dashboard-menu-brand"><img src="/institutional-ea-logo.png" alt="" /><span>INSTITUTIONAL EA</span></div><button type="button" class="iea-dashboard-menu-close" data-iea-dashboard-menu-close aria-label="Close menu">&times;</button></div><nav class="iea-dashboard-menu-list" aria-label="Dashboard sections"></nav><div class="iea-dashboard-menu-foot">Your workspace · Account controls</div>';
             var list = panel.querySelector(".iea-dashboard-menu-list");
             if (!sidebar) {
@@ -3093,8 +3093,8 @@
             if (event.key === "Escape" && !panel.hidden) closeMenu(true);
           });
           window.addEventListener("resize", function () {
-            toggle.hidden = !document.body.classList.contains("iea-mode-dashboard") || window.innerWidth >= 1024;
-            if (window.innerWidth >= 1024 && !panel.hidden) closeMenu(false);
+            toggle.hidden = !document.body.classList.contains("iea-mode-dashboard") || window.innerWidth >= 768;
+            if (window.innerWidth >= 768 && !panel.hidden) closeMenu(false);
           });
         }
 
