@@ -66,3 +66,25 @@ html.iea-motion-enabled .iea-motion-reveal.is-visible {
     transition-duration: 560ms;
   }
 }
+
+/* The landing hero headline is progressively revealed one word at a time by
+   premium-motion.js. Keep natural wrapping and stable typography while words scale in. */
+.iea-hero-typewriter .iea-hero-typewriter-visual {
+  display: inline;
+}
+
+.iea-hero-typewriter .iea-hero-word {
+  display: inline-block;
+  transform-origin: 50% 72%;
+  will-change: opacity, transform, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iea-hero-typewriter .iea-hero-word {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    animation: none !important;
+    will-change: auto;
+  }
+}
