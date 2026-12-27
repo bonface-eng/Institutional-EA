@@ -258,6 +258,7 @@ test("cross-platform PWA manifest, install guidance and service worker are confi
   assert.match(pwaInstallJs, /Add to Dock/);
   assert.match(pwaInstallJs, /iea-pwa-install-banner/);
   assert.match(pwaInstallCss, /position:\s*fixed/);
+  assert.match(pwaInstallCss, /z-index:\s*4000/);
   assert.match(pwaInstallCss, /safe-area-inset-bottom/);
   assert.equal(pwaManifest.display, "standalone");
   assert.equal(pwaManifest.start_url, "/");
