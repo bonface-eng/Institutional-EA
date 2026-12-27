@@ -257,11 +257,17 @@ test("Cloud Pairing modal, triggers, and API methods are completely removed", ()
   assert.match(pwaInstallCss, /safe-area-inset-bottom/);
   assert.equal(pwaManifest.display, "standalone");
   assert.equal(pwaManifest.start_url, "/");
+  assert.ok(vercel.headers.some((entry) => entry.source === "/service-worker.js" &&
+    entry.headers.some((header) => header.key === "Service-Worker-Allowed" && header.value === "/")));
+  assert.ok(vercel.headers.some((entry) => entry.source === "/site.webmanifest" &&
+    entry.headers.some((header) => header.key === "Content-Type" && header.value === "application/manifest+json")));
   assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "192x192"));
   assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "512x512"));
   assert.match(pwaWorker, /CACHE_PREFIX/);
   assert.match(pwaWorker, /request\.mode === "navigate"/);
-  assert.doesNotMatch(pwaWorker, /caches\.keys\(\)/);
+  assert.match(pwaWorker, /key\.startsWith\(CACHE_PREFIX\)/);
+  assert.match(pwaWorker, /url\.pathname === "\/runtime-config\.js"/);
+  assert.match(pwaWorker, /request\.mode === "navigate"/);
 });
 
 test("hero edge gradients are isolated from pricing styles and theme toggle shares institutional_ea_theme", () => {
