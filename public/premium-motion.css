@@ -67,24 +67,26 @@ html.iea-motion-enabled .iea-motion-reveal.is-visible {
   }
 }
 
-/* The landing hero headline is progressively revealed one word at a time by
-   premium-motion.js. Keep natural wrapping and stable typography while words scale in. */
-.iea-hero-typewriter .iea-hero-typewriter-visual {
-  display: inline;
+/* The hero headline swaps complete marketing messages, without per-word motion. */
+.iea-hero-phrase-shuffle {
+  min-height: 2.55em;
 }
 
-.iea-hero-typewriter .iea-hero-word {
+.iea-hero-phrase {
   display: inline-block;
-  transform-origin: 50% 72%;
-  will-change: opacity, transform, filter;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 380ms ease, transform 380ms ease;
+}
+
+.iea-hero-phrase.is-changing {
+  opacity: 0;
+  transform: translate3d(0, 7px, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .iea-hero-typewriter .iea-hero-word {
-    opacity: 1 !important;
+  .iea-hero-phrase {
+    transition: none !important;
     transform: none !important;
-    filter: none !important;
-    animation: none !important;
-    will-change: auto;
   }
 }
