@@ -75,7 +75,7 @@ if(!c||!t){if(token||session){client=c;session=null;token=null;admin=false;grant
 if(token===t)return;
 token=t;client=c;session=s;admin=false;grants=[];removeEntry();render();
 try{var r=await rpc("iea_download_status");if(token!==t)return;var status=r;admin=status.admin===true;grants=Array.isArray(r.platforms)?r.platforms:[];render();sidebar();}
-catch(e){if(token===t&&panel){render();note(panel,"Unable to check download access. Please sign in again or retry.");}}
+catch(e){if(token===t){if(panel){render();var p=note(panel,"Download access could not be verified.");p.appendChild(button("Retry access check",function(){token=null;refresh();}));} window.setTimeout(function(){if(token===t){token=null;refresh();}},15000);}}
 }
 function removeEntry(){if(entry)entry.remove();entry=null;close();}
 function sidebar(){
@@ -97,5 +97,5 @@ var before=settings||signout;if(before&&before.parentNode===nav)nav.insertBefore
 function watch(){var p=document.getElementById("iea-download-access-panel");if(p!==last){last=p;panel=p;render();}refresh();sidebar();}
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-download-platform]");if(!a)return;e.preventDefault();promptCode(a.dataset.downloadPlatform);});
 new MutationObserver(watch).observe(document.body,{childList:true,subtree:true});
-window.addEventListener("storage",watch);watch();
+window.addEventListener("storage",watch);window.addEventListener("focus",watch);window.setInterval(watch,2000);watch();
 })();
