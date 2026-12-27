@@ -16,7 +16,9 @@ html.iea-motion-enabled .iea-motion-reveal {
   transition:
     opacity 680ms cubic-bezier(.2, .7, .2, 1),
     transform 760ms cubic-bezier(.2, .7, .2, 1),
-    filter 680ms cubic-bezier(.2, .7, .2, 1);
+    filter 680ms cubic-bezier(.2, .7, .2, 1),
+    border-color 320ms ease,
+    box-shadow 320ms ease;
   transition-delay: var(--iea-motion-delay, 0ms);
   will-change: opacity, transform, filter;
 }
@@ -27,21 +29,14 @@ html.iea-motion-enabled .iea-motion-reveal.is-visible {
   filter: blur(0);
 }
 
-html.iea-motion-enabled .iea-motion-card {
-  transition:
-    transform 320ms cubic-bezier(.2, .7, .2, 1),
-    border-color 320ms ease,
-    box-shadow 320ms ease;
-}
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  html.iea-motion-enabled .iea-motion-card:hover {
+  html.iea-motion-enabled .iea-motion-card.is-visible:hover {
     transform: translate3d(0, -4px, 0);
     border-color: var(--iea-shell-border-strong, var(--iea-border-strong, #475569));
     box-shadow: 0 14px 34px rgba(0, 0, 0, .16);
   }
 
-  body.iea-mode-dashboard .iea-main-panel .iea-motion-card:hover {
+  body.iea-mode-dashboard .iea-main-panel .iea-motion-card.is-visible:hover {
     box-shadow: 0 16px 36px rgba(0, 0, 0, .2);
   }
 }
