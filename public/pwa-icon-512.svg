@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512"  fill="#080b12"/>
+  <path d="M96 360V152h70v208zm102 0V152h70v208zm102 0V152h70v208z" fill="#101b2b"/>
+  <path d="M92 324l102-92 74 47 150-139" fill="none" stroke="#36a3ff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 140h66v66" fill="none" stroke="#36a3ff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="194" cy="232" r="17" fill="#7dd3fc"/><circle cx="268" cy="279" r="17" fill="#7dd3fc"/>
+  <text x="256" y="438" fill="#f4f8ff" font-family="Arial,sans-serif" font-size="54" font-weight="700" text-anchor="middle" letter-spacing="8">IEA</text>
+</svg>

@@ -6,6 +6,15 @@
     <link rel="icon" type="image/png" href="/institutional-ea-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Institutional EA — Automated trading built with disciplined risk controls, live MetaTrader 5 monitoring, and a clear, modern workspace." />
+    <meta name="theme-color" content="#080b12" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Institutional EA" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="apple-touch-icon" href="/institutional-ea-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/pwa-icon-192.svg" />
+    <link rel="stylesheet" href="/pwa-install.css?v=20261227" />
     <title>Institutional EA — Automated Trading Platform</title>
     <script>
       (function () {
@@ -67,23 +76,6 @@
       })();
     </script>
 
-    <script>
-      // Ensure stale service workers or CacheStorage entries never pin an old bundle.
-      (function () {
-        try {
-          if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
-            navigator.serviceWorker.getRegistrations().then(function (regs) {
-              regs.forEach(function (reg) { reg.unregister(); });
-            }).catch(function () {});
-          }
-          if ("caches" in window && window.caches.keys) {
-            window.caches.keys().then(function (keys) {
-              keys.forEach(function (k) { window.caches.delete(k); });
-            }).catch(function () {});
-          }
-        } catch (_) {}
-      })();
-    </script>
 
     <!-- Runtime config (root-relative so nested routes work) -->
     <script src="/runtime-config.js"></script>
@@ -4341,5 +4333,6 @@
         boot();
       })();
     </script>
+    <script src="/pwa-install.js" defer></script>
   </body>
 </html>
