@@ -502,3 +502,20 @@ body[data-iea-route="dashboard"] nav[aria-label="Mobile Companion Navigation"],
   .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] { justify-content: flex-end; }
   .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] { justify-content: flex-start; }
 }
+
+/* Dashboard header and action row: retain the live engine state and handlers. */
+.iea-terminal-workspace [aria-label="Terminal Top Status Bar"] {
+  display: flex; flex-direction: column; align-items: stretch; gap: 12px;
+}
+.iea-dashboard-header-status {
+  display: flex; align-items: center; gap: 8px; min-height: 44px;
+  color: var(--iea-text-primary, inherit); font-weight: 600;
+}
+.iea-dashboard-status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.iea-terminal-workspace [aria-label="Engine and MT5 Controls"] {
+  display: flex; flex-wrap: wrap; gap: 8px; width: 100%; align-items: center;
+}
+@media (max-width: 1023px) {
+  .iea-dashboard-menu-toggle { left: auto !important; right: max(12px, env(safe-area-inset-right, 0px)); }
+  .iea-dashboard-menu-panel { left: auto !important; right: 0 !important; }
+}
