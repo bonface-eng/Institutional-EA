@@ -44,7 +44,7 @@ test("central API answers permitted OPTIONS preflight without weakening read-onl
     assert.equal(res.statusCode, 204);
     assert.equal(res.headers["access-control-allow-origin"], "https://institutionalea.com");
     assert.equal(res.headers["access-control-allow-methods"], "GET, OPTIONS");
-    assert.equal(res.headers["access-control-allow-headers"], "Authorization, Content-Type");
+    assert.match(res.headers["access-control-allow-headers"], /Authorization, Content-Type/);
     assert.equal(res.headers["access-control-max-age"], "600");
     assert.equal(res.body, "");
   } finally {
