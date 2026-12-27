@@ -89,7 +89,7 @@ test("three-tier pricing model uses shared pricing-shared.js with no legacy $50/
 });
 
 test("landing and shared pricing comparison uses the responsive theme-aware feature matrix", () => {
-  assert.match(html, /href="\\/pricing-comparison\\.css\\?v=20261227"/);
+  assert.ok(html.includes('href="/pricing-comparison.css?v=20261227"'));
   for (const required of [
     "iea-pricing-comparison",
     "iea-comparison-intro",
