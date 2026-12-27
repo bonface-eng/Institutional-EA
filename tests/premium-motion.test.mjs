@@ -23,6 +23,6 @@ test("premium motion is shared across marketing, authentication and dashboard su
   assert.match(motionCss, /prefers-reduced-motion: reduce/);
   assert.match(motionCss, /scroll-behavior: smooth/);
   assert.match(motionCss, /scroll-behavior: auto !important/);
-  assert.match(motionCss, /\.iea-motion-card:hover/);
+  assert.match(motionCss, /\.iea-motion-card\.is-visible:hover/);
   assert.match(motionJs, /!element\.matches\("button, a, input, select, textarea, label"\)/);
 });
