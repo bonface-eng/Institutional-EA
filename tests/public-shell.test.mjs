@@ -110,8 +110,15 @@ test("landing and shared pricing comparison uses the responsive theme-aware feat
     "Support & platform updates",
     "3 (resets 00:00 UTC)",
   ]) assert.ok(pricing.includes(feature), "missing comparison feature: " + feature);
-  assert.match(pricingComparisonCss, /html\\.dark[\\s\\S]*?iea-pricing-comparison/);
-  assert.match(pricingComparisonCss, /html\\.light[\\s\\S]*?iea-pricing-comparison/);
+  for (const token of [
+    "--iea-shell-bg",
+    "--iea-shell-card",
+    "--iea-shell-card-alt",
+    "--iea-shell-border",
+    "--iea-shell-accent",
+    "--iea-shell-success",
+    "--iea-shell-muted",
+  ]) assert.ok(pricingComparisonCss.includes(token), "missing landing theme token " + token);
   assert.match(pricingComparisonCss, /@media \\(max-width: 760px\\)/);
   assert.match(pricingComparisonCss, /prefers-reduced-motion/);
   assert.doesNotMatch(pricingComparisonCss, /linear-gradient|radial-gradient/i);
