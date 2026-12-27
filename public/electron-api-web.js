@@ -108,6 +108,7 @@
   let gatewayPollTimer = null;
   let gatewayPollBusy = false;
   let gatewayConnected = false;
+  let gatewayFailures = 0;
 
   function emitGatewayEvent(message) {
     const event = { data: JSON.stringify(message), type: "message" };
@@ -129,8 +130,10 @@
       const snapshot = result.data || {};
       if (!result.response || !result.response.ok || !snapshot.status) {
         gatewayConnected = false;
-        emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
+        gatewayFailures = Math.min(gatewayFailures + 1, 6);
+        emitGatewayEvent({ type: "control-service-status", status: "OFFLINE", reason: snapshot.error || "VPS_UNAVAILABLE" });
       } else {
+        gatewayFailures = 0;
         if (!gatewayConnected) {
           gatewayConnected = true;
           gatewayEventSubscribers.forEach((source) => {
@@ -161,11 +164,12 @@
         }
       }
     } catch (_) {
+      gatewayFailures = Math.min(gatewayFailures + 1, 6);
       emitGatewayEvent({ type: "control-service-status", status: "OFFLINE" });
     } finally {
       gatewayPollBusy = false;
       if (gatewayEventSubscribers.size > 0 && document.visibilityState !== "hidden") {
-        gatewayPollTimer = window.setTimeout(pollGatewaySnapshot, 5000);
+        gatewayPollTimer = window.setTimeout(pollGatewaySnapshot, Math.min(60000, 5000 * Math.pow(2, gatewayFailures)));
       }
     }
   }
@@ -875,7 +879,7 @@
         });
       }
       const token = await getAccessToken();
-      const finalUrl = new URL(parsed.pathname + parsed.search, apiBase).href;
+      const finalUrl = new URL(parsed.pathname + parsed.search, apiOrigin).href;
       const headers = new Headers(init.headers || {});
       headers.set("Accept", "application/json");
       headers.set("Authorization", "Bearer " + token);
