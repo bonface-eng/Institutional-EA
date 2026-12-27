@@ -7,7 +7,7 @@ function el(tag,t){var n=document.createElement(tag);if(t)n.textContent=t;return
 function btn(t,fn){var b=el("button",t);b.type="button";b.className="iea-btn iea-btn-primary";b.addEventListener("click",fn);return b;}
 function select(){var s=el("select");s.setAttribute("aria-label","Download platform");Object.keys(files).forEach(function(k){var o=el("option",names[k]);o.value=k;s.appendChild(o);});return s;}
 function msg(t){var n=el("p",t);n.setAttribute("role","status");panel.appendChild(n);}
-async function rpc(n,a){var r=await client.rpc(n,a||{});if(r.error)throw Error();return r.data;}
+async function rpc(n,a){var r=await window.__IEA_SUPABASE_CLIENT.rpc(n,a||{});if(r.error)throw Error();return r.data;}
 async function start(){
  var rev=++revision;panel=document.getElementById("iea-download-access-panel");if(!panel)return;
  panel.replaceChildren(el("h2","Download access"));client=window.__IEA_SUPABASE_CLIENT;
