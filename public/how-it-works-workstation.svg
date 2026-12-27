@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 624" role="img" aria-labelledby="title">
+<title id="title">Animated trading workstation illustration</title>
+<defs>
+ <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#273443"/><stop offset="1" stop-color="#111820"/></linearGradient>
+ <pattern id="grid" width="20" height="18" patternUnits="userSpaceOnUse"><path d="M20 0H0V18" fill="none" stroke="#728297" stroke-opacity=".25"/></pattern>
+ <g id="monitor"><rect width="176" height="126" rx="5" fill="#11151c"/><rect x="6" y="6" width="164" height="112" rx="2" fill="url(#screen)"/><rect x="6" y="6" width="164" height="112" fill="url(#grid)"/><path d="M14 17h37m-37 6h20" stroke="#8a9aaa" stroke-width="2"/><path d="M10 88l15-13 12 7 15-23 14 9 14-19 12 7 15-18 12 8 14-17 13 8 15-18" fill="none" stroke="#43c59e" stroke-width="2.5" stroke-linejoin="round"><animate attributeName="stroke-dasharray" values="0 300;300 0;300 0" dur="5.2s" repeatCount="indefinite"/></path><path d="M12 105h150" stroke="#718096" opacity=".5"/></g>
+</defs>
+<g>
+<ellipse cx="312" cy="540" rx="250" ry="22" fill="#172338" opacity=".15"/>
+<g transform="translate(49 151) rotate(-5 88 63)"><use href="#monitor"/></g>
+<g transform="translate(224 143)"><use href="#monitor"/></g>
+<g transform="translate(402 151) rotate(5 88 63)"><use href="#monitor"/></g>
+<path d="M275 271h74l20 69H255z" fill="#4b5563"/>
+<path d="M75 362h15v155H75zm457 0h15v155h-15z" fill="#cbd5e1"/>
+<path d="M66 337h490l12 28-5 18H61l-5-18z" fill="#e2e8f0"/><path d="M61 366h502v17H61z" fill="#aebbc9"/>
+<g transform="translate(137 296) scale(.52)"><use href="#monitor"/></g><g transform="translate(403 296) scale(.52)"><use href="#monitor"/></g>
+<path d="M280 255h64v38h-64z" fill="#d98c68"/>
+<path d="M248 282q64-27 128 0l27 67-28 13-22-32h-82l-23 32-29-13z" fill="#f1f5f9"/>
+<path d="M220 339l-29 12-31 2q-13 7 0 12l43 1 35-12zm181 0 29 12 31 2q13 7 0 12l-43 1-35-12z" fill="#df956e"/>
+<ellipse cx="312" cy="216" rx="46" ry="54" fill="#e49b75"/>
+<path d="M267 225q-18-37 8-57 18-19 42-12 42-7 46 31l-9 37-13-16-5-18q-29 23-57 8z" fill="#17202a"/>
+<path d="M265 319q47-19 94 0l9 106q-1 31-28 34h-56q-28-3-29-34z" fill="#202934" stroke="#111820" stroke-width="6"/>
+<path d="M253 388h-15v49h27m107-49h15v49h-27M312 457v58m0 0-49 24m49-24 49 24m-49-24v29" fill="none" stroke="#202934" stroke-width="11" stroke-linecap="round"/>
+</g></svg>
