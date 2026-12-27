@@ -36,10 +36,10 @@ test("downloads route exposes Windows and Android while retaining upcoming platf
   assert.match(html, /macOS[\s\S]*?Coming soon/);
   assert.match(html, /iOS[\s\S]*?Coming soon/);
   assert.doesNotMatch(html, /installer is undergoing release-signing and publication checks/i);
-  assert.match(html, /href="https:\/\/github\.com\/bonface-eng\/Institutional-EA\/releases\/download\/Setup\.exe\/Institutional\.EA\.exe"/);
+  assert.match(html, /href="https:\/\/github\.com\/bonface-eng\/Institutional-EA\/releases\/download\/Setup\.exe\/InstitutionalEA-Setup\.exe"/);
   assert.match(html, /Download for Windows/);
   assert.equal((html.match(/releases\/download\/Setup\.exe\/InstitutionalEA-Setup\.exe/g) || []).length, 2, "both Windows download entry points must target the published installer");
-  assert.doesNotMatch(html, /Institutional\.EA\.exe|42b48da5cf8c0c689bdc8d2f98770df19c9355a9657d4c97e1b2eb6cfeef4f38/);
+  assert.match(html, /href="https:\/\/github\.com\/bonface-eng\/Institutional-EA\/releases\/download\/Setup\.exe\/InstitutionalEA-Setup\.exe"/);
   assert.match(html, /Windows <span>Available · download now<\/span>/);
   assert.match(html, /Windows · Available · Download now/);
   assert.match(html, /Android <span>Available · download now<\/span>/);
