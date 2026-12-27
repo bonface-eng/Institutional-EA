@@ -611,3 +611,41 @@ section[aria-label="Account and Risk Key Performance Indicators"] { grid-templat
 @media (max-width:360px) {
   .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Keep the chart the primary workspace, with the order ledger directly below.
+   Preserve all chart tools, table columns and existing theme tokens. */
+.iea-terminal-workspace [aria-label="Main Trading Chart Card"] > .iea-card {
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.iea-terminal-workspace [aria-label="Main Trading Chart Card"] .w-full.flex.flex-col {
+  min-width:0;
+}
+.iea-terminal-workspace [aria-label="Open Positions and Pending Orders"] {
+  max-width:100%; overflow-x:auto;
+}
+.iea-terminal-workspace [aria-label="Open Positions and Pending Orders"] .iea-table {
+  border-collapse:separate; border-spacing:0;
+}
+@media (min-width:1024px) {
+  .iea-terminal-workspace [aria-label="Main Trading Chart Card"] > .iea-card > div {
+    min-height:0;
+  }
+  .iea-terminal-workspace [aria-label="Main Trading Chart Card"] .w-full.flex.flex-col {
+    height:clamp(460px,60vh,760px) !important;
+  }
+  .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] > .iea-card {
+    min-height:112px;
+  }
+}
+@media (max-width:767px) {
+  .iea-terminal-workspace [aria-label="Main Trading Chart Card"] .w-full.flex.flex-col {
+    height:clamp(320px,55vh,520px) !important;
+  }
+  .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] > .iea-card {
+    padding:10px; min-width:0; overflow-wrap:anywhere;
+  }
+  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] > div > button,
+  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] > button {
+    min-height:44px;
+  }
+}
