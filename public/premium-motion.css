@@ -1,0 +1,73 @@
+/* Premium motion system shared by marketing, authentication and dashboard surfaces.
+   Motion is progressive enhancement: content remains visible without JavaScript/IO. */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--iea-shell-header-h, 72px) + 1rem);
+}
+
+.iea-motion-heading {
+  text-wrap: balance;
+}
+
+html.iea-motion-enabled .iea-motion-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(.992);
+  filter: blur(3px);
+  transition:
+    opacity 680ms cubic-bezier(.2, .7, .2, 1),
+    transform 760ms cubic-bezier(.2, .7, .2, 1),
+    filter 680ms cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--iea-motion-delay, 0ms);
+  will-change: opacity, transform, filter;
+}
+
+html.iea-motion-enabled .iea-motion-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+
+html.iea-motion-enabled .iea-motion-card {
+  transition:
+    transform 320ms cubic-bezier(.2, .7, .2, 1),
+    border-color 320ms ease,
+    box-shadow 320ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html.iea-motion-enabled .iea-motion-card:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: var(--iea-shell-border-strong, var(--iea-border-strong, #475569));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .16);
+  }
+
+  body.iea-mode-dashboard .iea-main-panel .iea-motion-card:hover {
+    box-shadow: 0 16px 36px rgba(0, 0, 0, .2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  html.iea-motion-enabled .iea-motion-reveal,
+  html.iea-motion-enabled .iea-motion-reveal.is-visible,
+  html.iea-motion-enabled .iea-motion-card,
+  html.iea-motion-enabled .iea-motion-card:hover {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+    animation: none !important;
+    will-change: auto !important;
+  }
+}
+
+@media (max-width: 600px) {
+  html.iea-motion-enabled .iea-motion-reveal {
+    transform: translate3d(0, 14px, 0);
+    filter: blur(2px);
+    transition-duration: 560ms;
+  }
+}
