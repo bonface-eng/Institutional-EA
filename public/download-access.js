@@ -111,6 +111,31 @@ var anchor=settings||signout;var parent=anchor&&anchor.parentNode;if(parent)pare
 }
 function watch(){var p=document.getElementById("iea-download-access-panel");if(p!==last){last=p;panel=p;render();}refresh();sidebar();}
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-download-platform]");if(!a)return;e.preventDefault();promptCode(a.dataset.downloadPlatform);});
-new MutationObserver(watch).observe(document.body,{childList:true,subtree:true});
-window.addEventListener("storage",watch);window.addEventListener("focus",watch);window.setInterval(watch,2000);watch();
+// React and the shell both update the dashboard DOM. Never run reconciliation
+// inside the MutationObserver microtask: our own inserts/removals can otherwise
+// feed back into the observer and starve input and painting.
+var watchScheduled=false;
+function scheduleWatch(){
+  if(watchScheduled)return;
+  watchScheduled=true;
+  window.requestAnimationFrame(function(){watchScheduled=false;watch();});
+}
+var sidebarSelector='[data-testid="terminal-hover-sidebar"], nav[aria-label="Screen Navigation"]';
+var panelSelector='#iea-download-access-panel';
+function containsTarget(node,selector){
+  return node.nodeType===1 && (node.matches(selector)||!!node.querySelector(selector));
+}
+new MutationObserver(function(records){
+  // Ignore unrelated React renders, modal contents and our own panel writes.
+  // Only a changed mount point or a removed sidebar action needs reconciliation.
+  for(var i=0;i<records.length;i++){
+    var r=records[i];
+    if(Array.prototype.some.call(r.addedNodes,function(n){return containsTarget(n,sidebarSelector)||containsTarget(n,panelSelector);})||
+       Array.prototype.some.call(r.removedNodes,function(n){return containsTarget(n,sidebarSelector)||containsTarget(n,panelSelector)||n===entry||(n.nodeType===1&&entry&&n.contains(entry));})){
+      scheduleWatch();break;
+    }
+  }
+}).observe(document.body,{childList:true,subtree:true});
+window.addEventListener("storage",scheduleWatch);window.addEventListener("focus",scheduleWatch);
+window.setInterval(scheduleWatch,2000);watch();
 })();
