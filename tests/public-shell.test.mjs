@@ -376,7 +376,7 @@ test("Vercel disables cleanUrls conflict and rewrites SPA routes cleanly without
 
   const catchAll = vercel.rewrites[vercel.rewrites.length - 1];
   assert.equal(catchAll.destination, "/index.html");
-  assert.ok(!catchAll.source.includes("\\"), "catch-all regex must not contain double-escaped backslashes");
+  assert.ok(!catchAll.source.includes("\\\\"), "catch-all regex must not contain double-escaped backslashes");
   const re = new RegExp("^" + catchAll.source + "$");
   assert.ok(re.test("/positions"));
   assert.ok(re.test("/sign-in"));
