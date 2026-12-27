@@ -97,17 +97,22 @@ function sidebar(){
 var sidebar=document.querySelector('[data-testid="terminal-hover-sidebar"]');
 var nav=sidebar || document.querySelector('nav[aria-label="Screen Navigation"]');
 if(!admin||!nav||!document.body.classList.contains("iea-mode-dashboard")){if(entry){entry.remove();entry=null;}return;}
-if(entry&&entry.isConnected&&entry.parentNode===nav)return;
-if(entry)entry.remove();
 var settings=nav.querySelector('button[aria-label="Settings"]');
 var signout=nav.querySelector('[data-testid="sidebar-sign-out-button"]');
+// The sidebar is an aside; Settings normally lives inside its nested nav.
+// Compare against the actual insertion parent, not the outer sidebar, or
+// every observer callback removes and recreates the action indefinitely.
+var anchor=settings||signout;
+var targetParent=anchor&&anchor.parentNode?anchor.parentNode:nav;
+if(entry&&entry.isConnected&&entry.parentNode===targetParent&&(!anchor||anchor.nextSibling===entry))return;
+if(entry)entry.remove();
 entry=button("Generate code",issue);entry.setAttribute("aria-label","Generate code");entry.title="Generate code";entry.dataset.testid="sidebar-download-codes-button";
 entry.className=settings?settings.className:"group w-full h-10 px-3 rounded-[11px] flex items-center text-iea-textSecondary";
 entry.textContent="";
 var icon=el("span");icon.setAttribute("aria-hidden","true");icon.style.cssText="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px";
 icon.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/></svg>';
 entry.appendChild(icon);var label=el("span","Generate code");label.className="iea-sidebar-label";label.style.marginLeft="10px";entry.appendChild(label);
-var anchor=settings||signout;var parent=anchor&&anchor.parentNode;if(parent)parent.insertBefore(entry,anchor.nextSibling);else nav.appendChild(entry);
+if(anchor&&anchor.parentNode===targetParent)targetParent.insertBefore(entry,anchor.nextSibling);else targetParent.appendChild(entry);
 }
 function watch(){var p=document.getElementById("iea-download-access-panel");if(p!==last){last=p;panel=p;render();}refresh();sidebar();}
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-download-platform]");if(!a)return;e.preventDefault();promptCode(a.dataset.downloadPlatform);});
