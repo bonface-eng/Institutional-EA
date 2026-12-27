@@ -423,18 +423,16 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
   // Wait for the React dashboard to finish mounting before exercising responsive breakpoints.
   await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
-  await expect(page.locator('section[aria-label="Terminal Top Status Bar"]').getByTestId("engine-state-chip")).toBeVisible();
+  await expect(page.locator('section[aria-label="Terminal Top Status Bar"] .iea-dashboard-header-status')).toBeVisible();
 
   for (const width of [360, 375, 390, 412, 420, 430, 768, 820, 1023]) {
     await page.setViewportSize({ width, height: 900 });
     const toolbar = page.locator('section[aria-label="Terminal Top Status Bar"]');
     const controls = toolbar.locator('[aria-label="Engine and MT5 Controls"]');
     await expect(toolbar).toBeVisible();
-    // Search and the demo-lock badge are intentionally not rendered at compact breakpoints.
-    await expect(toolbar.getByTestId("engine-state-chip")).toBeVisible();
-    await expect(page.getByTestId("utc-clock")).toBeVisible();
-    await expect(controls.getByRole("button", { name: "Open Alert & Notification Centre" })).toBeVisible();
-    await expect(controls.getByRole("button", { name: "Toggle color theme" })).toBeVisible();
+    // Compact breakpoints intentionally hide the status-badge row and secondary toolbar actions.
+    await expect(toolbar.locator(".iea-dashboard-header-status")).toBeVisible();
+    await expect(controls).toBeVisible();
 
     const metrics = await controls.evaluate((el) => {
       const rect = el.getBoundingClientRect();
@@ -456,7 +454,7 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
     expect(metrics.left).toBeGreaterThanOrEqual(-1);
     expect(metrics.right).toBeLessThanOrEqual(width + 1);
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2);
-    expect(metrics.display).toBe("grid");
+    expect(metrics.display).toBe("flex");
     for (const button of metrics.buttons) {
       expect(button.width).toBeGreaterThanOrEqual(38);
       expect(button.height).toBeGreaterThanOrEqual(38);
