@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 
 test("service worker only handles same-origin public static assets", () => {
   assert.match(worker, /request\.method !== "GET" \|\| request\.mode === "navigate"/);
@@ -22,4 +23,10 @@ test("versioned static assets are served from cache while revalidating in backgr
 test("unversioned public assets retain network-first refresh with offline fallback", () => {
   assert.match(worker, /return await fetchAndCache\(request, cache\)/);
   assert.match(worker, /if \(cached\) return cached/);
+});
+
+test("desktop Downloads disclosure closes when the mouse leaves it", () => {
+  assert.match(html, /document\.addEventListener\("pointerout"/);
+  assert.match(html, /event\.pointerType !== "mouse"/);
+  assert.match(html, /dropdown\.removeAttribute\("open"\)/);
 });
