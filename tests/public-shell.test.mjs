@@ -119,7 +119,7 @@ test("landing and shared pricing comparison uses the responsive theme-aware feat
     "--iea-shell-success",
     "--iea-shell-muted",
   ]) assert.ok(pricingComparisonCss.includes(token), "missing landing theme token " + token);
-  assert.match(pricingComparisonCss, /@media \\(max-width: 760px\\)/);
+  assert.ok(pricingComparisonCss.includes("@media (max-width: 760px)"));
   assert.match(pricingComparisonCss, /prefers-reduced-motion/);
   assert.doesNotMatch(pricingComparisonCss, /linear-gradient|radial-gradient/i);
 });
