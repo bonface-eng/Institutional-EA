@@ -16,7 +16,7 @@ test("versioned static assets are served from cache while revalidating in backgr
   assert.match(worker, /institutional-ea-static-v2/);
   assert.match(worker, /const versioned = url\.searchParams\.has\("v"\)/);
   assert.match(worker, /if \(versioned && cached\)/);
-  assert.match(worker, /event\.waitUntil\(fetchAndCache\(request, cache\)\.catch\(\(\) => \{\}\)\)/);
+  assert.match(worker, /event\.waitUntil\(refreshPromise\.then\(\(\) => undefined\)\)/);
   assert.match(worker, /return cached/);
 });
 
