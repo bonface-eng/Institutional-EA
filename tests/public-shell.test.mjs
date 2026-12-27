@@ -140,7 +140,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   const bannedPatterns = [
     ["TPP26", "iUr"].join(""),
     ["TRC", "20"].join(""),
-    ["\b", "TR", "ON", "\b"].join(""),
+    ["\\b", "TR", "ON", "\\b"].join(""),
     ["USD", "T"].join(""),
     ["Bin", "ance"].join(""),
     ["TX", "ID"].join(""),
@@ -158,7 +158,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   }
   assert.match(localMgrJs, /BACKOFF_STEPS_MS = \[2000, 4000, 8000, 16000, 32000, 60000\]/);
   assert.match(localMgrJs, /Open the Institutional EA desktop app on this computer to connect your trading engine\./);
-  assert.ok(localMgrJs.includes("analytics\/equity"), "Starter chart gating must include analytics equity requests");
+  assert.ok(localMgrJs.includes("analytics\\/equity"), "Starter chart gating must include analytics equity requests");
   assert.match(pricingJs, /snap\.expiresAt \|\| snap\.trialEndsAt/, "expired paid plans must display their explicit expiry date");
 });
 
@@ -242,32 +242,37 @@ test("Cloud Pairing modal, triggers, and API methods are completely removed", ()
   assert.ok(!js.includes("PairingModal"), "found PairingModal in bundle");
   assert.ok(!js.includes("isPairingOpen"), "found isPairingOpen in bundle");
   assert.ok(js.includes("iea:stop-background"), "bundle must listen to iea:stop-background");
-  assert.match(html, /<link rel="manifest" href="\/site\.webmanifest"/);
+  assert.doesNotMatch(html, /navigator\.serviceWorker\.getRegistrations/, "legacy global service-worker cleanup must stay removed");
+});
+
+test("cross-platform PWA manifest, install guidance and service worker are configured safely", () => {
+  assert.match(html, /<link rel="manifest" href="\\/site\\.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-capable/);
-  assert.match(html, /src="\/pwa-install\.js"/);
-  assert.doesNotMatch(html, /navigator\.serviceWorker\.getRegistrations/);
-  assert.match(pwaInstallJs, /navigator\.serviceWorker\.register/);
+  assert.match(html, /apple-touch-icon/);
+  assert.match(html, /src="\\/pwa-install\\.js"/);
+  assert.match(pwaInstallJs, /navigator\\.serviceWorker\\.register/);
   assert.match(pwaInstallJs, /beforeinstallprompt/);
   assert.match(pwaInstallJs, /appinstalled/);
-  assert.match(pwaInstallJs, /navigator\.standalone/);
+  assert.match(pwaInstallJs, /navigator\\.standalone/);
   assert.match(pwaInstallJs, /Add to Home Screen/);
   assert.match(pwaInstallJs, /Add to Dock/);
   assert.match(pwaInstallJs, /iea-pwa-install-banner/);
-  assert.match(pwaInstallCss, /position:\s*fixed/);
+  assert.match(pwaInstallCss, /position:\\s*fixed/);
   assert.match(pwaInstallCss, /safe-area-inset-bottom/);
   assert.equal(pwaManifest.display, "standalone");
   assert.equal(pwaManifest.start_url, "/");
+  assert.equal(pwaManifest.scope, "/");
+  assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "192x192"));
+  assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "512x512"));
+  assert.match(pwaWorker, /CACHE_PREFIX/);
+  assert.match(pwaWorker, /request\\.mode === "navigate"/);
+  assert.match(pwaWorker, /key\\.startsWith\\(CACHE_PREFIX\\)/);
+  assert.match(pwaWorker, /url\\.pathname === "\\/runtime-config\\.js"/);
+  assert.doesNotMatch(pwaWorker, /api\\//i);
   assert.ok(vercel.headers.some((entry) => entry.source === "/service-worker.js" &&
     entry.headers.some((header) => header.key === "Service-Worker-Allowed" && header.value === "/")));
   assert.ok(vercel.headers.some((entry) => entry.source === "/site.webmanifest" &&
     entry.headers.some((header) => header.key === "Content-Type" && header.value === "application/manifest+json")));
-  assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "192x192"));
-  assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "512x512"));
-  assert.match(pwaWorker, /CACHE_PREFIX/);
-  assert.match(pwaWorker, /request\.mode === "navigate"/);
-  assert.match(pwaWorker, /key\.startsWith\(CACHE_PREFIX\)/);
-  assert.match(pwaWorker, /url\.pathname === "\/runtime-config\.js"/);
-  assert.match(pwaWorker, /request\.mode === "navigate"/);
 });
 
 test("hero edge gradients are isolated from pricing styles and theme toggle shares institutional_ea_theme", () => {
