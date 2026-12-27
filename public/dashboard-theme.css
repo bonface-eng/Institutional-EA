@@ -527,3 +527,12 @@ body[data-iea-route="dashboard"] nav[aria-label="Mobile Companion Navigation"],
   }
   .iea-terminal-workspace .iea-dashboard-header-status { padding-right: 52px; }
 }
+
+/* Mobile dashboard header: left menu, right bot status. */
+@media (max-width: 1023px) {
+ .iea-dashboard-menu-toggle { left: max(12px, env(safe-area-inset-left, 0px)) !important; right: auto !important; }
+ .iea-dashboard-menu-panel { left: 0 !important; right: auto !important; }
+ .iea-terminal-workspace .iea-dashboard-header-status { justify-content: flex-end; padding: 0 0 0 52px; }
+ .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] { display: flex; flex-wrap: wrap; gap: 8px; }
+ .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] button { min-height: 44px; }
+}

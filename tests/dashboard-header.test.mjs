@@ -9,5 +9,6 @@ test("dashboard exposes bot status and contextual actions", () => {
   assert.ok(bundle.includes('!m&&!ge.stopBtn.enabled&&r.jsx'));
   assert.ok(bundle.includes('!m&&ge.stopBtn.enabled&&r.jsxs'));
   for (const id of ["btn-pause-resume-engine", "btn-close-all", "btn-start-engine", "btn-stop-engine"]) assert.ok(bundle.includes(id));
-  assert.ok(css.includes('.iea-dashboard-menu-toggle { left: auto'));
+  assert.ok(css.includes('.iea-dashboard-menu-toggle { left: max(12px'));
+  assert.ok(bundle.includes('readOnlyMobile:!1,serviceStatus:le'));
 });
