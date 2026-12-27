@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/index-1dd25618.css", import.meta.url), "utf8");
 const dashboardThemeCss = await readFile(new URL("../public/dashboard-theme.css", import.meta.url), "utf8");
+const pricingComparisonCss = await readFile(new URL("../public/pricing-comparison.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const entJs = await readFile(new URL("../public/entitlements.js", import.meta.url), "utf8");
 const pricingJs = await readFile(new URL("../public/pricing-shared.js", import.meta.url), "utf8");
@@ -85,6 +86,42 @@ test("three-tier pricing model uses shared pricing-shared.js with no legacy $50/
   assert.ok(!/\$50\b/.test(html), "found bare $50 in index.html");
   assert.ok(!/\$50\b/.test(js), "found bare $50 in JS bundle");
   assert.ok(!/\$50\b/.test(pricingJs), "found bare $50 in pricing-shared.js");
+});
+
+test("landing and shared pricing comparison uses the responsive theme-aware feature matrix", () => {
+  assert.ok(html.includes('href="/pricing-comparison.css?v=20261227"'));
+  for (const required of [
+    "iea-pricing-comparison",
+    "iea-comparison-intro",
+    "iea-comparison-grid",
+    "iea-comparison-plan-head",
+    "iea-comparison-row",
+    "iea-comparison-feature",
+    "iea-comparison-value",
+    "data-plan=",
+    "Plan feature comparison",
+    "Starter allowances reset daily at 00:00 UTC",
+  ]) assert.ok(pricingJs.includes(required), "missing comparison structure: " + required);
+  for (const feature of [
+    "Trade entries per day",
+    "Live charts & market analysis",
+    "Trading dashboard & history",
+    "Built-in risk protection",
+    "Support & platform updates",
+    "3 (resets 00:00 UTC)",
+  ]) assert.ok(pricingJs.includes(feature), "missing comparison feature: " + feature);
+  for (const token of [
+    "--iea-shell-bg",
+    "--iea-shell-card",
+    "--iea-shell-card-alt",
+    "--iea-shell-border",
+    "--iea-shell-accent",
+    "--iea-shell-success",
+    "--iea-shell-muted",
+  ]) assert.ok(pricingComparisonCss.includes(token), "missing landing theme token " + token);
+  assert.ok(pricingComparisonCss.includes("@media (max-width: 760px)"));
+  assert.match(pricingComparisonCss, /prefers-reduced-motion/);
+  assert.doesNotMatch(pricingComparisonCss, /linear-gradient|radial-gradient/i);
 });
 
 test("wallet payment panel and sign-out error messages are completely removed from active web files", () => {

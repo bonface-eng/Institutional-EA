@@ -174,24 +174,39 @@
     var comparison = "";
     if (includeComparison) {
       comparison =
-        '<div class="iea-compare-wrap">' +
-          '<table class="iea-compare-table" aria-label="Plan feature comparison">' +
-            "<thead><tr><th>Feature</th><th>Free Trial (24h)</th><th>Starter ($499)</th><th>Unlimited ($999)</th></tr></thead>" +
-            "<tbody>" +
-              COMPARISON_ROWS.map(function (row) {
-                return (
-                  "<tr>" +
-                    "<td>" + esc(row[0]) + "</td>" +
-                    "<td>" + renderCell(row[1]) + "</td>" +
-                    "<td>" + renderCell(row[2]) + "</td>" +
-                    "<td>" + renderCell(row[3]) + "</td>" +
-                  "</tr>"
-                );
-              }).join("") +
-            "</tbody>" +
-          "</table>" +
-        "</div>" +
-        '<p style="text-align:center;color:var(--iea-shell-subtle,var(--iea-text-muted,#71717a));font-size:0.84rem;margin:1rem 0 0;">All paid plans are one-time purchases. Starter daily entry allowances reset at 00:00 UTC. Starter members can upgrade to Unlimited anytime by paying the $500 difference.</p>';
+        '<section class="iea-pricing-comparison" aria-labelledby="iea-comparison-title">' +
+          '<div class="iea-comparison-intro">' +
+            '<div><span class="iea-comparison-eyebrow">Choose your access</span><h2 id="iea-comparison-title">Compare every plan</h2><p>See exactly what is included before you get started.</p></div>' +
+            '<span class="iea-comparison-note">One-time plans. No recurring fees.</span>' +
+          '</div>' +
+          '<div class="iea-comparison-grid" role="table" aria-label="Plan feature comparison">' +
+            '<div class="iea-comparison-head" role="row">' +
+              '<div class="iea-comparison-feature-head" role="columnheader">Platform features</div>' +
+              '<div class="iea-comparison-plan-head" role="columnheader"><span>Free Trial</span><strong>$0</strong><small>24 hours</small></div>' +
+              '<div class="iea-comparison-plan-head" role="columnheader"><span>Starter</span><strong>$499</strong><small>One-time</small></div>' +
+              '<div class="iea-comparison-plan-head iea-comparison-plan-featured" role="columnheader"><span>Unlimited</span><strong>$999</strong><small>One-time · Full access</small></div>' +
+            '</div>' +
+            COMPARISON_ROWS.map(function (row) {
+              return (
+                '<div class="iea-comparison-row" role="row">' +
+                  '<div class="iea-comparison-feature" role="rowheader">' + esc(row[0]) + '</div>' +
+                  [1, 2, 3].map(function (index) {
+                    var value = row[index];
+                    var included = value === true;
+                    var excluded = value === false;
+                    var content = included
+                      ? '<span class="iea-comparison-check" aria-hidden="true">&#10003;</span><span class="iea-comparison-sr">Included</span>'
+                      : excluded
+                        ? '<span class="iea-comparison-cross" aria-hidden="true">&#10005;</span><span class="iea-comparison-sr">Not included</span>'
+                        : '<span class="iea-comparison-value-text">' + esc(value) + '</span>';
+                    return '<div class="iea-comparison-value" role="cell" data-plan="' + ['Free Trial', 'Starter', 'Unlimited'][index - 1] + '">' + content + '</div>';
+                  }).join('') +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<p class="iea-comparison-footnote">Starter allowances reset daily at 00:00 UTC. Upgrade from Starter to Unlimited at any time for the $500 difference.</p>' +
+        '</section>';
     }
 
     var faq = "";
