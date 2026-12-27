@@ -200,7 +200,7 @@ test("hero headline rotates through five marketing phrases every five seconds", 
   assert.doesNotMatch(html, /iea-hero-typewriter|iea-hero-word/);
   assert.doesNotMatch(premiumMotionJs, /animateHeroHeadline|iea-hero-typewriter/);
   assert.doesNotMatch(premiumMotionCss, /iea-hero-typewriter|iea-hero-word/);
-  assert.ok(html.includes('src="/hero-phrase-shuffle.js?v=20261227-1"'));
+  assert.ok(html.includes('src="/hero-phrase-shuffle.js?v=20261227-2"'));
   for (const phrase of [
     "Trade with Structure, Discipline, and Built-In Risk Protection",
     "Trade Smarter with Precision, Control, and Risk-First Protection",
