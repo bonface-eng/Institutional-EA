@@ -45,6 +45,33 @@ const ACCOUNT_ROUTE_MAP = new Map([
   ["events", { upstream: "/api/events", kind: "sse" }],
 ]);
 
+const MAX_UPSTREAM_BYTES = 4 * 1024 * 1024;
+async function readBoundedJson(response, maxBytes = MAX_UPSTREAM_BYTES) {
+  if (Number(response.headers.get("content-length")) > maxBytes) {
+    await response.body?.cancel();
+    throw new Error("UPSTREAM_RESPONSE_TOO_LARGE");
+  }
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("EMPTY_UPSTREAM_RESPONSE");
+  const chunks = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) throw new Error("UPSTREAM_RESPONSE_TOO_LARGE");
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } finally {
+    try { await reader.cancel(); } catch {}
+  }
+}
+
 const ACCOUNT_SELECT = "id,user_id,account_number,broker_name,server_name,currency,account_type,is_active,last_synced_at,created_at";
 
 function json(res, status, payload) {
@@ -173,10 +200,8 @@ async function fetchJson(url, options, timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, { ...options, signal: controller.signal, cache: "no-store" });
-    const text = await response.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = { error: "INVALID_UPSTREAM_JSON" }; }
+    const response = await fetch(url, { ...options, signal: controller.signal, cache: "no-store", redirect: "error" });
+    const data = await readBoundedJson(response);
     return { response, data };
   } finally {
     clearTimeout(timer);
@@ -262,10 +287,9 @@ async function fetchVpsJson(config, accountId, path, timeoutMs = 12000) {
       },
       signal: controller.signal,
       cache: "no-store",
+      redirect: "error",
     });
-    const raw = await response.text();
-    let data = null;
-    try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+    const data = await readBoundedJson(response);
     if (!response.ok || data === null) {
       throw new Error("VPS read-only endpoint failed with HTTP " + response.status);
     }
@@ -405,7 +429,7 @@ async function handler(req, res) {
   let config;
   const needsVps = path !== "/api/accounts" && path !== "/api/control-info";
   try { config = configFromEnv(needsVps); } catch (error) {
-    return json(res, 503, { error: "SERVER_CONFIGURATION_ERROR", message: error.message });
+    return json(res, 503, { error: "SERVER_CONFIGURATION_ERROR" });
   }
 
   let user;
@@ -501,16 +525,12 @@ async function handler(req, res) {
       },
       signal: controller.signal,
       cache: "no-store",
+      redirect: "error",
     });
 
     if (!upstream.ok) {
-      const raw = await upstream.text();
-      let detail = {};
-      try { detail = JSON.parse(raw); } catch {}
-      return json(res, upstream.status === 401 || upstream.status === 403 ? 503 : upstream.status, {
-        error: "VPS_GATEWAY_ERROR",
-        message: detail.error || "The VPS read-only gateway rejected the request",
-      });
+      try { await upstream.body?.cancel(); } catch {}
+      return json(res, 503, { error: "VPS_GATEWAY_ERROR" });
     }
 
     if (route.kind === "sse") {
@@ -518,7 +538,7 @@ async function handler(req, res) {
       return;
     }
 
-    const body = await upstream.json();
+    const body = await readBoundedJson(upstream);
     const transformed = route.kind === "json" ? body : transformBundle(route.kind, body);
     return json(res, 200, sanitize(transformed));
   } catch (error) {
@@ -534,6 +554,7 @@ async function handler(req, res) {
 }
 
 export const __testables = {
+  readBoundedJson,
   READ_ONLY,
   ACCOUNT_ROUTE_MAP,
   accountIdFromPath,

@@ -1,3 +1,7 @@
+// SECURITY: legacy gateway uses an insecure constant session cookie and lacks
+// verified user identity. Do not enable until authentication is redesigned.
+throw new Error("Legacy VPS gateway disabled: insecure session implementation. See docs/SECURITY-AUDIT.md.");
+
 const express = require("express");
 const helmet = require("helmet");
 const argon2 = require("argon2");
