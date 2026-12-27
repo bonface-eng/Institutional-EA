@@ -65,9 +65,9 @@ i.addEventListener("keydown",function(e){if(e.key==="Backspace"&&!i.value&&index
 f.addEventListener("submit",async function(e){e.preventDefault();var pin=digits.map(function(i){return i.value;}).join("");if(!/^[0-9]{4}$/.test(pin)){out.textContent="Enter all four digits.";return;}b.disabled=true;out.textContent="Verifying…";
 try{var r=await rpc("iea_account_code_redeem",{p_pin:pin,p_platform:k});if(dialog!==d||!d.isConnected)return;digits.forEach(function(i){i.value="";});if(!r.ok){out.textContent=r.reason==="rate_limited"?"Too many attempts. Try again in 15 minutes.":r.reason==="sign_in_required"?"Sign in with a confirmed account.":"Invalid, expired or mismatched code.";digits[0].focus();return;}if(grants.indexOf(k)<0)grants.push(k);close();download(k);}catch(e){out.textContent="Could not verify code. Please try again.";}finally{b.disabled=false;}});
 d.appendChild(f);d.showModal();digits[0].focus();}
-function render(){if(!panel)return;panel.replaceChildren(el("h2","Download access"));
+function render(){if(!panel)return;panel.replaceChildren(el("h2",admin?"Download codes":"Download access"));
 if(!session){note(panel,"Sign in to use an administrator-issued download code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");return;}
-if(admin){panel.appendChild(button("Download codes",issue));note(panel,"Generate a code for a confirmed user account.");}
+if(admin){note(panel,"Generate a single-use download code for a confirmed user account.");panel.appendChild(button("Generate code",issue));}
 else note(panel,"Select an available platform below to enter your four-digit download code.");
 }
 async function refresh(){var c=window.__IEA_SUPABASE_CLIENT,s=window.__IEA_SUPABASE_SESSION,t=s&&s.access_token;
