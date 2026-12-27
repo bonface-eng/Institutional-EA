@@ -7,6 +7,10 @@ test("all inline scripts parse before the landing screen boots", () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   assert.ok(scripts.length > 0);
   for (const [, attrs, body] of scripts) {
+    if (/\btype=["']application\/ld\+json["']/i.test(attrs)) {
+      assert.doesNotThrow(() => JSON.parse(body));
+      continue;
+    }
     if (/\bsrc=/.test(attrs) || !body.trim()) continue;
     assert.doesNotThrow(() => new vm.Script(body));
   }
