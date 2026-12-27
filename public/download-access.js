@@ -18,12 +18,11 @@ var f=el("form"),label=el("label","User account email"),email=el("input");email.
 var b=el("button","Generate download code");b.type="submit";b.className="iea-btn iea-btn-primary";f.appendChild(b);var out=note(f,"");
 f.addEventListener("submit",async function(e){e.preventDefault();b.disabled=true;out.textContent="Generating…";try{var r=await rpc("iea_account_code_create",{p_email:email.value.trim(),p_platform:s.value});out.textContent="Code: "+r.pin+" — "+names[r.platform]+". Expires "+new Date(r.expires_at).toLocaleString()+". Share privately with the user.";}catch(e){out.textContent="Could not generate code. Verify your admin access and the user's confirmed email.";}finally{b.disabled=false;}});
 d.appendChild(f);show(d);}
-async function download(k){if(!releases[k]||!client||!token)return;
-var files=releases,t=token;
-try{var result=await client.storage.from("iea-installers").createSignedUrl(files[k],60);
-if(token!==t)return;if(result.error||!result.data||!result.data.signedUrl)throw new Error("Download unavailable");
-var a=el("a");a.href=result.data.signedUrl;a.download="";document.body.appendChild(a);a.click();a.remove();
-}catch(e){if(token===t&&panel)note(panel,"Could not create a secure download link. Please try again.");}
+// Public GitHub release assets. PIN grants gate this UI, not direct access to public releases.
+var releaseUrls={windows:"https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/InstitutionalEA-Setup.exe",android:"https://github.com/bonface-eng/Institutional-EA/releases/download/apk/InstitutionalEA.apk"};
+function download(k){
+if(!releaseUrls[k]||!session||grants.indexOf(k)<0)return;
+var a=el("a");a.href=releaseUrls[k];a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
 }
 // PIN entry is intentionally four digits: the server issues four-digit codes.
 function pinStyles(){
@@ -44,7 +43,7 @@ dialog.iea-pin-dialog::backdrop{background:rgba(8,12,21,.83);backdrop-filter:blu
 .iea-pin-dialog .iea-pin-status{font-size:12px;line-height:1.5;color:#b7c4dc;margin:12px 0 0;min-height:18px}
 `;document.head.appendChild(style);
 }
-function promptCode(k){if(!releases[k])return;if(!session){if(panel){panel.replaceChildren(el("h2","Download access"));note(panel,"Sign in to enter your administrator-issued code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");}return;}
+function promptCode(k){if(!releaseUrls[k])return;if(!session){if(panel){panel.replaceChildren(el("h2","Download access"));note(panel,"Sign in to enter your administrator-issued code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");}return;}
 if(grants.indexOf(k)>=0){download(k);return;}
 pinStyles();
 var d=modal("4 digit code");d.className="iea-card iea-pin-dialog";
