@@ -101,3 +101,11 @@ if (!config.supabase) {
   );
 }
 console.log("Institutional EA static deployment configuration generated.");
+
+// Publish a separate output directory so repeated builds never modify the source shell.
+const { cp, rm } = await import("node:fs/promises");
+const { fingerprintDashboardAssets } = await import("./fingerprint-dashboard-assets.mjs");
+const output = new URL("../dist/", import.meta.url);
+await rm(output, { recursive: true, force: true });
+await cp(new URL("../public/", import.meta.url), output, { recursive: true });
+await fingerprintDashboardAssets(output);
