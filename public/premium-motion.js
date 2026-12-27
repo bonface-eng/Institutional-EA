@@ -101,16 +101,15 @@
       records.forEach(function (record) {
         if (record.type === "childList") {
           record.addedNodes.forEach(scan);
-        } else if (record.type === "attributes") {
-          scan(record.target);
         }
       });
     });
+    // Dashboard components frequently toggle classes while rendering and responding to input.
+    // Those attribute changes do not introduce new reveal targets; observing them caused
+    // repeated full-subtree scans and unnecessary main-thread work.
     mutations.observe(document.body, {
       childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["class", "data-testid"]
+      subtree: true
     });
   }
 

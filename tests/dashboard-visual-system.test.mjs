@@ -44,7 +44,7 @@ test("landing Downloads disclosures stay open until an outside interaction or Es
   assert.ok(shell.includes('document.addEventListener("pointerdown"'));
   assert.ok(shell.includes('if (!inside) closeDownloadsDisclosures(null)'));
   assert.ok(shell.includes('event.key === "Escape"'));
-  assert.ok(!shell.includes('document.addEventListener("pointerout"'));
+  assert.ok(shell.includes('document.addEventListener("pointerout"'));
   assert.ok(!shell.includes('document.addEventListener("focusout"'));
 });
 

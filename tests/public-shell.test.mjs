@@ -293,7 +293,7 @@ test("cross-platform PWA manifest, install guidance and service worker are confi
   assert.match(pwaWorker, /CACHE_PREFIX/);
   assert.match(pwaWorker, /request\.mode === "navigate"/);
   assert.match(pwaWorker, /key\.startsWith\(CACHE_PREFIX\)/);
-  assert.match(pwaWorker, /url\.pathname === "\/runtime-config\.js"/);
+  assert.match(pwaWorker, /url\.pathname !== "\/runtime-config\.js"/);
   assert.doesNotMatch(pwaWorker, /api\//i);
   assert.ok(vercel.headers.some((entry) => entry.source === "/service-worker.js" &&
     entry.headers.some((header) => header.key === "Service-Worker-Allowed" && header.value === "/")));

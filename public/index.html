@@ -4389,6 +4389,17 @@
         boot();
       })();
     </script>
+    <script>
+      // Keep the desktop Downloads disclosure from remaining stranded open after pointer exit.
+      document.addEventListener("pointerout", function (event) {
+        if (event.pointerType !== "mouse") return;
+        var dropdown = event.target && event.target.closest
+          ? event.target.closest("details.iea-downloads-dropdown[open]")
+          : null;
+        if (!dropdown || dropdown.contains(event.relatedTarget)) return;
+        dropdown.removeAttribute("open");
+      });
+    </script>
     <script src="/premium-motion.js?v=20261227-3" defer></script>
     <script src="/hero-phrase-shuffle.js?v=20261227-2" defer></script>
     <script src="/pwa-install.js" defer></script>

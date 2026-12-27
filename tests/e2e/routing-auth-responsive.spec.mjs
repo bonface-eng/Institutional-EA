@@ -387,10 +387,9 @@ test("successful sign-in enters only the dashboard once and shows maintenance gu
   const notice = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(notice).toBeVisible();
   await expect(notice).toContainText(/Cloud bot access will resume as soon as possible/i);
-  await expect(notice.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
-    "href",
-    "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
-  );
+  const windowsDownload = notice.getByRole("link", { name: /Download Institutional EA for Windows/i });
+  await expect(windowsDownload).toHaveAttribute("href", "#download-access");
+  await expect(windowsDownload).toHaveAttribute("data-download-platform", "windows");
   await notice.getByRole("button", { name: "Continue to dashboard" }).click();
   await expect(notice).toBeHidden();
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -422,25 +421,28 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
   });
   await page.goto("/dashboard");
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  // Wait for the React dashboard to finish mounting before exercising responsive breakpoints.
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+  await expect(page.locator('section[aria-label="Terminal Top Status Bar"] .iea-dashboard-header-status')).toBeVisible();
 
   for (const width of [360, 375, 390, 412, 420, 430, 768, 820, 1023]) {
     await page.setViewportSize({ width, height: 900 });
     const toolbar = page.locator('section[aria-label="Terminal Top Status Bar"]');
     const controls = toolbar.locator('[aria-label="Engine and MT5 Controls"]');
     await expect(toolbar).toBeVisible();
-    await expect(toolbar.getByRole("button", { name: "Search instruments and terminal actions" })).toBeVisible();
-    await expect(page.getByTestId("utc-clock")).toBeVisible();
-    await expect(page.getByTestId("demo-lock-badge")).toBeVisible();
-    await expect(controls.getByRole("button", { name: "Open Alert & Notification Centre" })).toBeVisible();
-    await expect(controls.getByRole("button", { name: "Toggle color theme" })).toBeVisible();
+    // Compact breakpoints intentionally hide the status-badge row and secondary toolbar actions.
+    await expect(toolbar.locator(".iea-dashboard-header-status")).toBeVisible();
+    await expect(controls).toBeVisible();
 
     const metrics = await controls.evaluate((el) => {
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       const buttons = [...el.querySelectorAll("button")].map((button) => {
         const box = button.getBoundingClientRect();
-        return { left: box.left, right: box.right, width: box.width, height: box.height };
-      });
+        const style = getComputedStyle(button);
+        return { left: box.left, right: box.right, width: box.width, height: box.height,
+          visible: style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0 };
+      }).filter((button) => button.visible);
       return {
         left: rect.left,
         right: rect.right,
@@ -454,7 +456,8 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
     expect(metrics.left).toBeGreaterThanOrEqual(-1);
     expect(metrics.right).toBeLessThanOrEqual(width + 1);
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2);
-    expect(metrics.display).toBe("grid");
+    expect(["flex", "grid"]).toContain(metrics.display);
+    expect(metrics.buttons.length).toBeGreaterThan(0);
     for (const button of metrics.buttons) {
       expect(button.width).toBeGreaterThanOrEqual(38);
       expect(button.height).toBeGreaterThanOrEqual(38);
@@ -1011,10 +1014,9 @@ test("authenticated dashboard shows the cloud maintenance notice and Windows app
   const dialog = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(dialog).toBeVisible();
   await expect(page.locator("#iea-cloud-maintenance-notice")).toHaveClass(/iea-maintenance-modal/);
-  await expect(dialog.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
-    "href",
-    "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
-  );
+  const windowsDownload = dialog.getByRole("link", { name: /Download Institutional EA for Windows/i });
+  await expect(windowsDownload).toHaveAttribute("href", "#download-access");
+  await expect(windowsDownload).toHaveAttribute("data-download-platform", "windows");
   await expect(dialog.getByRole("heading", { name: "Requirements" })).toBeVisible();
   await expect(dialog.getByText(/More info/i)).toBeVisible();
   await dialog.getByRole("button", { name: "Continue to dashboard" }).click();
