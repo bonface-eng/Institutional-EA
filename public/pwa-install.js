@@ -6,9 +6,9 @@
     return installed || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   }
   function isPublicPage() {
-    var path = window.location.pathname.replace(/\\/+$/, "") || "/";
+    var path = window.location.pathname.replace(/\/+$/, "") || "/";
     return document.body && document.body.classList.contains("iea-mode-public") &&
-      !/^\\/(?:dashboard|sign-in|sign-up|forgot-password|reset-password|auth)(?:\\/|$)/.test(path);
+      !/^\/(?:dashboard|sign-in|sign-up|forgot-password|reset-password|auth)(?:\/|$)/.test(path);
   }
   function setVisible(visible) {
     if (!banner) return;
