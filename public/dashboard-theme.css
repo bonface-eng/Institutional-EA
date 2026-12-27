@@ -519,3 +519,11 @@ body[data-iea-route="dashboard"] nav[aria-label="Mobile Companion Navigation"],
   .iea-dashboard-menu-toggle { left: auto !important; right: max(12px, env(safe-area-inset-right, 0px)); }
   .iea-dashboard-menu-panel { left: auto !important; right: 0 !important; }
 }
+
+@media (max-width: 1023px) {
+  body.iea-mode-dashboard .iea-main-panel > main,
+  body[data-iea-route="dashboard"] .iea-main-panel > main {
+    padding-top: max(12px, env(safe-area-inset-top, 0px)) !important;
+  }
+  .iea-terminal-workspace .iea-dashboard-header-status { padding-right: 52px; }
+}
