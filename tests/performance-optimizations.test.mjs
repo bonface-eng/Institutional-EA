@@ -13,7 +13,7 @@ test("service worker only handles same-origin public static assets", () => {
 });
 
 test("versioned static assets are served from cache while revalidating in background", () => {
-  assert.match(worker, /CACHE_NAME = CACHE_PREFIX \\+ "v2"/);
+  assert.match(worker, /CACHE_NAME = CACHE_PREFIX \+ "v2"/);
   assert.match(worker, /const versioned = url\.searchParams\.has\("v"\)/);
   assert.match(worker, /if \(versioned && cached\)/);
   assert.match(worker, /event\.waitUntil\(refreshPromise\.then\(\(\) => undefined\)\)/);
