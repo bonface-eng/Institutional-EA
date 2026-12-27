@@ -12,6 +12,7 @@ const pwaInstallJs = await readFile(new URL("../public/pwa-install.js", import.m
 const pwaInstallCss = await readFile(new URL("../public/pwa-install.css", import.meta.url), "utf8");
 const premiumMotionJs = await readFile(new URL("../public/premium-motion.js", import.meta.url), "utf8");
 const premiumMotionCss = await readFile(new URL("../public/premium-motion.css", import.meta.url), "utf8");
+const heroPhraseJs = await readFile(new URL("../public/hero-phrase-shuffle.js", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const entJs = await readFile(new URL("../public/entitlements.js", import.meta.url), "utf8");
 const pricingJs = await readFile(new URL("../public/pricing-shared.js", import.meta.url), "utf8");
@@ -193,21 +194,24 @@ test("hero preserves its original appearance with a bottom-only background fade"
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
 });
 
-test("hero headline reveals words sequentially in a smooth repeating typewriter loop", () => {
-  assert.match(html, /<h1 class="iea-hero-typewriter" aria-label="Trade with Structure, Discipline, and Built-In Risk Protection">/);
-  assert.match(html, /class="iea-hero-typewriter-visual" aria-hidden="true"/);
-  assert.equal((html.match(/class="iea-hero-word"/g) || []).length, 8, "all eight headline words must animate independently");
-  assert.match(premiumMotionJs, /function animateHeroHeadline\(headline\)/);
-  assert.match(premiumMotionJs, /duration:\s*520/);
-  assert.match(premiumMotionJs, /await wait\(110\)/);
-  assert.match(premiumMotionJs, /await wait\(2200\)/);
-  assert.match(premiumMotionJs, /duration:\s*460/);
-  assert.match(premiumMotionJs, /document\.body\.classList\.contains\("iea-mode-public"\)/);
-  assert.match(premiumMotionJs, /motionPreference && motionPreference\.matches/);
-  assert.match(premiumMotionCss, /\.iea-hero-typewriter \.iea-hero-word/);
-  assert.match(premiumMotionCss, /prefers-reduced-motion:\s*reduce/);
-  assert.match(html, /premium-motion\.css\?v=20261227-2/);
-  assert.match(html, /premium-motion\.js\?v=20261227-2/);
+test("hero headline rotates through five marketing phrases every three seconds", () => {
+  assert.match(html, /<h1 class="iea-hero-phrase-shuffle" data-iea-hero-shuffle>/);
+  assert.match(html, /<span class="iea-hero-phrase" aria-live="off">Trade with Structure, Discipline, and Built-In Risk Protection<\\/span>/);
+  assert.doesNotMatch(html, /iea-hero-typewriter|iea-hero-word/);
+  assert.doesNotMatch(premiumMotionJs, /animateHeroHeadline|iea-hero-typewriter/);
+  assert.doesNotMatch(premiumMotionCss, /iea-hero-typewriter|iea-hero-word/);
+  assert.match(html, /hero-phrase-shuffle\\.js\\?v=20261227-1/);
+  assert.match(heroPhraseJs, /var phrases = \\[([\\s\\S]*?)\\]/);
+  assert.match(heroPhraseJs, /Trade with Structure, Discipline, and Built-In Risk Protection/);
+  assert.match(heroPhraseJs, /Trade Smarter with Precision, Control, and Risk-First Protection/);
+  assert.match(heroPhraseJs, /Bring Institutional Discipline to Every Trading Decision/);
+  assert.match(heroPhraseJs, /Navigate the Markets with Clarity, Confidence, and Control/);
+  assert.match(heroPhraseJs, /Build Consistency with Structured Strategies and Intelligent Risk Management/);
+  assert.match(heroPhraseJs, /window\\.setTimeout\\(function \\(\\) \\{[\\s\\S]*?\\}, 3000\\)/);
+  assert.match(heroPhraseJs, /next === current/);
+  assert.match(heroPhraseJs, /prefers-reduced-motion/);
+  assert.match(premiumMotionCss, /\\.iea-hero-phrase\\.is-changing/);
+  assert.match(premiumMotionCss, /transition: opacity 380ms ease/);
 });
 
 test("all asset references in index.html are root-relative for nested routes", () => {
