@@ -72,7 +72,9 @@ async function readBoundedJson(response, maxBytes = MAX_UPSTREAM_BYTES) {
   }
 }
 
-const ACCOUNT_SELECT = "id,user_id,account_number,broker_name,server_name,currency,account_type,is_active,last_synced_at,created_at";
+// Existing installations use both legacy and current column names. Fetch only
+// through the caller’s RLS context; expose an explicit safe projection below.
+const ACCOUNT_SELECT = "*";
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -173,7 +175,7 @@ function applyCors(req, res) {
     res.setHeader("Vary", "Origin");
   }
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Cache-Control, Pragma, Accept");
   res.setHeader("Access-Control-Max-Age", "600");
 }
 
@@ -242,17 +244,21 @@ async function getOwnedAccounts(config, accessToken, userId) {
 
 function filterOwnedActiveAccounts(rows, userId) {
   return rows
-    .filter((row) => row && row.user_id === userId && Number(row.is_active) === 1)
+    .filter((row) => row && row.user_id === userId && (
+      row.is_active !== undefined && row.is_active !== null
+        ? row.is_active === true || row.is_active === 1 || row.is_active === "1"
+        : ["configured", "connecting", "synced"].includes(String(row.account_status || "").toLowerCase())
+    ))
     .map(normalizeTradingAccount);
 }
 
 function normalizeTradingAccount(row) {
   return {
     ...row,
-    broker_name: row.broker_name ?? null,
-    server_name: row.server_name ?? null,
-    currency: row.currency ?? "USD",
-    last_synced_at: row.last_synced_at ?? null,
+    broker_name: row.broker_name ?? row.broker ?? null,
+    server_name: row.server_name ?? row.broker_server ?? null,
+    currency: row.currency ?? row.account_currency ?? null,
+    last_synced_at: row.last_synced_at ?? row.last_sync ?? null,
   };
 }
 
