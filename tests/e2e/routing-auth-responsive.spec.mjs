@@ -387,10 +387,9 @@ test("successful sign-in enters only the dashboard once and shows maintenance gu
   const notice = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(notice).toBeVisible();
   await expect(notice).toContainText(/Cloud bot access will resume as soon as possible/i);
-  await expect(notice.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
-    "href",
-    "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
-  );
+  const windowsDownload = notice.getByRole("link", { name: /Download Institutional EA for Windows/i });
+  await expect(windowsDownload).toHaveAttribute("href", "#download-access");
+  await expect(windowsDownload).toHaveAttribute("data-download-platform", "windows");
   await notice.getByRole("button", { name: "Continue to dashboard" }).click();
   await expect(notice).toBeHidden();
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -422,6 +421,11 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
   });
   await page.goto("/dashboard");
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  // Wait for the React dashboard to finish mounting before exercising responsive breakpoints.
+  await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
+  await expect(page.locator('section[aria-label="Terminal Top Status Bar"]').getByRole("button", {
+    name: "Search instruments and terminal actions",
+  })).toBeVisible();
 
   for (const width of [360, 375, 390, 412, 420, 430, 768, 820, 1023]) {
     await page.setViewportSize({ width, height: 900 });
@@ -1011,10 +1015,9 @@ test("authenticated dashboard shows the cloud maintenance notice and Windows app
   const dialog = page.getByRole("dialog", { name: /Cloud services are temporarily under maintenance/i });
   await expect(dialog).toBeVisible();
   await expect(page.locator("#iea-cloud-maintenance-notice")).toHaveClass(/iea-maintenance-modal/);
-  await expect(dialog.getByRole("link", { name: /Download Institutional EA for Windows/i })).toHaveAttribute(
-    "href",
-    "https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/Institutional.EA.exe"
-  );
+  const windowsDownload = dialog.getByRole("link", { name: /Download Institutional EA for Windows/i });
+  await expect(windowsDownload).toHaveAttribute("href", "#download-access");
+  await expect(windowsDownload).toHaveAttribute("data-download-platform", "windows");
   await expect(dialog.getByRole("heading", { name: "Requirements" })).toBeVisible();
   await expect(dialog.getByText(/More info/i)).toBeVisible();
   await dialog.getByRole("button", { name: "Continue to dashboard" }).click();
