@@ -101,12 +101,12 @@ if(entry&&entry.isConnected&&entry.parentNode===nav)return;
 if(entry)entry.remove();
 var settings=nav.querySelector('button[aria-label="Settings"]');
 var signout=nav.querySelector('[data-testid="sidebar-sign-out-button"]');
-entry=button("Download codes",issue);entry.setAttribute("aria-label","Download codes");entry.title="Download codes";entry.dataset.testid="sidebar-download-codes-button";
+entry=button("Generate code",issue);entry.setAttribute("aria-label","Generate code");entry.title="Generate code";entry.dataset.testid="sidebar-download-codes-button";
 entry.className=settings?settings.className:"group w-full h-10 px-3 rounded-[11px] flex items-center text-iea-textSecondary";
 entry.textContent="";
 var icon=el("span");icon.setAttribute("aria-hidden","true");icon.style.cssText="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px";
 icon.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/></svg>';
-entry.appendChild(icon);var label=el("span","Download codes");label.className="iea-sidebar-label";label.style.marginLeft="10px";entry.appendChild(label);
+entry.appendChild(icon);var label=el("span","Generate code");label.className="iea-sidebar-label";label.style.marginLeft="10px";entry.appendChild(label);
 var anchor=settings||signout;var parent=anchor&&anchor.parentNode;if(parent)parent.insertBefore(entry,anchor.nextSibling);else nav.appendChild(entry);
 }
 function watch(){var p=document.getElementById("iea-download-access-panel");if(p!==last){last=p;panel=p;render();}refresh();sidebar();}
