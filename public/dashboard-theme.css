@@ -536,3 +536,26 @@ body[data-iea-route="dashboard"] nav[aria-label="Mobile Companion Navigation"],
  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] { display: flex; flex-wrap: wrap; gap: 8px; }
  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] button { min-height: 44px; }
 }
+
+/* KPI summary: four equal desktop cards, two columns on small screens. */
+section[aria-label="Account and Risk Key Performance Indicators"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@media (min-width: 1024px) {
+  section[aria-label="Account and Risk Key Performance Indicators"] { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+.iea-help-nav { width:100%; min-height:40px; border-radius:11px; color:var(--iea-text-secondary, inherit); text-align:center; }
+.iea-help-nav:hover { background:var(--iea-hover-bg, rgba(128,128,128,.15)); }
+[data-testid="short-form-glossary"] { display:none !important; }
+#iea-help-glossary { width:min(640px, 92vw); max-height:85vh; overflow:auto; border:1px solid #64748b; border-radius:16px; padding:24px; background:Canvas; color:CanvasText; }
+#iea-help-glossary::backdrop { background:rgba(0,0,0,.65); }
+#iea-help-glossary h2 { display:inline-block; font-size:1.25rem; font-weight:700; }
+#iea-help-glossary button { float:right; border:1px solid currentColor; border-radius:8px; padding:5px 12px; }
+#iea-help-glossary input { display:block; width:100%; border:1px solid #64748b; border-radius:8px; padding:10px; margin:16px 0; background:Canvas; color:CanvasText; }
+.iea-glossary-list { display:grid; gap:8px; }
+.iea-glossary-term { display:grid; grid-template-columns:minmax(70px,1fr) 3fr; gap:12px; padding:8px; border-bottom:1px solid #64748b55; }
+#iea-display-settings h3 { font-weight:700; }
+#iea-display-settings p { font-size:.8rem; opacity:.8; }
+.iea-pref-row { display:flex; align-items:center; gap:10px; padding:8px 0; cursor:pointer; }
+#iea-display-settings button { border:1px solid #64748b; padding:6px 12px; border-radius:8px; }
+.iea-compact section[aria-label="Account and Risk Key Performance Indicators"] { gap:8px; }
+.iea-compact section[aria-label="Account and Risk Key Performance Indicators"] .iea-card { padding:12px; }
+.iea-reduced-motion *, .iea-reduced-motion *::before, .iea-reduced-motion *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
