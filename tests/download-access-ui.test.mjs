@@ -30,7 +30,7 @@ test("four-digit verification dialog follows the active dashboard theme", () => 
 
 test("desktop sidebar download action is inserted immediately after Settings", () => {
   assert.match(source, /var settings=nav\.querySelector\('button\[aria-label="Settings"\]'\)/);
-  assert.match(source, /parent\.insertBefore\(entry,anchor\.nextSibling\)/);
+  assert.match(source, /targetParent\.insertBefore\(entry,anchor\.nextSibling\)/);
 });
 
 test("single-use account code creation and redemption remain connected", () => {
@@ -38,4 +38,12 @@ test("single-use account code creation and redemption remain connected", () => {
   assert.match(source, /iea_account_code_redeem/);
   assert.match(source, /iea_download_status/);
   assert.match(source, /if\(grants\.indexOf\(k\)<0\)grants\.push\(k\)/);
+});
+
+test("sidebar reconciliation uses the nested insertion parent and coalesces DOM changes", () => {
+  assert.ok(source.includes("entry.parentNode===targetParent"));
+  assert.ok(source.includes("anchor.nextSibling===entry"));
+  assert.ok(!source.includes("entry.parentNode===nav"));
+  assert.ok(source.includes("window.requestAnimationFrame"));
+  assert.ok(source.includes("containsTarget(n,sidebarSelector)"));
 });
