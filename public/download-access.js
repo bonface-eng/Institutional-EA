@@ -10,14 +10,13 @@ function note(parent,t){var p=el("p",t);p.setAttribute("role","status");parent.a
 function link(parent,t,href){var a=el("a",t);a.href=href;parent.appendChild(a);}
 async function rpc(n,args){var r=await client.rpc(n,args||{});if(r.error)throw r.error;return r.data;}
 function close(){if(dialog){var d=dialog;dialog=null;d.remove();}}
-function modal(title){close();var d=el("dialog");dialog=d;d.className="iea-card";d.style.cssText="max-width:440px;width:90%;margin:auto;padding:24px;color:var(--iea-shell-text,#fafafa);background:var(--iea-shell-card,#0a0a0a);border:1px solid var(--iea-shell-border,#333);border-radius:16px;z-index:10000";d.appendChild(el("h2",title));d.addEventListener("close",function(){if(dialog===d)close();});document.body.appendChild(d);return d;}
-function show(d){d.appendChild(button("Cancel",close));d.showModal();}
+function modal(title){close();var d=el("dialog");dialog=d;d.className="iea-card";d.style.cssText="box-sizing:border-box;max-width:440px;width:min(440px,calc(100vw - 32px));margin:auto;padding:28px 24px 24px;color:var(--iea-text-primary,CanvasText);background:var(--iea-surface-card,Canvas);border:1px solid var(--iea-border-default,currentColor);border-radius:18px;z-index:10000;position:relative";if(title){var h=el("h2",title);h.style.cssText="margin:0 42px 18px 0;font-size:20px;font-weight:650";d.appendChild(h);}var x=el("button","×");x.type="button";x.className="iea-pin-close";x.setAttribute("aria-label","Close download code dialog");x.style.cssText="position:absolute;right:12px;top:12px;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--iea-border-default,currentColor);border-radius:50%;background:var(--iea-surface-card-alt,Canvas);color:var(--iea-text-primary,CanvasText);font-size:23px;line-height:1;cursor:pointer";x.addEventListener("click",close);d.appendChild(x);d.addEventListener("close",function(){if(dialog===d)close();});document.body.appendChild(d);return d;}
 function platformSelect(){var s=el("select");s.setAttribute("aria-label","Platform");s.className="iea-input";Object.keys(releases).forEach(function(k){var o=el("option",names[k]);o.value=k;s.appendChild(o);});return s;}
-function issue(){if(!admin)return;var d=modal("Download codes");d.appendChild(el("p","Generate a single-use four-digit code for a confirmed user account. Codes expire after 24 hours."));
+function issue(){if(!admin)return;var d=modal(null);
 var f=el("form"),label=el("label","User account email"),email=el("input");email.type="email";email.required=true;email.placeholder="user@example.com";email.className="iea-input";label.appendChild(email);f.appendChild(label);var s=platformSelect();f.appendChild(s);
 var b=el("button","Generate download code");b.type="submit";b.className="iea-btn iea-btn-primary";f.appendChild(b);var out=note(f,"");
 f.addEventListener("submit",async function(e){e.preventDefault();b.disabled=true;out.textContent="Generating…";try{var r=await rpc("iea_account_code_create",{p_email:email.value.trim(),p_platform:s.value});out.textContent="Code: "+r.pin+" — "+names[r.platform]+". Expires "+new Date(r.expires_at).toLocaleString()+". Share privately with the user.";}catch(e){out.textContent="Could not generate code. Verify your admin access and the user's confirmed email.";}finally{b.disabled=false;}});
-d.appendChild(f);show(d);}
+d.appendChild(f);d.showModal();}
 // Public GitHub release assets. PIN grants gate this UI, not direct access to public releases.
 var releaseUrls={windows:"https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/InstitutionalEA-Setup.exe",android:"https://github.com/bonface-eng/Institutional-EA/releases/download/apk/InstitutionalEA.apk"};
 function download(k){
@@ -28,19 +27,21 @@ var a=el("a");a.href=releaseUrls[k];a.rel="noopener";document.body.appendChild(a
 function pinStyles(){
 if(document.getElementById("iea-pin-styles"))return;
 var style=el("style");style.id="iea-pin-styles";style.textContent=`
-dialog.iea-pin-dialog{box-sizing:border-box;width:min(380px,calc(100vw - 32px))!important;max-width:380px!important;padding:30px 24px 26px!important;border:1px solid #263047!important;border-radius:22px!important;background:radial-gradient(ellipse at 82% 27%,#192441 0%,transparent 43%),linear-gradient(155deg,#141d30,#0b101c 65%,#101624)!important;color:#f4f6ff!important;box-shadow:0 24px 90px #0009,0 0 55px #263b652e!important;text-align:center;overflow:visible}
-dialog.iea-pin-dialog::backdrop{background:rgba(8,12,21,.83);backdrop-filter:blur(5px)}
-.iea-pin-dialog .iea-pin-close{position:absolute;right:13px;top:13px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #35405a;border-radius:50%;background:#172034;color:#c9d3e9;font-size:22px;line-height:1;cursor:pointer}
-.iea-pin-dialog .iea-pin-close:hover{background:#293650;color:white}
-.iea-pin-dialog .iea-pin-art{width:150px;height:155px;margin:6px auto 18px;display:block;filter:drop-shadow(0 12px 18px #0008)}
-.iea-pin-dialog h2{font-size:25px;letter-spacing:-.045em;line-height:1.2;margin:0 0 9px;color:#fff}
-.iea-pin-dialog .iea-pin-description{font-size:13px;line-height:1.55;color:#a4aec3;margin:0 auto 22px;max-width:275px}
+dialog.iea-pin-dialog{box-sizing:border-box;width:min(400px,calc(100vw - 32px))!important;max-width:400px!important;padding:30px 24px 26px!important;border:1px solid var(--iea-border-default,currentColor)!important;border-radius:20px!important;background:var(--iea-surface-card,Canvas)!important;color:var(--iea-text-primary,CanvasText)!important;box-shadow:0 24px 80px var(--iea-card-shadow,rgba(0,0,0,.22))!important;text-align:center;overflow:visible}
+dialog.iea-pin-dialog::backdrop{background:var(--overlay-bg,rgba(0,0,0,.62));backdrop-filter:blur(5px)}
+.iea-pin-dialog .iea-pin-close{position:absolute;right:13px;top:13px;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--iea-border-default,currentColor);border-radius:50%;background:var(--iea-surface-card-alt,Canvas);color:var(--iea-text-primary,CanvasText);font-size:23px;line-height:1;cursor:pointer}
+.iea-pin-dialog .iea-pin-close:hover{background:var(--iea-hover-bg,rgba(128,128,128,.12))}
+.iea-pin-dialog .iea-pin-art{width:132px;height:138px;margin:6px auto 16px;display:block;filter:drop-shadow(0 10px 16px rgba(0,0,0,.18))}
+.iea-pin-dialog h2{font-size:25px;letter-spacing:-.045em;line-height:1.2;margin:0 0 9px;color:var(--iea-text-primary,CanvasText)}
+.iea-pin-dialog .iea-pin-description{font-size:13px;line-height:1.55;color:var(--iea-text-secondary,GrayText);margin:0 auto 22px;max-width:290px}
 .iea-pin-dialog .iea-pin-slots{display:flex;justify-content:center;gap:9px;margin:0 0 14px}
-.iea-pin-dialog .iea-pin-digit{box-sizing:border-box;width:49px;min-width:0;height:54px;padding:0;text-align:center;border:1px solid #34425d;border-radius:12px;background:linear-gradient(150deg,#1a2740,#10192a);color:#fff;font:600 23px/1 system-ui;box-shadow:inset 0 1px 3px #ffffff0d;outline:none}
-.iea-pin-dialog .iea-pin-digit:focus{border-color:#a3b7e5;box-shadow:0 0 0 2px #8196c533}
-.iea-pin-dialog .iea-pin-submit{width:100%;border:1px solid #405274;border-radius:11px;background:#223451;color:#fff;padding:11px;font-weight:600;cursor:pointer}
+.iea-pin-dialog .iea-pin-digit{box-sizing:border-box;width:49px;min-width:0;height:54px;padding:0;text-align:center;border:1px solid var(--iea-border-default,currentColor);border-radius:12px;background:var(--iea-surface-inset,Canvas);color:var(--iea-text-primary,CanvasText);font:600 23px/1 system-ui;box-shadow:inset 0 1px 3px rgba(128,128,128,.08);outline:none}
+.iea-pin-dialog .iea-pin-digit:focus{border-color:var(--iea-accent-primary,currentColor);box-shadow:0 0 0 3px var(--iea-accent-primary-soft,rgba(37,99,235,.15))}
+.iea-pin-dialog .iea-pin-submit{width:100%;border:1px solid var(--iea-accent-primary,currentColor);border-radius:11px;background:var(--iea-accent-primary,#2563eb);color:var(--iea-accent-on-primary,#fff);padding:12px;font-weight:650;cursor:pointer}
 .iea-pin-dialog .iea-pin-submit:disabled{opacity:.55;cursor:wait}
-.iea-pin-dialog .iea-pin-status{font-size:12px;line-height:1.5;color:#b7c4dc;margin:12px 0 0;min-height:18px}
+.iea-pin-dialog .iea-pin-status{font-size:12px;line-height:1.5;color:var(--iea-text-secondary,GrayText);margin:12px 0 0;min-height:18px}
+.iea-download-generate{display:flex;align-items:center;justify-content:center;min-width:220px;max-width:100%;margin:0 auto;padding:13px 28px!important;text-align:center}
+#iea-download-access-panel:has(.iea-download-generate){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 `;document.head.appendChild(style);
 }
 function promptCode(k){if(!releaseUrls[k])return;if(!session){if(panel){panel.replaceChildren(el("h2","Download access"));note(panel,"Sign in to enter your administrator-issued code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");}return;}
@@ -48,7 +49,7 @@ if(grants.indexOf(k)>=0){download(k);return;}
 pinStyles();
 var d=modal("4 digit code");d.className="iea-card iea-pin-dialog";
 var heading=d.firstChild;heading.id="iea-pin-title";d.setAttribute("aria-labelledby",heading.id);
-var x=el("button","×");x.type="button";x.className="iea-pin-close";x.setAttribute("aria-label","Close PIN entry");x.addEventListener("click",close);d.appendChild(x);
+
 var art=el("div");art.className="iea-pin-art";art.setAttribute("aria-hidden","true");
 // Decorative metallic padlock, matching the dark reference artwork.
 art.innerHTML='<svg viewBox="0 0 150 155" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="iea-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0e8f8"/><stop offset=".22" stop-color="#58677d"/><stop offset=".48" stop-color="#111824"/><stop offset=".7" stop-color="#8795aa"/><stop offset="1" stop-color="#202b3e"/></linearGradient><linearGradient id="iea-body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#465064"/><stop offset=".32" stop-color="#202838"/><stop offset=".75" stop-color="#0b101b"/><stop offset="1" stop-color="#101726"/></linearGradient><linearGradient id="iea-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#0e1524" stop-opacity="0"/><stop offset="1" stop-color="#0e1524" stop-opacity=".9"/></linearGradient></defs><path d="M35 79V53a40 40 0 0 1 80 0v26" fill="none" stroke="#080d16" stroke-width="15"/><path d="M35 79V53a40 40 0 0 1 80 0v26" fill="none" stroke="url(#iea-metal)" stroke-width="10"/><path d="M39 76V53a36 36 0 0 1 72 0v23" fill="none" stroke="#a2b0c4" stroke-opacity=".55" stroke-width="1.5"/><rect x="9" y="75" width="132" height="76" rx="5" fill="url(#iea-body)" stroke="#536077" stroke-width="1"/><path d="M12 78h126" stroke="#a4b1c4" stroke-opacity=".5"/><path d="M75 102l8 5v10l-8 5-8-5v-10z" fill="#080d16" stroke="#303b50" stroke-width="2"/><rect x="0" y="75" width="150" height="80" fill="url(#iea-fade)"/></svg>';
@@ -66,7 +67,7 @@ try{var r=await rpc("iea_account_code_redeem",{p_pin:pin,p_platform:k});if(dialo
 d.appendChild(f);d.showModal();digits[0].focus();}
 function render(){if(!panel)return;panel.replaceChildren(el("h2",admin?"Download codes":"Download access"));
 if(!session){note(panel,"Sign in to use an administrator-issued download code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");return;}
-if(admin){note(panel,"Generate a single-use download code for a confirmed user account.");panel.appendChild(button("Generate code",issue));}
+if(admin){var generate=button("Generate code",issue);generate.className+=" iea-download-generate";panel.appendChild(generate);}
 else note(panel,"Select an available platform below to enter your four-digit download code.");
 }
 async function refresh(){var c=window.__IEA_SUPABASE_CLIENT,s=window.__IEA_SUPABASE_SESSION,t=s&&s.access_token;
@@ -91,7 +92,7 @@ entry.textContent="";
 var icon=el("span");icon.setAttribute("aria-hidden","true");icon.style.cssText="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px";
 icon.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/></svg>';
 entry.appendChild(icon);var label=el("span","Download codes");label.className="iea-sidebar-label";label.style.marginLeft="10px";entry.appendChild(label);
-var before=settings||signout;if(before&&before.parentNode===nav)nav.insertBefore(entry,before);else nav.appendChild(entry);
+var anchor=settings||signout;var parent=anchor&&anchor.parentNode;if(parent)parent.insertBefore(entry,anchor.nextSibling);else nav.appendChild(entry);
 }
 function watch(){var p=document.getElementById("iea-download-access-panel");if(p!==last){last=p;panel=p;render();}refresh();sidebar();}
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-download-platform]");if(!a)return;e.preventDefault();promptCode(a.dataset.downloadPlatform);});
