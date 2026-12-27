@@ -8,6 +8,22 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/learn",
+      "destination": "/learn/index.html"
+    },
+    {
+      "source": "/learn/forex-expert-advisors",
+      "destination": "/learn/forex-expert-advisors.html"
+    },
+    {
+      "source": "/learn/automated-trading-risk",
+      "destination": "/learn/automated-trading-risk.html"
+    },
+    {
+      "source": "/learn/mt5-trading-monitoring",
+      "destination": "/learn/mt5-trading-monitoring.html"
+    },
+    {
       "source": "/sign-in",
       "destination": "/index.html"
     },
