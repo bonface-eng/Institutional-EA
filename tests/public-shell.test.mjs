@@ -394,7 +394,7 @@ test("no broken legacy inline scripts or malformed CSS remain", () => {
 
 test("Vercel disables cleanUrls conflict and rewrites SPA routes cleanly without breaking API/assets", () => {
   assert.equal(vercel.buildCommand, "npm run build");
-  assert.equal(vercel.outputDirectory, "public");
+  assert.equal(vercel.outputDirectory, "dist");
   assert.equal(vercel.cleanUrls, false);
   assert.equal(vercel.trailingSlash, false);
 
