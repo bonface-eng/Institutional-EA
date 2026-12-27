@@ -37,3 +37,9 @@ test("dashboard runtime stays dormant until an authenticated dashboard route is 
   assert.match(bundle, /if\(!dashboardActive\)return null;return r\.jsxs\("div"/);
   assert.match(bundle, /\},\[dashboardActive,Ye,ei,Pt,Yt\]\)/);
 });
+
+
+test("deferred dashboard mounting preserves the native Electron workspace", () => {
+  assert.match(bundle, /return !window\.__IEA_WEB_MODE__\|\|\(active&&!!window\.__IEA_SUPABASE_SESSION\)/);
+  assert.match(bundle, /setDashboardActive\(!window\.__IEA_WEB_MODE__\|\|\(active&&!!window\.__IEA_SUPABASE_SESSION\)\)/);
+});
