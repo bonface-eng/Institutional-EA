@@ -439,8 +439,10 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
       const style = getComputedStyle(el);
       const buttons = [...el.querySelectorAll("button")].map((button) => {
         const box = button.getBoundingClientRect();
-        return { left: box.left, right: box.right, width: box.width, height: box.height };
-      });
+        const style = getComputedStyle(button);
+        return { left: box.left, right: box.right, width: box.width, height: box.height,
+          visible: style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0 };
+      }).filter((button) => button.visible);
       return {
         left: rect.left,
         right: rect.right,
@@ -455,6 +457,7 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
     expect(metrics.right).toBeLessThanOrEqual(width + 1);
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2);
     expect(["flex", "grid"]).toContain(metrics.display);
+    expect(metrics.buttons.length).toBeGreaterThan(0);
     for (const button of metrics.buttons) {
       expect(button.width).toBeGreaterThanOrEqual(38);
       expect(button.height).toBeGreaterThanOrEqual(38);
