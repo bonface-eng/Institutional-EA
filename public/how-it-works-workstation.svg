@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 624" role="img" aria-labelledby="title">
 <title id="title">Animated trading workstation illustration</title>
+<style> @media (prefers-reduced-motion: no-preference) { .chart-line { animation: draw 5.2s linear infinite; } } @keyframes draw { 0% { stroke-dasharray: 0 300; } 65%, 100% { stroke-dasharray: 300 0; } } </style>
 <defs>
  <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#273443"/><stop offset="1" stop-color="#111820"/></linearGradient>
  <pattern id="grid" width="20" height="18" patternUnits="userSpaceOnUse"><path d="M20 0H0V18" fill="none" stroke="#728297" stroke-opacity=".25"/></pattern>
- <g id="monitor"><rect width="176" height="126" rx="5" fill="#11151c"/><rect x="6" y="6" width="164" height="112" rx="2" fill="url(#screen)"/><rect x="6" y="6" width="164" height="112" fill="url(#grid)"/><path d="M14 17h37m-37 6h20" stroke="#8a9aaa" stroke-width="2"/><path d="M10 88l15-13 12 7 15-23 14 9 14-19 12 7 15-18 12 8 14-17 13 8 15-18" fill="none" stroke="#43c59e" stroke-width="2.5" stroke-linejoin="round"><animate attributeName="stroke-dasharray" values="0 300;300 0;300 0" dur="5.2s" repeatCount="indefinite"/></path><path d="M12 105h150" stroke="#718096" opacity=".5"/></g>
+ <g id="monitor"><rect width="176" height="126" rx="5" fill="#11151c"/><rect x="6" y="6" width="164" height="112" rx="2" fill="url(#screen)"/><rect x="6" y="6" width="164" height="112" fill="url(#grid)"/><path d="M14 17h37m-37 6h20" stroke="#8a9aaa" stroke-width="2"/><path class="chart-line" d="M10 88l15-13 12 7 15-23 14 9 14-19 12 7 15-18 12 8 14-17 13 8 15-18" fill="none" stroke="#43c59e" stroke-width="2.5" stroke-linejoin="round"></path><path d="M12 105h150" stroke="#718096" opacity=".5"/></g>
 </defs>
 <g>
 <ellipse cx="312" cy="540" rx="250" ry="22" fill="#172338" opacity=".15"/>
