@@ -32,7 +32,7 @@ if(admin){panel.appendChild(button("Download codes",issue));note(panel,"Generate
 else note(panel,"Select an available platform below to enter your four-digit download code.");
 }
 async function refresh(){var c=window.__IEA_SUPABASE_CLIENT,s=window.__IEA_SUPABASE_SESSION,t=s&&s.access_token;
-if(!c||!t){client=c;session=null;token=null;admin=false;grants=[];checking=false;removeEntry();render();return;}
+if(!c||!t){if(token||session){client=c;session=null;token=null;admin=false;grants=[];removeEntry();render();}return;}
 if(token===t)return;
 token=t;client=c;session=s;admin=false;grants=[];removeEntry();render();
 try{var r=await rpc("iea_download_status");if(token!==t)return;admin=r.admin===true;grants=Array.isArray(r.platforms)?r.platforms:[];render();sidebar();}
