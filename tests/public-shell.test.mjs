@@ -6,6 +6,10 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 const css = await readFile(new URL("../public/assets/index-1dd25618.css", import.meta.url), "utf8");
 const dashboardThemeCss = await readFile(new URL("../public/dashboard-theme.css", import.meta.url), "utf8");
 const pricingComparisonCss = await readFile(new URL("../public/pricing-comparison.css", import.meta.url), "utf8");
+const pwaManifest = JSON.parse(await readFile(new URL("../public/site.webmanifest", import.meta.url), "utf8"));
+const pwaWorker = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
+const pwaInstallJs = await readFile(new URL("../public/pwa-install.js", import.meta.url), "utf8");
+const pwaInstallCss = await readFile(new URL("../public/pwa-install.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const entJs = await readFile(new URL("../public/entitlements.js", import.meta.url), "utf8");
 const pricingJs = await readFile(new URL("../public/pricing-shared.js", import.meta.url), "utf8");
@@ -238,7 +242,26 @@ test("Cloud Pairing modal, triggers, and API methods are completely removed", ()
   assert.ok(!js.includes("PairingModal"), "found PairingModal in bundle");
   assert.ok(!js.includes("isPairingOpen"), "found isPairingOpen in bundle");
   assert.ok(js.includes("iea:stop-background"), "bundle must listen to iea:stop-background");
-  assert.ok(html.includes("navigator.serviceWorker.getRegistrations"), "defensive SW/cache cleanup missing");
+  assert.match(html, /<link rel="manifest" href="\\/site\\.webmanifest"/);
+  assert.match(html, /apple-mobile-web-app-capable/);
+  assert.match(html, /src="\\/pwa-install\\.js"/);
+  assert.doesNotMatch(html, /navigator\\.serviceWorker\\.getRegistrations/);
+  assert.match(pwaInstallJs, /navigator\\.serviceWorker\\.register/);
+  assert.match(pwaInstallJs, /beforeinstallprompt/);
+  assert.match(pwaInstallJs, /appinstalled/);
+  assert.match(pwaInstallJs, /navigator\\.standalone/);
+  assert.match(pwaInstallJs, /Add to Home Screen/);
+  assert.match(pwaInstallJs, /Add to Dock/);
+  assert.match(pwaInstallJs, /iea-pwa-install-banner/);
+  assert.match(pwaInstallCss, /position:\\s*fixed/);
+  assert.match(pwaInstallCss, /safe-area-inset-bottom/);
+  assert.equal(pwaManifest.display, "standalone");
+  assert.equal(pwaManifest.start_url, "/");
+  assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "192x192"));
+  assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "512x512"));
+  assert.match(pwaWorker, /CACHE_PREFIX/);
+  assert.match(pwaWorker, /request\\.mode === "navigate"/);
+  assert.doesNotMatch(pwaWorker, /caches\\.keys\\(\\)/);
 });
 
 test("hero edge gradients are isolated from pricing styles and theme toggle shares institutional_ea_theme", () => {
