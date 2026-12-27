@@ -824,7 +824,7 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await page.locator("#iea-signin-form button[type='submit']").click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
-    const accountBilling = page.locator('[data-testid="supabase-hover-sidebar"] button[aria-label="Account & Billing"]');
+    const accountBilling = page.locator('[data-testid="terminal-hover-sidebar"] button[aria-label="Account & Billing"]');
     await expect(accountBilling).toBeVisible();
     const dashboardText = await page.locator("#root").innerText();
     expect(dashboardText).not.toMatch(/wallet address|deposit address|withdrawal wallet/i);
@@ -1082,34 +1082,21 @@ test("authenticated dashboard surfaces adapt cleanly on phone, tablet and deskto
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     const mobileNav = page.getByRole("navigation", { name: "Mobile Companion Navigation" });
-    const sidebar = page.getByTestId("supabase-hover-sidebar");
+    const sidebar = page.getByTestId("terminal-hover-sidebar");
 
-    if (viewport.mobile) {
-      await expect(mobileNav).toBeVisible();
+    await expect(mobileNav).toHaveCount(0);
+    const toggle = page.getByTestId("dashboard-mobile-menu-toggle");
+    if (viewport.width < 1024) {
       await expect(sidebar).toBeHidden();
-      const navStyle = await mobileNav.evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { position: style.position, radius: style.borderRadius, height: el.getBoundingClientRect().height };
-      });
-      expect(navStyle.position).toBe("fixed");
-      expect(navStyle.height).toBeGreaterThanOrEqual(64);
-      expect(navStyle.height).toBeLessThanOrEqual(96);
-      const navBox = await mobileNav.boundingBox();
-      expect(viewport.height - (navBox.y + navBox.height)).toBeLessThanOrEqual(12);
-      for (const destination of ["Positions", "Signals", "Alerts", "Dashboard"]) {
-        const destinationButton = mobileNav.getByRole("button", { name: destination });
-        await destinationButton.click();
-        await expect(destinationButton).toHaveClass(/text-iea-accent/);
-      }
+      await expect(toggle).toBeVisible();
+      await toggle.click();
+      const menu = page.getByRole("dialog", { name: "Dashboard navigation" });
+      await expect(menu.getByRole("button", { name: "Dashboard" })).toBeVisible();
+      await menu.getByRole("button", { name: "Dashboard" }).click();
+      await expect(menu).toBeHidden();
     } else {
       await expect(sidebar).toBeVisible();
-      await expect(mobileNav).toBeHidden();
-      const sidebarStyle = await sidebar.evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { radius: style.borderRadius, borderTopWidth: style.borderTopWidth };
-      });
-      expect(sidebarStyle.radius).toContain("22px");
-      expect(sidebarStyle.borderTopWidth).toBe("1px");
+      await expect(toggle).toBeHidden();
     }
 
     const layout = await page.evaluate(() => ({

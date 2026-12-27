@@ -30,17 +30,13 @@ test("dashboard visual refresh preserves the existing read-only mobile mode and 
 });
 
 
-test("mobile and tablet dashboard shell keeps fixed navigation safe-area aware and content independently scrollable", () => {
+test("mobile and tablet dashboard uses the workspace menu without a bottom dock", () => {
   assert.match(shell, /iea-mobile-tablet-dashboard-unification/);
-  assert.match(shell, /height: calc\(64px \+ env\(safe-area-inset-bottom\)\)/);
-  assert.match(shell, /\.iea-no-drag\.relative\.z-10 \+ nav\[aria-label="Mobile Companion Navigation"\]/);
-  assert.match(shell, /display: grid !important; position: fixed; z-index: 60/);
-  assert.match(shell, /\.iea-sidebar-rail \{ display: none !important; \}/);
   assert.match(shell, /overflow-y: auto/);
   assert.match(shell, /overscroll-behavior-y: contain/);
-  assert.match(shell, /@media \(min-width: 600px\) and \(max-width: 1023px\)/);
-  assert.match(shell, /data-testid="demo-lock-badge"\]\s*\{[\s\S]*?display: inline-flex !important/);
-  assert.match(shell, /data-testid="control-service-status-pill"/);
+  assert.match(shell, /function ensureDashboardMobileMenu/);
+  assert.match(shell, /data-testid="terminal-hover-sidebar"/);
+  assert.ok(!bundle.includes("r.jsx(ieaMobileDock,{current:l,navigate:j})"));
 });
 
 test("landing Downloads disclosures stay open until an outside interaction or Escape", () => {

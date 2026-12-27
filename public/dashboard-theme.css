@@ -477,3 +477,15 @@ body[data-iea-route="dashboard"] nav[aria-label="Mobile Companion Navigation"],
 @media (max-width: 420px) {
   .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] { grid-template-columns: minmax(0,1fr); }
 }
+
+@media (max-width: 1023px) {
+  body.iea-mode-dashboard .iea-main-panel > main,
+  body[data-iea-route="dashboard"] .iea-main-panel > main {
+    padding: calc(64px + env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)) !important;
+    scroll-padding-bottom: 16px !important;
+  }
+}
+@media (max-width: 480px) {
+  body.iea-mode-dashboard .iea-main-panel > main,
+  body[data-iea-route="dashboard"] .iea-main-panel > main { padding-left: 10px !important; padding-right: 10px !important; }
+}

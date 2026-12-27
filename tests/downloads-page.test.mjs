@@ -20,7 +20,7 @@ test("authenticated dashboard sidebar exposes the shared Downloads route", () =>
   assert.match(html, /item\.dataset\.testid = "sidebar-downloads-button"/);
   assert.match(html, /item\.setAttribute\("aria-label", "Downloads"\)/);
   assert.match(html, /item\.addEventListener\("click", function \(\) \{\s*navigate\("\/downloads"\)/);
-  assert.match(html, /ensureDashboardDownloadsItem\(\);\s*var sidebar = document\.querySelector\('\[data-testid="supabase-hover-sidebar"\]'\)/);
+  assert.match(html, /ensureDashboardDownloadsItem\(\);\s*var sidebar = document\.querySelector\('\[data-testid="terminal-hover-sidebar"\]'\)/);
   assert.match(html, /observeDashboardDownloadsSidebar\(\)/);
 });
 
