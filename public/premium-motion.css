@@ -20,7 +20,6 @@ html.iea-motion-enabled .iea-motion-reveal {
     border-color 320ms ease,
     box-shadow 320ms ease;
   transition-delay: var(--iea-motion-delay, 0ms);
-  will-change: opacity, transform, filter;
 }
 
 html.iea-motion-enabled .iea-motion-reveal.is-visible {
