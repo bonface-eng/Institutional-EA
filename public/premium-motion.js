@@ -101,8 +101,6 @@
       records.forEach(function (record) {
         if (record.type === "childList") {
           record.addedNodes.forEach(scan);
-        } else if (record.type === "attributes") {
-          scan(record.target);
         }
       });
     });
