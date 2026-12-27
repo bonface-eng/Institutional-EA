@@ -1,25 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 624" role="img" aria-labelledby="title">
-<title id="title">Animated trading workstation illustration</title>
-<style> @media (prefers-reduced-motion: no-preference) { .chart-line { animation: draw 5.2s linear infinite; } } @keyframes draw { 0% { stroke-dasharray: 0 300; } 65%, 100% { stroke-dasharray: 300 0; } } </style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 624" role="img" aria-labelledby="title desc">
+<title id="title">Trading workstation</title><desc id="desc">A seated trader switches between bullish, bearish, candlestick and bot monitoring screens.</desc>
 <defs>
- <linearGradient id="screen" x2="0" y2="1"><stop stop-color="#273443"/><stop offset="1" stop-color="#111820"/></linearGradient>
- <pattern id="grid" width="20" height="18" patternUnits="userSpaceOnUse"><path d="M20 0H0V18" fill="none" stroke="#728297" stroke-opacity=".25"/></pattern>
- <g id="monitor"><rect width="176" height="126" rx="5" fill="#11151c"/><rect x="6" y="6" width="164" height="112" rx="2" fill="url(#screen)"/><rect x="6" y="6" width="164" height="112" fill="url(#grid)"/><path d="M14 17h37m-37 6h20" stroke="#8a9aaa" stroke-width="2"/><path class="chart-line" d="M10 88l15-13 12 7 15-23 14 9 14-19 12 7 15-18 12 8 14-17 13 8 15-18" fill="none" stroke="#43c59e" stroke-width="2.5" stroke-linejoin="round"></path><path d="M12 105h150" stroke="#718096" opacity=".5"/></g>
+<linearGradient id="screen" x2="0" y2="1"><stop stop-color="#273443"/><stop offset="1" stop-color="#111820"/></linearGradient>
+<pattern id="grid" width="18" height="16" patternUnits="userSpaceOnUse"><path d="M18 0H0V16" fill="none" stroke="#728297" stroke-opacity=".3"/></pattern>
+<g id="monitor"><rect width="180" height="130" rx="6" fill="#11151c"/><rect x="6" y="6" width="168" height="116" rx="2" fill="url(#screen)"/><rect x="6" y="25" width="168" height="97" fill="url(#grid)"/><path d="M7 24h166" stroke="#718096"/></g>
 </defs>
-<g>
+<style>
+@media (prefers-reduced-motion:no-preference){
+ .head{animation:look 5s ease-in-out infinite;transform-origin:312px 253px}
+ .left-arm{animation:reach 2.5s ease-in-out infinite;transform-origin:244px 306px}
+ .right-arm{animation:reach2 2.5s ease-in-out infinite;transform-origin:380px 306px}
+ .pulse{animation:pulse 1.3s ease-in-out infinite}
+ .trend{animation:flow 3s linear infinite}
+ @keyframes look{0%,100%{transform:rotate(0)}25%{transform:rotate(-13deg)}50%{transform:rotate(0)}75%{transform:rotate(13deg)}}
+ @keyframes reach{0%,100%{transform:rotate(0)}40%{transform:rotate(14deg)}65%{transform:rotate(-7deg)}}
+ @keyframes reach2{0%,100%{transform:rotate(0)}35%{transform:rotate(-8deg)}70%{transform:rotate(-17deg)}}
+ @keyframes pulse{50%{opacity:.35}}
+ @keyframes flow{to{stroke-dashoffset:-40}}
+}
+</style>
 <ellipse cx="312" cy="540" rx="250" ry="22" fill="#172338" opacity=".15"/>
-<g transform="translate(49 151) rotate(-5 88 63)"><use href="#monitor"/></g>
-<g transform="translate(224 143)"><use href="#monitor"/></g>
-<g transform="translate(402 151) rotate(5 88 63)"><use href="#monitor"/></g>
-<path d="M275 271h74l20 69H255z" fill="#4b5563"/>
+<g transform="translate(35 136) rotate(-4 90 65)">
+<use href="#monitor"/><text x="14" y="19" fill="#43c59e" font-size="10" font-family="sans-serif">BULLISH</text>
+<path d="M12 108l22-15 15 5 22-25 18 8 18-23 15 5 18-23 25-8" fill="none" stroke="#43c59e" stroke-width="3" stroke-dasharray="9 2" class="trend"/>
+</g>
+<g transform="translate(222 120)">
+<use href="#monitor"/><text x="14" y="19" fill="#ef7777" font-size="10" font-family="sans-serif">BEARISH</text>
+<path d="M12 39l20 9 16-5 21 24 18-8 17 24 17-6 20 22 25 9" fill="none" stroke="#ef7777" stroke-width="3" stroke-dasharray="9 2" class="trend"/>
+</g>
+<g transform="translate(409 136) rotate(4 90 65)">
+<use href="#monitor"/><text x="14" y="19" fill="#b9c9db" font-size="10" font-family="sans-serif">CANDLESTICKS</text>
+<path d="M19 71v40" stroke="#43c59e" stroke-width="2"/><rect x="15" y="79" width="8" height="22" fill="#43c59e"/><path d="M33 57v40" stroke="#ef7777" stroke-width="2"/><rect x="29" y="65" width="8" height="22" fill="#ef7777"/><path d="M47 64v40" stroke="#43c59e" stroke-width="2"/><rect x="43" y="72" width="8" height="22" fill="#43c59e"/><path d="M61 41v40" stroke="#43c59e" stroke-width="2"/><rect x="57" y="49" width="8" height="22" fill="#43c59e"/><path d="M75 51v40" stroke="#ef7777" stroke-width="2"/><rect x="71" y="59" width="8" height="22" fill="#ef7777"/><path d="M89 34v40" stroke="#43c59e" stroke-width="2"/><rect x="85" y="42" width="8" height="22" fill="#43c59e"/><path d="M103 48v40" stroke="#43c59e" stroke-width="2"/><rect x="99" y="56" width="8" height="22" fill="#43c59e"/><path d="M117 60v40" stroke="#ef7777" stroke-width="2"/><rect x="113" y="68" width="8" height="22" fill="#ef7777"/><path d="M131 40v40" stroke="#43c59e" stroke-width="2"/><rect x="127" y="48" width="8" height="22" fill="#43c59e"/><path d="M145 28v40" stroke="#43c59e" stroke-width="2"/><rect x="141" y="36" width="8" height="22" fill="#43c59e"/><path d="M159 36v40" stroke="#ef7777" stroke-width="2"/><rect x="155" y="44" width="8" height="22" fill="#ef7777"/>
+</g>
+<path d="M275 251h74l20 89H255z" fill="#4b5563"/>
 <path d="M75 362h15v155H75zm457 0h15v155h-15z" fill="#cbd5e1"/>
 <path d="M66 337h490l12 28-5 18H61l-5-18z" fill="#e2e8f0"/><path d="M61 366h502v17H61z" fill="#aebbc9"/>
-<g transform="translate(137 296) scale(.52)"><use href="#monitor"/></g><g transform="translate(403 296) scale(.52)"><use href="#monitor"/></g>
+<g transform="translate(104 270) scale(.68)"><use href="#monitor"/><text x="14" y="19" fill="#43c59e" font-size="12" font-family="sans-serif">BOT RUNNING</text><circle class="pulse" cx="25" cy="55" r="7" fill="#43c59e"/><path d="M42 55h105m-105 16h75m-75 16h90" stroke="#43c59e" stroke-width="4"/></g>
+<g transform="translate(398 270) scale(.68)"><use href="#monitor"/><text x="14" y="19" fill="#b9c9db" font-size="12" font-family="sans-serif">RISK MONITOR</text><path d="M15 94l24-15 20 5 20-24 22 12 20-18 34-7" fill="none" stroke="#80a9dc" stroke-width="4" class="trend" stroke-dasharray="10 2"/></g>
 <path d="M280 255h64v38h-64z" fill="#d98c68"/>
 <path d="M248 282q64-27 128 0l27 67-28 13-22-32h-82l-23 32-29-13z" fill="#f1f5f9"/>
-<path d="M220 339l-29 12-31 2q-13 7 0 12l43 1 35-12zm181 0 29 12 31 2q13 7 0 12l-43 1-35-12z" fill="#df956e"/>
-<ellipse cx="312" cy="216" rx="46" ry="54" fill="#e49b75"/>
-<path d="M267 225q-18-37 8-57 18-19 42-12 42-7 46 31l-9 37-13-16-5-18q-29 23-57 8z" fill="#17202a"/>
+<g class="left-arm"><path d="M248 303l-27 35-35 8-29 7q-10 9 4 12l43 1 36-15 28-28z" fill="#df956e"/></g>
+<g class="right-arm"><path d="M376 303l27 35 35 8 29 7q10 9-4 12l-43 1-36-15-28-28z" fill="#df956e"/></g>
+<g class="head"><ellipse cx="312" cy="216" rx="46" ry="54" fill="#e49b75"/><path d="M267 225q-18-37 8-57 18-19 42-12 42-7 46 31l-9 37-13-16-5-18q-29 23-57 8z" fill="#17202a"/></g>
 <path d="M265 319q47-19 94 0l9 106q-1 31-28 34h-56q-28-3-29-34z" fill="#202934" stroke="#111820" stroke-width="6"/>
 <path d="M253 388h-15v49h27m107-49h15v49h-27M312 457v58m0 0-49 24m49-24 49 24m-49-24v29" fill="none" stroke="#202934" stroke-width="11" stroke-linecap="round"/>
-</g></svg>
+</svg>
