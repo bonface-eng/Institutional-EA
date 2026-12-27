@@ -33,16 +33,28 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (!isPublicStaticAsset(url)) return;
 
+  // Register background refresh synchronously while the fetch event is active.
+  const versioned = url.searchParams.has("v") ||
+    /\/assets\/[^/]+-[a-f0-9]{8,}\.(?:css|js)$/.test(url.pathname);
+  const refreshPromise = versioned
+    ? caches.open(CACHE_NAME).then((cache) => fetchAndCache(request, cache)).then(
+        (response) => ({ response }),
+        (error) => ({ error })
+      )
+    : null;
+  if (refreshPromise) event.waitUntil(refreshPromise.then(() => undefined));
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
     // Fingerprinted/versioned URLs are immutable by contract: serve instantly from cache,
     // while refreshing in the background. New deployments use new URLs and cache keys.
-    const versioned = url.searchParams.has("v") ||
-      /\/assets\/[^/]+-[a-f0-9]{8,}\.(?:css|js)$/.test(url.pathname);
-    if (versioned && cached) {
-      event.waitUntil(fetchAndCache(request, cache).catch(() => {}));
-      return cached;
+    if (versioned && cached) return cached;
+    if (versioned) {
+      const refreshed = await refreshPromise;
+      if (refreshed.response) return refreshed.response;
+      if (cached) return cached;
+      throw refreshed.error;
     }
     try {
       return await fetchAndCache(request, cache);
