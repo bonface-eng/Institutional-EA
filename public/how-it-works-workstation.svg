@@ -9,13 +9,17 @@
 </defs>
 <style>
 @media (prefers-reduced-motion:no-preference){
- .head{animation:look 7s ease-in-out infinite;transform-origin:312px 253px}
- .chair{animation:chair-swing 4s ease-in-out infinite;transform-origin:312px 510px}
+ .trader{animation:turn 5.2s ease-in-out infinite;transform-origin:312px 480px}
+ .head{animation:look 5.2s ease-in-out infinite;transform-origin:312px 253px}
+ .chair{transform-origin:312px 510px}
+ @keyframes turn{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}50%{transform:rotate(0)}75%{transform:rotate(2deg)}}
  @keyframes chair-swing{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
  .left-arm{animation:reach 4s ease-in-out infinite;transform-origin:244px 306px}
  .right-arm{animation:reach2 5s ease-in-out infinite;transform-origin:380px 306px}
  .pulse{animation:pulse 1.3s ease-in-out infinite}
- .trend{animation:flow 3s linear infinite}
+ .trend{animation:flow 2.4s linear infinite}
+ .quote{animation:quote 2.8s ease-in-out infinite}
+ @keyframes quote{0%,100%{opacity:.45}50%{opacity:1}}
  @keyframes look{0%,100%{transform:rotate(0)}25%{transform:rotate(-13deg)}50%{transform:rotate(0)}75%{transform:rotate(13deg)}}
  @keyframes reach{0%,100%{transform:rotate(0)}40%{transform:rotate(14deg)}65%{transform:rotate(-7deg)}}
  @keyframes reach2{0%,100%{transform:rotate(0)}35%{transform:rotate(-8deg)}70%{transform:rotate(-17deg)}}
@@ -36,6 +40,9 @@
 <use href="#monitor"/><text x="14" y="19" fill="#b9c9db" font-size="10" font-family="sans-serif">CANDLESTICKS</text>
 <path d="M19 71v40" stroke="#43c59e" stroke-width="2"/><rect x="15" y="79" width="8" height="22" fill="#43c59e"/><path d="M33 57v40" stroke="#ef7777" stroke-width="2"/><rect x="29" y="65" width="8" height="22" fill="#ef7777"/><path d="M47 64v40" stroke="#43c59e" stroke-width="2"/><rect x="43" y="72" width="8" height="22" fill="#43c59e"/><path d="M61 41v40" stroke="#43c59e" stroke-width="2"/><rect x="57" y="49" width="8" height="22" fill="#43c59e"/><path d="M75 51v40" stroke="#ef7777" stroke-width="2"/><rect x="71" y="59" width="8" height="22" fill="#ef7777"/><path d="M89 34v40" stroke="#43c59e" stroke-width="2"/><rect x="85" y="42" width="8" height="22" fill="#43c59e"/><path d="M103 48v40" stroke="#43c59e" stroke-width="2"/><rect x="99" y="56" width="8" height="22" fill="#43c59e"/><path d="M117 60v40" stroke="#ef7777" stroke-width="2"/><rect x="113" y="68" width="8" height="22" fill="#ef7777"/><path d="M131 40v40" stroke="#43c59e" stroke-width="2"/><rect x="127" y="48" width="8" height="22" fill="#43c59e"/><path d="M145 28v40" stroke="#43c59e" stroke-width="2"/><rect x="141" y="36" width="8" height="22" fill="#43c59e"/><path d="M159 36v40" stroke="#ef7777" stroke-width="2"/><rect x="155" y="44" width="8" height="22" fill="#ef7777"/>
 </g>
+<g class="quote" font-family="sans-serif" font-size="7" fill="#8fa8bc">
+<text x="45" y="248">MARKET • LIVE</text><text x="239" y="232">PRICE ACTION</text><text x="424" y="250">OHLC</text>
+</g>
 <path d="M275 251h74l20 89H255z" fill="#4b5563"/>
 <path d="M75 362h15v155H75zm457 0h15v155h-15z" fill="#cbd5e1"/>
 <path d="M66 337h490l12 28-5 18H61l-5-18z" fill="#e2e8f0"/><path d="M61 366h502v17H61z" fill="#aebbc9"/>
@@ -48,7 +55,7 @@
 <linearGradient id="shoe" x2=".4" y2="1"><stop stop-color="#586270"/><stop offset=".45" stop-color="#202a36"/><stop offset="1" stop-color="#0e151d"/></linearGradient>
 <linearGradient id="arm" x2=".7" y2="1"><stop stop-color="#edb08b"/><stop offset=".45" stop-color="#d58b67"/><stop offset="1" stop-color="#a95e48"/></linearGradient>
 </defs>
-<g class="legs">
+<g class="trader"><g class="legs">
 <path d="M270 389Q256 405 252 435L245 486Q249 499 264 498L282 451 308 424 324 424 344 451 360 498Q375 500 379 486L372 435Q368 404 354 389Z" fill="url(#trousers)" stroke="#1a2430" stroke-width="2"/>
 <path d="M267 432l-11 48m100-48 12 48" stroke="#637080" stroke-opacity=".45" stroke-width="2" fill="none"/>
 <path d="M245 485q-9 5-16 13-8 9-1 15 15 6 37-3l5-12-7-10zM360 488l-7 10 5 12q22 9 37 3 7-6-1-15-7-8-16-13z" fill="url(#shoe)" stroke="#141c26" stroke-width="2"/>
@@ -89,4 +96,5 @@
 </g>
 <g class="chair"><path d="M265 319q47-19 94 0l9 106q-1 31-28 34h-56q-28-3-29-34z" fill="#202934" stroke="#111820" stroke-width="6"/>
 <path d="M253 388h-15v49h27m107-49h15v49h-27M312 457v58m0 0-49 24m49-24 49 24m-49-24v29" fill="none" stroke="#202934" stroke-width="11" stroke-linecap="round"/></g>
+</g>
 </svg>
