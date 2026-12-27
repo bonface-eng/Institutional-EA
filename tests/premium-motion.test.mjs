@@ -18,6 +18,9 @@ test("premium motion is shared across marketing, authentication and dashboard su
   ]) assert.ok(motionJs.includes(selector), "missing motion coverage: " + selector);
   assert.match(motionJs, /IntersectionObserver/);
   assert.match(motionJs, /MutationObserver/);
+  assert.match(motionJs, /childList: true,\s*subtree: true\s*\}\);/);
+  assert.doesNotMatch(motionJs, /attributes:\s*true|attributeFilter:/);
+  assert.doesNotMatch(motionCss, /will-change:\s*opacity, transform, filter/);
   assert.match(motionJs, /prefers-reduced-motion: reduce/);
   assert.match(motionCss, /cubic-bezier\(\.2, \.7, \.2, 1\)/);
   assert.match(motionCss, /prefers-reduced-motion: reduce/);
