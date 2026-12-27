@@ -15,15 +15,17 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || request.mode === "navigate") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (!/\\.(?:css|js|svg|png|ico|woff2)$/.test(url.pathname) && url.pathname !== "/site.webmanifest") return;
+  if ((!/\.(?:css|js|svg|png|ico|woff2)$/.test(url.pathname) && url.pathname !== "/site.webmanifest") || url.pathname === "/runtime-config.js") return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
-    const network = fetch(request).then((response) => {
-      if (response && response.ok && response.type === "basic") cache.put(request, response.clone());
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === "basic") await cache.put(request, response.clone());
       return response;
-    });
-    if (cached) { event.waitUntil(network.catch(() => {})); return cached; }
-    return network;
+    } catch (error) {
+      if (cached) return cached;
+      throw error;
+    }
   })());
 });
