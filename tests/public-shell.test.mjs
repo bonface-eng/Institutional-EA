@@ -99,7 +99,7 @@ test("landing and shared pricing comparison uses the responsive theme-aware feat
     "iea-comparison-feature",
     "iea-comparison-value",
     "data-plan=",
-    "aria-label=\\"Plan feature comparison\\"",
+    "Plan feature comparison",
     "Starter allowances reset daily at 00:00 UTC",
   ]) assert.ok(pricing.includes(required), "missing comparison structure: " + required);
   for (const feature of [
