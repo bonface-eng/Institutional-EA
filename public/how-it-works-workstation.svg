@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 624 624" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 105 584 465" role="img" aria-labelledby="title desc">
 <title id="title">Trading workstation</title><desc id="desc">A seated trader switches between bullish, bearish, candlestick and bot monitoring screens.</desc>
 <defs>
 <linearGradient id="neck-skin" x1="0" y1="0" x2="1" y2=".25"><stop stop-color="#ad654b"/><stop offset=".23" stop-color="#d58b67"/><stop offset=".52" stop-color="#e7a47e"/><stop offset=".8" stop-color="#d38b68"/><stop offset="1" stop-color="#a65f49"/></linearGradient>
@@ -24,7 +24,7 @@
  @keyframes reach{0%,100%{transform:rotate(0)}40%{transform:rotate(14deg)}65%{transform:rotate(-7deg)}}
  @keyframes reach2{0%,100%{transform:rotate(0)}35%{transform:rotate(-8deg)}70%{transform:rotate(-17deg)}}
  @keyframes pulse{50%{opacity:.35}}
- @keyframes flow{to{stroke-dashoffset:-40}}
+ @keyframes flow{to{stroke-dashoffset:-44}}
 }
 </style>
 <ellipse cx="312" cy="540" rx="250" ry="22" fill="#172338" opacity=".15"/>
@@ -34,6 +34,9 @@
 </g>
 <g transform="translate(222 120)">
 <use href="#monitor"/><text x="14" y="19" fill="#ef7777" font-size="10" font-family="sans-serif">BEARISH</text>
+<g opacity=".55" fill="#6e849a" font-family="sans-serif" font-size="6"><text x="125" y="36">1.0842</text><text x="125" y="51">1.0820</text><text x="125" y="66">1.0800</text></g>
+<g fill="#43c59e" opacity=".75"><rect x="13" y="111" width="5" height="8"/><rect x="23" y="106" width="5" height="13"/><rect x="43" y="108" width="5" height="11"/><rect x="63" y="104" width="5" height="15"/><rect x="83" y="110" width="5" height="9"/><rect x="103" y="103" width="5" height="16"/></g>
+<g fill="#ef7777" opacity=".75"><rect x="33" y="104" width="5" height="15"/><rect x="53" y="110" width="5" height="9"/><rect x="73" y="107" width="5" height="12"/><rect x="93" y="106" width="5" height="13"/><rect x="113" y="108" width="5" height="11"/></g>
 <path d="M12 39l20 9 16-5 21 24 18-8 17 24 17-6 20 22 25 9" fill="none" stroke="#ef7777" stroke-width="3" stroke-dasharray="9 2" class="trend"/>
 </g>
 <g transform="translate(409 136) rotate(4 90 65)">
