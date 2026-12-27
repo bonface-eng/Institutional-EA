@@ -140,7 +140,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   const bannedPatterns = [
     ["TPP26", "iUr"].join(""),
     ["TRC", "20"].join(""),
-    ["\\b", "TR", "ON", "\\b"].join(""),
+    ["\b", "TR", "ON", "\b"].join(""),
     ["USD", "T"].join(""),
     ["Bin", "ance"].join(""),
     ["TX", "ID"].join(""),
@@ -158,7 +158,7 @@ test("wallet payment panel and sign-out error messages are completely removed fr
   }
   assert.match(localMgrJs, /BACKOFF_STEPS_MS = \[2000, 4000, 8000, 16000, 32000, 60000\]/);
   assert.match(localMgrJs, /Open the Institutional EA desktop app on this computer to connect your trading engine\./);
-  assert.ok(localMgrJs.includes("analytics\\/equity"), "Starter chart gating must include analytics equity requests");
+  assert.ok(localMgrJs.includes("analytics\/equity"), "Starter chart gating must include analytics equity requests");
   assert.match(pricingJs, /snap\.expiresAt \|\| snap\.trialEndsAt/, "expired paid plans must display their explicit expiry date");
 });
 
@@ -242,26 +242,26 @@ test("Cloud Pairing modal, triggers, and API methods are completely removed", ()
   assert.ok(!js.includes("PairingModal"), "found PairingModal in bundle");
   assert.ok(!js.includes("isPairingOpen"), "found isPairingOpen in bundle");
   assert.ok(js.includes("iea:stop-background"), "bundle must listen to iea:stop-background");
-  assert.match(html, /<link rel="manifest" href="\\/site\\.webmanifest"/);
+  assert.match(html, /<link rel="manifest" href="\/site\.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-capable/);
-  assert.match(html, /src="\\/pwa-install\\.js"/);
-  assert.doesNotMatch(html, /navigator\\.serviceWorker\\.getRegistrations/);
-  assert.match(pwaInstallJs, /navigator\\.serviceWorker\\.register/);
+  assert.match(html, /src="\/pwa-install\.js"/);
+  assert.doesNotMatch(html, /navigator\.serviceWorker\.getRegistrations/);
+  assert.match(pwaInstallJs, /navigator\.serviceWorker\.register/);
   assert.match(pwaInstallJs, /beforeinstallprompt/);
   assert.match(pwaInstallJs, /appinstalled/);
-  assert.match(pwaInstallJs, /navigator\\.standalone/);
+  assert.match(pwaInstallJs, /navigator\.standalone/);
   assert.match(pwaInstallJs, /Add to Home Screen/);
   assert.match(pwaInstallJs, /Add to Dock/);
   assert.match(pwaInstallJs, /iea-pwa-install-banner/);
-  assert.match(pwaInstallCss, /position:\\s*fixed/);
+  assert.match(pwaInstallCss, /position:\s*fixed/);
   assert.match(pwaInstallCss, /safe-area-inset-bottom/);
   assert.equal(pwaManifest.display, "standalone");
   assert.equal(pwaManifest.start_url, "/");
   assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "192x192"));
   assert.ok(pwaManifest.icons.some((icon) => icon.sizes === "512x512"));
   assert.match(pwaWorker, /CACHE_PREFIX/);
-  assert.match(pwaWorker, /request\\.mode === "navigate"/);
-  assert.doesNotMatch(pwaWorker, /caches\\.keys\\(\\)/);
+  assert.match(pwaWorker, /request\.mode === "navigate"/);
+  assert.doesNotMatch(pwaWorker, /caches\.keys\(\)/);
 });
 
 test("hero edge gradients are isolated from pricing styles and theme toggle shares institutional_ea_theme", () => {
@@ -370,7 +370,7 @@ test("Vercel disables cleanUrls conflict and rewrites SPA routes cleanly without
 
   const catchAll = vercel.rewrites[vercel.rewrites.length - 1];
   assert.equal(catchAll.destination, "/index.html");
-  assert.ok(!catchAll.source.includes("\\\\"), "catch-all regex must not contain double-escaped backslashes");
+  assert.ok(!catchAll.source.includes("\\"), "catch-all regex must not contain double-escaped backslashes");
   const re = new RegExp("^" + catchAll.source + "$");
   assert.ok(re.test("/positions"));
   assert.ok(re.test("/sign-in"));
