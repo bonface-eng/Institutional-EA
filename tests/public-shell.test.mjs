@@ -10,6 +10,8 @@ const pwaManifest = JSON.parse(await readFile(new URL("../public/site.webmanifes
 const pwaWorker = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
 const pwaInstallJs = await readFile(new URL("../public/pwa-install.js", import.meta.url), "utf8");
 const pwaInstallCss = await readFile(new URL("../public/pwa-install.css", import.meta.url), "utf8");
+const premiumMotionJs = await readFile(new URL("../public/premium-motion.js", import.meta.url), "utf8");
+const premiumMotionCss = await readFile(new URL("../public/premium-motion.css", import.meta.url), "utf8");
 const js = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const entJs = await readFile(new URL("../public/entitlements.js", import.meta.url), "utf8");
 const pricingJs = await readFile(new URL("../public/pricing-shared.js", import.meta.url), "utf8");
@@ -189,6 +191,23 @@ test("hero preserves its original appearance with a bottom-only background fade"
   assert.match(html, /linear-gradient\([\s\S]*rgba\(0,\s*0,\s*0,\s*0\.56\)/);
   assert.doesNotMatch(html.match(/\.iea-hero-overlay\s*\{[\s\S]*?\n      \}/)?.[0] || "", /to right|radial-gradient/i);
   assert.match(html, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("hero headline reveals words sequentially in a smooth repeating typewriter loop", () => {
+  assert.match(html, /<h1 class="iea-hero-typewriter" aria-label="Trade with Structure, Discipline, and Built-In Risk Protection">/);
+  assert.match(html, /class="iea-hero-typewriter-visual" aria-hidden="true"/);
+  assert.equal((html.match(/class="iea-hero-word"/g) || []).length, 8, "all eight headline words must animate independently");
+  assert.match(premiumMotionJs, /function animateHeroHeadline\(headline\)/);
+  assert.match(premiumMotionJs, /duration:\s*520/);
+  assert.match(premiumMotionJs, /await wait\(110\)/);
+  assert.match(premiumMotionJs, /await wait\(2200\)/);
+  assert.match(premiumMotionJs, /duration:\s*460/);
+  assert.match(premiumMotionJs, /document\.body\.classList\.contains\("iea-mode-public"\)/);
+  assert.match(premiumMotionJs, /motionPreference && motionPreference\.matches/);
+  assert.match(premiumMotionCss, /\.iea-hero-typewriter \.iea-hero-word/);
+  assert.match(premiumMotionCss, /prefers-reduced-motion:\s*reduce/);
+  assert.match(html, /premium-motion\.css\?v=20261227-2/);
+  assert.match(html, /premium-motion\.js\?v=20261227-2/);
 });
 
 test("all asset references in index.html are root-relative for nested routes", () => {
