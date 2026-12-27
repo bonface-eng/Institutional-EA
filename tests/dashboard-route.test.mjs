@@ -26,3 +26,14 @@ test("Event Logs remains a separate navigation screen", () => {
   assert.match(bundle, /logs:\{label:"Event Logs"/);
   assert.match(bundle, /l==="logs"&&r\.jsx\(bj/);
 });
+
+
+test("dashboard runtime stays dormant until an authenticated dashboard route is active", () => {
+  assert.match(bundle, /const\[dashboardActive,setDashboardActive\]=T\.useState\(/);
+  assert.match(bundle, /window\.addEventListener\("locationchange",sync\)/);
+  assert.match(bundle, /window\.addEventListener\("supabase:sign-in",sync\)/);
+  assert.match(bundle, /window\.addEventListener\("supabase:sign-out",sync\)/);
+  assert.match(bundle, /if\(!dashboardActive\)return;Ye\(\),ei\(\),Pt\(\),Yt\(\)/);
+  assert.match(bundle, /if\(!dashboardActive\)return null;return r\.jsxs\("div"/);
+  assert.match(bundle, /\},\[dashboardActive,Ye,ei,Pt,Yt\]\)/);
+});
