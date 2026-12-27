@@ -101,7 +101,7 @@ test("landing and shared pricing comparison uses the responsive theme-aware feat
     "data-plan=",
     "Plan feature comparison",
     "Starter allowances reset daily at 00:00 UTC",
-  ]) assert.ok(pricing.includes(required), "missing comparison structure: " + required);
+  ]) assert.ok(pricingJs.includes(required), "missing comparison structure: " + required);
   for (const feature of [
     "Trade entries per day",
     "Live charts & market analysis",
@@ -109,7 +109,7 @@ test("landing and shared pricing comparison uses the responsive theme-aware feat
     "Built-in risk protection",
     "Support & platform updates",
     "3 (resets 00:00 UTC)",
-  ]) assert.ok(pricing.includes(feature), "missing comparison feature: " + feature);
+  ]) assert.ok(pricingJs.includes(feature), "missing comparison feature: " + feature);
   for (const token of [
     "--iea-shell-bg",
     "--iea-shell-card",
