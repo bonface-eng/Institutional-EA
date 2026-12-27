@@ -85,6 +85,11 @@
     if (!words.length || typeof words[0].animate !== "function") return;
 
     headline.dataset.ieaTypewriterReady = "true";
+    words.forEach(function (word) {
+      word.style.opacity = "0";
+      word.style.transform = "translate3d(0, .22em, 0) scale(.82)";
+      word.style.filter = "blur(5px)";
+    });
 
     function wait(ms) {
       return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
@@ -131,6 +136,10 @@
             fill: "forwards"
           });
           await entrance.finished.catch(function () {});
+          word.style.opacity = "1";
+          word.style.transform = "translate3d(0, 0, 0) scale(1)";
+          word.style.filter = "none";
+          entrance.cancel();
           await wait(110);
         }
 
@@ -138,7 +147,7 @@
         await wait(2200);
 
         var exits = words.map(function (word) {
-          return word.animate([
+          var animation = word.animate([
             { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)", filter: "blur(0)" },
             { opacity: 0, transform: "translate3d(0, -.08em, 0) scale(.94)", filter: "blur(3px)" }
           ], {
@@ -146,10 +155,14 @@
             easing: "cubic-bezier(.4, 0, .2, 1)",
             fill: "forwards"
           });
+          return animation.finished.catch(function () {}).then(function () {
+            word.style.opacity = "0";
+            word.style.transform = "translate3d(0, .22em, 0) scale(.82)";
+            word.style.filter = "blur(5px)";
+            animation.cancel();
+          });
         });
-        await Promise.all(exits.map(function (animation) {
-          return animation.finished.catch(function () {});
-        }));
+        await Promise.all(exits);
         await wait(420);
       }
     }
