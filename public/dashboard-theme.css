@@ -559,3 +559,55 @@ section[aria-label="Account and Risk Key Performance Indicators"] { grid-templat
 .iea-compact section[aria-label="Account and Risk Key Performance Indicators"] { gap:8px; }
 .iea-compact section[aria-label="Account and Risk Key Performance Indicators"] .iea-card { padding:12px; }
 .iea-reduced-motion *, .iea-reduced-motion *::before, .iea-reduced-motion *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+
+/* Terminal layout refresh: chart-first workspace, existing theme and actions.
+   Scope to the dashboard; never change order execution or risk state. */
+.iea-terminal-workspace { display:flex; flex-direction:column; gap:12px; }
+.iea-terminal-workspace > * { min-width:0; }
+.iea-terminal-workspace [aria-label="Terminal Top Status Bar"] {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:10px; padding:12px; border:1px solid var(--iea-border-subtle);
+  border-radius:14px; background:var(--iea-surface-card);
+}
+.iea-terminal-workspace [aria-label="Engine and MT5 Controls"] {
+  grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; width:100%;
+}
+.iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] {
+  gap:12px; align-items:stretch;
+}
+.iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] > .iea-card {
+  min-width:0; border-radius:14px; padding:14px;
+}
+.iea-terminal-workspace [aria-label="Main Trading Chart Card"] { min-width:0; }
+.iea-terminal-workspace [aria-label="Main Trading Chart Card"] > .iea-card {
+  padding:12px; border-radius:16px; min-width:0;
+}
+.iea-terminal-workspace [aria-label="Open Positions and Pending Orders"] {
+  padding:14px; border-radius:16px; min-width:0;
+}
+.iea-terminal-workspace [aria-label="Open Positions and Pending Orders"] .iea-table {
+  min-width:680px;
+}
+@media (min-width:1024px) {
+  .iea-terminal-workspace { gap:16px; }
+  .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] {
+    grid-template-columns:minmax(0,1fr) auto; padding:12px 16px;
+  }
+  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] { grid-column:2; grid-row:1; width:auto; justify-content:flex-end; }
+  .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .iea-terminal-workspace [aria-label="Main Trading Chart Card"] > .iea-card { padding:16px; }
+}
+@media (max-width:1023px) {
+  .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] { grid-template-columns:minmax(0,1fr); padding:10px; }
+  .iea-terminal-workspace .iea-dashboard-header-status { justify-content:flex-end; }
+  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] > div { min-width:0; }
+  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] button { min-height:44px; }
+  .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] > .iea-card { padding:10px; }
+  .iea-terminal-workspace [aria-label="Main Trading Chart Card"] > .iea-card { padding:8px; }
+  .iea-terminal-workspace [aria-label="Open Positions and Pending Orders"] { padding:10px; overflow-x:auto; }
+}
+@media (max-width:360px) {
+  .iea-terminal-workspace [aria-label="Account and Risk Key Performance Indicators"] { grid-template-columns:minmax(0,1fr); }
+}
