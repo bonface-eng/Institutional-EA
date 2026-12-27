@@ -43,7 +43,14 @@ dialog.iea-pin-dialog::backdrop{background:var(--overlay-bg,rgba(0,0,0,.62));bac
 .iea-download-generate{display:flex;align-items:center;justify-content:center;min-width:220px;max-width:100%;margin:0 auto;padding:13px 28px!important;text-align:center}
 #iea-download-access-panel:has(.iea-download-generate){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 
-dialog.iea-issue-dialog{text-align:left!important}
+#iea-download-access-panel:has(.iea-generate-code){padding:20px;display:flex;justify-content:center;align-items:center}
+.iea-generate-code{background:var(--iea-primary,#2563eb)!important;color:#fff!important;border:1px solid transparent!important;border-radius:12px!important;box-shadow:0 4px 14px #2563eb25;transition:filter .15s,transform .15s}
+.iea-generate-code:hover{filter:brightness(1.1);transform:translateY(-1px)}
+dialog.iea-issue-dialog{text-align:left!important;background:var(--iea-shell-card,#111827)!important;color:var(--iea-shell-text,#f4f6ff)!important}
+.iea-issue-dialog h2{color:inherit!important;padding-right:32px}
+.iea-issue-dialog input,.iea-issue-dialog select{background:var(--iea-shell-bg,#152039)!important;color:var(--iea-shell-text,#fff)!important;border-color:var(--iea-shell-border,#405274)!important}
+.iea-issue-dialog .iea-pin-submit{background:#223451!important;color:#fff!important}
+.iea-issue-dialog .iea-issue-close{display:grid;place-items:center}
 .iea-issue-dialog form{display:grid;gap:12px}
 .iea-issue-dialog label{display:grid;gap:6px}
 .iea-issue-dialog input,.iea-issue-dialog select{box-sizing:border-box;width:100%;padding:10px;border:1px solid #405274;border-radius:10px;background:#152039;color:#fff;font:inherit}
@@ -72,7 +79,7 @@ i.addEventListener("keydown",function(e){if(e.key==="Backspace"&&!i.value&&index
 f.addEventListener("submit",async function(e){e.preventDefault();var pin=digits.map(function(i){return i.value;}).join("");if(!/^[0-9]{4}$/.test(pin)){out.textContent="Enter all four digits.";return;}b.disabled=true;out.textContent="Verifying…";
 try{var r=await rpc("iea_account_code_redeem",{p_pin:pin,p_platform:k});if(dialog!==d||!d.isConnected)return;digits.forEach(function(i){i.value="";});if(!r.ok){out.textContent=r.reason==="rate_limited"?"Too many attempts. Try again in 15 minutes.":r.reason==="sign_in_required"?"Sign in with a confirmed account.":"Invalid, expired or mismatched code.";digits[0].focus();return;}if(grants.indexOf(k)<0)grants.push(k);close();download(k);}catch(e){out.textContent="Could not verify code. Please try again.";}finally{b.disabled=false;}});
 d.appendChild(f);d.showModal();digits[0].focus();}
-function render(){if(!panel)return;panel.replaceChildren();if(!admin)panel.appendChild(el("h2","Download access"));
+function render(){if(!panel)return;pinStyles();panel.replaceChildren();if(!admin)panel.appendChild(el("h2","Download access"));
 panel.style.removeProperty("display");panel.style.removeProperty("justify-content");panel.style.removeProperty("align-items");
 if(!session){note(panel,"Sign in to use an administrator-issued download code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");return;}
 if(admin){var generate=button("Generate code",issue);generate.className+=" iea-download-generate";panel.appendChild(generate);}
