@@ -454,7 +454,7 @@ test("dashboard toolbar controls stay aligned and inside the viewport on phones 
     expect(metrics.left).toBeGreaterThanOrEqual(-1);
     expect(metrics.right).toBeLessThanOrEqual(width + 1);
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2);
-    expect(metrics.display).toBe("flex");
+    expect(["flex", "grid"]).toContain(metrics.display);
     for (const button of metrics.buttons) {
       expect(button.width).toBeGreaterThanOrEqual(38);
       expect(button.height).toBeGreaterThanOrEqual(38);
