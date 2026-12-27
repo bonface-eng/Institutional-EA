@@ -1136,7 +1136,7 @@ test("landing page does not start dashboard API polling before Go to Dashboard i
   });
 
   await page.goto("/");
-  const openDashboard = page.getByRole("link", { name: "Go to Dashboard" });
+  const openDashboard = page.locator("#iea-auth-buttons").getByRole("link", { name: "Go to Dashboard" });
   await expect(openDashboard).toBeVisible();
   await page.waitForTimeout(1200);
   expect(apiRequests, "public landing must not run hidden dashboard telemetry or chart polling").toBe(0);
