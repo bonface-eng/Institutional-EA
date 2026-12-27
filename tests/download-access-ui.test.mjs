@@ -9,6 +9,8 @@ test("admin downloads panel shows only a centered Generate code action", () => {
   assert.match(source, /#iea-download-access-panel:has\(\.iea-download-generate\)/);
   assert.doesNotMatch(source, /Generate a single-use four-digit code for a confirmed user account/);
   assert.doesNotMatch(source, /Generate a single-use download code for a confirmed user account/);
+  assert.match(source, /panel\.replaceChildren\(\);if\(!admin\)panel\.appendChild\(el\("h2","Download access"\)\)/);
+  assert.doesNotMatch(source, /admin\?"Download codes"/);
 });
 
 test("download code dialog has an icon close control and no Cancel text button", () => {
