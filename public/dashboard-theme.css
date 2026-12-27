@@ -367,3 +367,66 @@ aside[data-testid="terminal-hover-sidebar"][data-expanded="true"] {
 }
 
 @media (min-width: 1280px) { .iea-terminal-workspace { grid-auto-flow: row dense; } }
+
+/* Floating companion dock. Existing theme tokens keep both modes in sync. */
+@media (max-width: 767px) {
+  nav.iea-mobile-dock {
+    --dock-surface: var(--iea-surface-card);
+    --dock-ink: var(--iea-text-primary);
+    --dock-muted: var(--iea-text-secondary);
+    --dock-accent: var(--iea-accent-primary);
+    position: fixed; z-index: 40; left: 50%; right: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: calc(100% - 32px); max-width: 520px; height: 66px;
+    display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+    align-items: center; padding: 0 12px; border: 1px solid var(--iea-border-subtle);
+    border-radius: 999px; background: var(--dock-surface);
+    box-shadow: 0 6px 22px rgba(0,0,0,.16);
+    isolation: isolate;
+  }
+  nav.iea-mobile-dock::before {
+    content: ""; position: absolute; top: -9px; left: 50%;
+    transform: translateX(-50%); width: 76px; height: 34px;
+    border-radius: 50% 50% 0 0; background: var(--dock-surface);
+    z-index: -1; pointer-events: none;
+  }
+  nav.iea-mobile-dock .iea-dock-item {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-height: 48px; border: 0; border-radius: 999px;
+    color: var(--dock-muted); background: transparent; cursor: pointer;
+  }
+  nav.iea-mobile-dock .iea-dock-icon { width: 23px; height: 23px; }
+  nav.iea-mobile-dock .iea-dock-item[aria-current="page"] { color: var(--dock-ink); background: transparent; }
+  nav.iea-mobile-dock .iea-dock-dot {
+    position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--dock-accent); opacity: 0;
+  }
+  nav.iea-mobile-dock .iea-dock-item[aria-current="page"] .iea-dock-dot { opacity: 1; }
+  nav.iea-mobile-dock .iea-dock-center {
+    justify-self: center; display: grid; place-items: center;
+    width: 50px; height: 50px; border: 2px solid var(--dock-accent);
+    border-radius: 50%; color: var(--dock-accent); background: var(--dock-surface);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--dock-accent) 35%, transparent);
+    cursor: pointer; transition: transform 160ms ease;
+  }
+  html[data-theme="light"] nav.iea-mobile-dock .iea-dock-center,
+  html.light nav.iea-mobile-dock .iea-dock-center { background: var(--dock-accent); color: white; }
+  nav.iea-mobile-dock button:focus-visible { outline: 2px solid var(--dock-accent); outline-offset: 2px; }
+  .iea-dock-overlay { position: fixed; inset: 0; z-index: 45; }
+  .iea-dock-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; background: rgba(0,0,0,.25); border: 0; }
+  .iea-dock-menu {
+    position: absolute; bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+    left: 50%; transform: translateX(-50%); width: calc(100% - 40px); max-width: 420px;
+    max-height: 60vh; overflow-y: auto; padding: 12px; border-radius: 20px;
+    border: 1px solid var(--iea-border-subtle); background: var(--iea-surface-card);
+    color: var(--iea-text-primary); box-shadow: 0 8px 28px rgba(0,0,0,.2);
+  }
+  .iea-dock-menu-title { padding: 8px 12px; font-weight: 600; }
+  .iea-dock-menu button { display: block; width: 100%; min-height: 44px; text-align: left; padding: 8px 12px; border-radius: 10px; }
+  .iea-dock-menu button[aria-current="page"] { background: var(--iea-sidebar-active); color: var(--iea-accent-primary); }
+  .iea-main-panel main { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  nav.iea-mobile-dock .iea-dock-center { transition: none; }
+}
