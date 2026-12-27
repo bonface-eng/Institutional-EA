@@ -5,7 +5,7 @@
   "description": "Institutional EA web UI (static build) for local dev and Vercel",
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "node server.mjs",
