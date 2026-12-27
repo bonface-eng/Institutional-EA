@@ -65,7 +65,7 @@
             scheduleNext();
           });
         }, 390);
-      }, 3000);
+      }, 5000);
     }
 
     scheduleNext();
