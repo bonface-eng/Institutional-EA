@@ -16,7 +16,7 @@ test("dashboard workspace adopts the soft segmented visual system without changi
   assert.match(shell, /env\(safe-area-inset-bottom\)/);
   assert.match(shell, /@media \(max-width: 767px\)/);
   assert.match(shell, /@media \(max-width: 380px\)/);
-  assert.match(bundle, /data-testid":"supabase-hover-sidebar"/);
+  assert.match(bundle, /data-testid":"terminal-hover-sidebar"/);
   assert.match(bundle, /aria-label":"Mobile Companion Navigation"/);
   assert.match(bundle, /className:"iea-main-panel/);
 });

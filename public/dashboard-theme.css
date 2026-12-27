@@ -355,15 +355,15 @@ body[data-iea-route="dashboard"] #root textarea::placeholder {
   nav[aria-label="Mobile Companion Navigation"] button { min-height: 48px; }
   nav[aria-label="Mobile Companion Navigation"] button[aria-current="page"] { background: var(--iea-sidebar-active); border-radius: 12px; }
 }
-aside[data-testid="supabase-hover-sidebar"] {
+aside[data-testid="terminal-hover-sidebar"] {
   transition: width 200ms ease, box-shadow 200ms ease;
   will-change: width;
 }
-aside[data-testid="supabase-hover-sidebar"][data-expanded="true"] {
+aside[data-testid="terminal-hover-sidebar"][data-expanded="true"] {
   box-shadow: 8px 0 24px rgba(0,0,0,.12);
 }
 @media (prefers-reduced-motion: reduce) {
-  aside[data-testid="supabase-hover-sidebar"] { transition: none; will-change: auto; }
+  aside[data-testid="terminal-hover-sidebar"] { transition: none; will-change: auto; }
 }
 
 @media (min-width: 1280px) { .iea-terminal-workspace { grid-auto-flow: row dense; } }
