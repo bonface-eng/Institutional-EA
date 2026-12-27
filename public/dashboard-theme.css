@@ -489,3 +489,16 @@ body[data-iea-route="dashboard"] nav[aria-label="Mobile Companion Navigation"],
   body.iea-mode-dashboard .iea-main-panel > main,
   body[data-iea-route="dashboard"] .iea-main-panel > main { padding-left: 10px !important; padding-right: 10px !important; }
 }
+
+/* Keep status indicators out of the trading workspace. Engine actions remain
+   in the adjacent controls; connection and engine details remain in Operations. */
+.iea-terminal-workspace .iea-dashboard-status-badges { display: none !important; }
+@media (max-width: 1023px) {
+  /* These controls remain mounted for the dashboard menu's accessible actions. */
+  .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] [title="Live Terminal Clock"],
+  .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] [aria-label="Bot Engine & Operations Centre"],
+  .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] [aria-label="Open Alert & Notification Centre"],
+  .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] [aria-label="Toggle color theme"] { display: none !important; }
+  .iea-terminal-workspace [aria-label="Terminal Top Status Bar"] { justify-content: flex-end; }
+  .iea-terminal-workspace [aria-label="Engine and MT5 Controls"] { justify-content: flex-start; }
+}

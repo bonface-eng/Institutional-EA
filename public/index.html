@@ -3072,6 +3072,35 @@
           };
           var openMenu = function () {
             buildMenu();
+            // Reuse the live React controls rather than duplicating their state.
+            var list = panel.querySelector(".iea-dashboard-menu-list");
+            var controls = document.querySelector('[aria-label="Terminal Top Status Bar"]');
+            if (list && controls) {
+              [
+                ['[aria-label="Open Alert & Notification Centre"]', "Alert centre"],
+                ['[aria-label="Bot Engine & Operations Centre"]', "Operations bot"],
+                ['[aria-label="Toggle color theme"]', "Change theme"]
+              ].forEach(function (entry) {
+                var original = controls.querySelector(entry[0]);
+                if (!original) return;
+                var item = document.createElement("button");
+                item.type = "button";
+                item.className = "iea-dashboard-menu-item";
+                item.textContent = entry[1];
+                item.addEventListener("click", function () {
+                  original.click();
+                  closeMenu(true);
+                });
+                list.appendChild(item);
+              });
+              var clock = controls.querySelector('[data-testid="utc-clock"]');
+              if (clock) {
+                var time = document.createElement("div");
+                time.className = "iea-dashboard-menu-item";
+                time.textContent = "Terminal time: " + clock.textContent;
+                list.appendChild(time);
+              }
+            }
             panel.hidden = false;
             backdrop.hidden = false;
             toggle.setAttribute("aria-expanded", "true");
