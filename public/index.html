@@ -3026,7 +3026,9 @@
           toggle.hidden = window.innerWidth >= 1024;
           if (toggle.dataset.bound === "true") return;
           toggle.dataset.bound = "true";
+          var clockObserver = null;
           var closeMenu = function (restoreFocus) {
+            if (clockObserver) { clockObserver.disconnect(); clockObserver = null; }
             panel.hidden = true;
             backdrop.hidden = true;
             toggle.setAttribute("aria-expanded", "false");
@@ -3099,6 +3101,9 @@
                 time.className = "iea-dashboard-menu-item";
                 time.textContent = "Terminal time: " + clock.textContent;
                 list.appendChild(time);
+                if (clockObserver) clockObserver.disconnect();
+                clockObserver = new MutationObserver(function () { time.textContent = "Terminal time: " + clock.textContent; });
+                clockObserver.observe(clock, { childList: true, characterData: true, subtree: true });
               }
             }
             panel.hidden = false;
