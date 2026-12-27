@@ -46,5 +46,23 @@ function render(){
 }
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("[data-download-platform]");if(!a)return;e.preventDefault();selected=a.dataset.downloadPlatform;if(panel&&status&&session)render();if(panel)panel.scrollIntoView({behavior:"smooth"});});
 function watch(){var p=document.getElementById("iea-download-access-panel");if(p!==last){last=p;status=null;session=null;revision++;if(p)start();}}
-new MutationObserver(watch).observe(document.body,{childList:true,subtree:true});watch();
+// Account administration entry is only displayed after server-side authorization.
+var accountLink=null, adminCheckedFor=null, adminAllowed=false;
+async function accountAdminLink(){
+ var path=window.location.pathname.replace(/\/$/,"");
+ if(path!=="/account" && path!=="/settings") { if(accountLink){accountLink.remove();accountLink=null;} return; }
+ var c=window.__IEA_SUPABASE_CLIENT;if(!c)return;
+ var token=window.__IEA_SUPABASE_SESSION && window.__IEA_SUPABASE_SESSION.access_token;
+ if(!token){if(accountLink){accountLink.remove();accountLink=null;}return;}
+ if(adminCheckedFor!==token){
+  adminCheckedFor=token;adminAllowed=false;
+  if(accountLink){accountLink.remove();accountLink=null;}
+  try{var r=await c.rpc("iea_download_status");if(adminCheckedFor!==token)return;adminAllowed=!r.error&&r.data&&r.data.admin===true;}catch(e){return;}
+ }
+ if(!adminAllowed || accountLink && accountLink.isConnected)return;
+ var root=document.getElementById("root");if(!root)return;
+ accountLink=document.createElement("a");accountLink.href="/downloads#download-access";accountLink.textContent="Admin: create download PINs";accountLink.className="iea-btn iea-btn-primary";root.prepend(accountLink);
+}
+new MutationObserver(function(){watch();accountAdminLink();}).observe(document.body,{childList:true,subtree:true});
+watch();accountAdminLink();
 })();
