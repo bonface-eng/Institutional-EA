@@ -14,7 +14,7 @@ function modal(title){close();var d=el("dialog");dialog=d;d.className="iea-card"
 function platformSelect(){var s=el("select");s.setAttribute("aria-label","Platform");s.className="iea-input";Object.keys(releases).forEach(function(k){var o=el("option",names[k]);o.value=k;s.appendChild(o);});return s;}
 function issue(){if(!admin)return;var d=modal(null);
 var f=el("form"),label=el("label","User account email"),email=el("input");email.type="email";email.required=true;email.placeholder="user@example.com";email.className="iea-input";label.appendChild(email);f.appendChild(label);var s=platformSelect();f.appendChild(s);
-var b=el("button","Generate download code");b.type="submit";b.className="iea-btn iea-btn-primary";f.appendChild(b);var out=note(f,"");
+var b=el("button","Generate download code");b.type="submit";b.className="iea-pin-submit";f.appendChild(b);var out=note(f,"");out.className="iea-pin-status";
 f.addEventListener("submit",async function(e){e.preventDefault();b.disabled=true;out.textContent="Generating…";try{var r=await rpc("iea_account_code_create",{p_email:email.value.trim(),p_platform:s.value});out.textContent="Code: "+r.pin+" — "+names[r.platform]+". Expires "+new Date(r.expires_at).toLocaleString()+". Share privately with the user.";}catch(e){out.textContent="Could not generate code. Verify your admin access and the user's confirmed email.";}finally{b.disabled=false;}});
 d.appendChild(f);d.showModal();}
 // Public GitHub release assets. PIN grants gate this UI, not direct access to public releases.
@@ -42,6 +42,13 @@ dialog.iea-pin-dialog::backdrop{background:var(--overlay-bg,rgba(0,0,0,.62));bac
 .iea-pin-dialog .iea-pin-status{font-size:12px;line-height:1.5;color:var(--iea-text-secondary,GrayText);margin:12px 0 0;min-height:18px}
 .iea-download-generate{display:flex;align-items:center;justify-content:center;min-width:220px;max-width:100%;margin:0 auto;padding:13px 28px!important;text-align:center}
 #iea-download-access-panel:has(.iea-download-generate){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+
+dialog.iea-issue-dialog{text-align:left!important}
+.iea-issue-dialog form{display:grid;gap:12px}
+.iea-issue-dialog label{display:grid;gap:6px}
+.iea-issue-dialog input,.iea-issue-dialog select{box-sizing:border-box;width:100%;padding:10px;border:1px solid #405274;border-radius:10px;background:#152039;color:#fff;font:inherit}
+.iea-issue-close{position:absolute;right:13px;top:13px;width:34px;height:34px;border:1px solid #35405a;border-radius:50%;background:#172034;color:#c9d3e9;font-size:22px;cursor:pointer}
+.iea-generate-code{min-width:min(240px,100%);min-height:48px;padding:12px 28px;font-size:16px}
 `;document.head.appendChild(style);
 }
 function promptCode(k){if(!releaseUrls[k])return;if(!session){if(panel){panel.replaceChildren(el("h2","Download access"));note(panel,"Sign in to enter your administrator-issued code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");}return;}
@@ -66,6 +73,7 @@ f.addEventListener("submit",async function(e){e.preventDefault();var pin=digits.
 try{var r=await rpc("iea_account_code_redeem",{p_pin:pin,p_platform:k});if(dialog!==d||!d.isConnected)return;digits.forEach(function(i){i.value="";});if(!r.ok){out.textContent=r.reason==="rate_limited"?"Too many attempts. Try again in 15 minutes.":r.reason==="sign_in_required"?"Sign in with a confirmed account.":"Invalid, expired or mismatched code.";digits[0].focus();return;}if(grants.indexOf(k)<0)grants.push(k);close();download(k);}catch(e){out.textContent="Could not verify code. Please try again.";}finally{b.disabled=false;}});
 d.appendChild(f);d.showModal();digits[0].focus();}
 function render(){if(!panel)return;panel.replaceChildren();if(!admin)panel.appendChild(el("h2","Download access"));
+panel.style.removeProperty("display");panel.style.removeProperty("justify-content");panel.style.removeProperty("align-items");
 if(!session){note(panel,"Sign in to use an administrator-issued download code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");return;}
 if(admin){var generate=button("Generate code",issue);generate.className+=" iea-download-generate";panel.appendChild(generate);}
 else note(panel,"Select an available platform below to enter your four-digit download code.");
