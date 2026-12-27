@@ -1121,3 +1121,28 @@ test("desktop Downloads dropdown closes when the pointer leaves the disclosure",
   await page.mouse.move(24, 360);
   await expect(dropdown).not.toHaveAttribute("open", "");
 });
+
+
+test("landing page does not start dashboard API polling before Go to Dashboard is selected", async ({ page }) => {
+  await installMockSupabase(page, {
+    initialSession: {
+      access_token: "tok_existing",
+      user: { id: "u-1", email: "trader@example.com" },
+    },
+  });
+  let apiRequests = 0;
+  page.on("request", (request) => {
+    if (/\/api\//.test(request.url())) apiRequests += 1;
+  });
+
+  await page.goto("/");
+  const openDashboard = page.getByRole("link", { name: "Go to Dashboard" });
+  await expect(openDashboard).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect(apiRequests, "public landing must not run hidden dashboard telemetry or chart polling").toBe(0);
+
+  await openDashboard.click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
+  await expect.poll(() => apiRequests).toBeGreaterThan(0);
+});
