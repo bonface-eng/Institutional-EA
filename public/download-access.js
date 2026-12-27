@@ -10,7 +10,7 @@ function note(parent,t){var p=el("p",t);p.setAttribute("role","status");parent.a
 function link(parent,t,href){var a=el("a",t);a.href=href;parent.appendChild(a);}
 async function rpc(n,args){var r=await client.rpc(n,args||{});if(r.error)throw r.error;return r.data;}
 function close(){if(dialog){var d=dialog;dialog=null;d.remove();}}
-function modal(title){close();var d=el("dialog");dialog=d;d.className="iea-card";d.style.cssText="max-width:440px;width:90%;margin:auto;padding:24px;color:var(--iea-shell-text,#fafafa);background:var(--iea-shell-card,#0a0a0a);border:1px solid var(--iea-shell-border,#333);border-radius:16px;z-index:10000";d.appendChild(el("h2",title));d.addEventListener("close",close);document.body.appendChild(d);return d;}
+function modal(title){close();var d=el("dialog");dialog=d;d.className="iea-card";d.style.cssText="max-width:440px;width:90%;margin:auto;padding:24px;color:var(--iea-shell-text,#fafafa);background:var(--iea-shell-card,#0a0a0a);border:1px solid var(--iea-shell-border,#333);border-radius:16px;z-index:10000";d.appendChild(el("h2",title));d.addEventListener("close",function(){if(dialog===d)close();});document.body.appendChild(d);return d;}
 function show(d){d.appendChild(button("Cancel",close));d.showModal();}
 function platformSelect(){var s=el("select");s.setAttribute("aria-label","Platform");s.className="iea-input";Object.keys(releases).forEach(function(k){var o=el("option",names[k]);o.value=k;s.appendChild(o);});return s;}
 function issue(){if(!admin)return;var d=modal("Download codes");d.appendChild(el("p","Generate a single-use four-digit code for a confirmed user account. Codes expire after 24 hours."));
@@ -25,13 +25,46 @@ if(token!==t)return;if(result.error||!result.data||!result.data.signedUrl)throw 
 var a=el("a");a.href=result.data.signedUrl;a.download="";document.body.appendChild(a);a.click();a.remove();
 }catch(e){if(token===t&&panel)note(panel,"Could not create a secure download link. Please try again.");}
 }
+// PIN entry is intentionally four digits: the server issues four-digit codes.
+function pinStyles(){
+if(document.getElementById("iea-pin-styles"))return;
+var style=el("style");style.id="iea-pin-styles";style.textContent=`
+dialog.iea-pin-dialog{box-sizing:border-box;width:min(380px,calc(100vw - 32px))!important;max-width:380px!important;padding:30px 24px 26px!important;border:1px solid #263047!important;border-radius:22px!important;background:radial-gradient(ellipse at 82% 27%,#192441 0%,transparent 43%),linear-gradient(155deg,#141d30,#0b101c 65%,#101624)!important;color:#f4f6ff!important;box-shadow:0 24px 90px #0009,0 0 55px #263b652e!important;text-align:center;overflow:visible}
+dialog.iea-pin-dialog::backdrop{background:rgba(8,12,21,.83);backdrop-filter:blur(5px)}
+.iea-pin-dialog .iea-pin-close{position:absolute;right:13px;top:13px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #35405a;border-radius:50%;background:#172034;color:#c9d3e9;font-size:22px;line-height:1;cursor:pointer}
+.iea-pin-dialog .iea-pin-close:hover{background:#293650;color:white}
+.iea-pin-dialog .iea-pin-art{width:150px;height:155px;margin:6px auto 18px;display:block;filter:drop-shadow(0 12px 18px #0008)}
+.iea-pin-dialog h2{font-size:25px;letter-spacing:-.045em;line-height:1.2;margin:0 0 9px;color:#fff}
+.iea-pin-dialog .iea-pin-description{font-size:13px;line-height:1.55;color:#a4aec3;margin:0 auto 22px;max-width:275px}
+.iea-pin-dialog .iea-pin-slots{display:flex;justify-content:center;gap:9px;margin:0 0 14px}
+.iea-pin-dialog .iea-pin-digit{box-sizing:border-box;width:49px;min-width:0;height:54px;padding:0;text-align:center;border:1px solid #34425d;border-radius:12px;background:linear-gradient(150deg,#1a2740,#10192a);color:#fff;font:600 23px/1 system-ui;box-shadow:inset 0 1px 3px #ffffff0d;outline:none}
+.iea-pin-dialog .iea-pin-digit:focus{border-color:#a3b7e5;box-shadow:0 0 0 2px #8196c533}
+.iea-pin-dialog .iea-pin-submit{width:100%;border:1px solid #405274;border-radius:11px;background:#223451;color:#fff;padding:11px;font-weight:600;cursor:pointer}
+.iea-pin-dialog .iea-pin-submit:disabled{opacity:.55;cursor:wait}
+.iea-pin-dialog .iea-pin-status{font-size:12px;line-height:1.5;color:#b7c4dc;margin:12px 0 0;min-height:18px}
+`;document.head.appendChild(style);
+}
 function promptCode(k){if(!releases[k])return;if(!session){if(panel){panel.replaceChildren(el("h2","Download access"));note(panel,"Sign in to enter your administrator-issued code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");}return;}
 if(grants.indexOf(k)>=0){download(k);return;}
-var d=modal("Enter download code");d.appendChild(el("p","Enter the four-digit code issued to your account for "+names[k]+"."));
-var f=el("form"),i=el("input");i.type="password";i.inputMode="numeric";i.pattern="[0-9]{4}";i.maxLength=4;i.required=true;i.autocomplete="one-time-code";i.placeholder="4-digit code";i.setAttribute("aria-label","Four-digit download code");i.className="iea-input";f.appendChild(i);
-var b=el("button","Verify and download");b.type="submit";b.className="iea-btn iea-btn-primary";f.appendChild(b);var out=note(f,"");
-f.addEventListener("submit",async function(e){e.preventDefault();b.disabled=true;out.textContent="Verifying…";try{var r=await rpc("iea_account_code_redeem",{p_pin:i.value,p_platform:k});i.value="";if(!r.ok){out.textContent=r.reason==="rate_limited"?"Too many attempts. Try again in 15 minutes.":r.reason==="sign_in_required"?"Sign in with a confirmed account.":"Invalid, expired or mismatched code.";return;}if(grants.indexOf(k)<0)grants.push(k);close();download(k);}catch(e){out.textContent="Could not verify code. Please try again.";}finally{b.disabled=false;}});
-d.appendChild(f);show(d);i.focus();}
+pinStyles();
+var d=modal("4 digit code");d.className="iea-card iea-pin-dialog";
+var heading=d.firstChild;heading.id="iea-pin-title";d.setAttribute("aria-labelledby",heading.id);
+var x=el("button","×");x.type="button";x.className="iea-pin-close";x.setAttribute("aria-label","Close PIN entry");x.addEventListener("click",close);d.appendChild(x);
+var art=el("div");art.className="iea-pin-art";art.setAttribute("aria-hidden","true");
+// Decorative metallic padlock, matching the dark reference artwork.
+art.innerHTML='<svg viewBox="0 0 150 155" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="iea-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0e8f8"/><stop offset=".22" stop-color="#58677d"/><stop offset=".48" stop-color="#111824"/><stop offset=".7" stop-color="#8795aa"/><stop offset="1" stop-color="#202b3e"/></linearGradient><linearGradient id="iea-body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#465064"/><stop offset=".32" stop-color="#202838"/><stop offset=".75" stop-color="#0b101b"/><stop offset="1" stop-color="#101726"/></linearGradient><linearGradient id="iea-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#0e1524" stop-opacity="0"/><stop offset="1" stop-color="#0e1524" stop-opacity=".9"/></linearGradient></defs><path d="M35 79V53a40 40 0 0 1 80 0v26" fill="none" stroke="#080d16" stroke-width="15"/><path d="M35 79V53a40 40 0 0 1 80 0v26" fill="none" stroke="url(#iea-metal)" stroke-width="10"/><path d="M39 76V53a36 36 0 0 1 72 0v23" fill="none" stroke="#a2b0c4" stroke-opacity=".55" stroke-width="1.5"/><rect x="9" y="75" width="132" height="76" rx="5" fill="url(#iea-body)" stroke="#536077" stroke-width="1"/><path d="M12 78h126" stroke="#a4b1c4" stroke-opacity=".5"/><path d="M75 102l8 5v10l-8 5-8-5v-10z" fill="#080d16" stroke="#303b50" stroke-width="2"/><rect x="0" y="75" width="150" height="80" fill="url(#iea-fade)"/></svg>';
+d.insertBefore(art,heading);
+var desc=el("p","Please enter the 4 digit download code issued to your account for "+names[k]+".");desc.className="iea-pin-description";d.appendChild(desc);
+var f=el("form"),slots=el("div"),digits=[];slots.className="iea-pin-slots";f.appendChild(slots);
+for(var j=0;j<4;j++){var i=el("input");i.type="password";i.inputMode="numeric";i.pattern="[0-9]*";i.maxLength=1;i.autocomplete=j===0?"one-time-code":"off";i.className="iea-pin-digit";i.setAttribute("aria-label","PIN digit "+(j+1)+" of 4");digits.push(i);slots.appendChild(i);}
+var b=el("button","Verify and download");b.type="submit";b.className="iea-pin-submit";f.appendChild(b);var out=note(f,"");out.className="iea-pin-status";
+function fill(value,start){var v=value.replace(/[^0-9]/g,"").slice(0,4-start);for(var n=0;n<v.length;n++)digits[start+n].value=v[n];digits[Math.min(start+v.length,3)].focus();}
+digits.forEach(function(i,index){i.addEventListener("input",function(){var v=i.value.replace(/[^0-9]/g,"");i.value=v.slice(-1);if(v&&index<3)digits[index+1].focus();});
+i.addEventListener("paste",function(e){e.preventDefault();fill((e.clipboardData||window.clipboardData).getData("text"),index);});
+i.addEventListener("keydown",function(e){if(e.key==="Backspace"&&!i.value&&index>0){e.preventDefault();digits[index-1].value="";digits[index-1].focus();}else if(e.key==="ArrowLeft"&&index>0){e.preventDefault();digits[index-1].focus();}else if(e.key==="ArrowRight"&&index<3){e.preventDefault();digits[index+1].focus();}});});
+f.addEventListener("submit",async function(e){e.preventDefault();var pin=digits.map(function(i){return i.value;}).join("");if(!/^[0-9]{4}$/.test(pin)){out.textContent="Enter all four digits.";return;}b.disabled=true;out.textContent="Verifying…";
+try{var r=await rpc("iea_account_code_redeem",{p_pin:pin,p_platform:k});if(dialog!==d||!d.isConnected)return;digits.forEach(function(i){i.value="";});if(!r.ok){out.textContent=r.reason==="rate_limited"?"Too many attempts. Try again in 15 minutes.":r.reason==="sign_in_required"?"Sign in with a confirmed account.":"Invalid, expired or mismatched code.";digits[0].focus();return;}if(grants.indexOf(k)<0)grants.push(k);close();download(k);}catch(e){out.textContent="Could not verify code. Please try again.";}finally{b.disabled=false;}});
+d.appendChild(f);d.showModal();digits[0].focus();}
 function render(){if(!panel)return;panel.replaceChildren(el("h2","Download access"));
 if(!session){note(panel,"Sign in to use an administrator-issued download code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");return;}
 if(admin){panel.appendChild(button("Download codes",issue));note(panel,"Generate a code for a confirmed user account.");}
