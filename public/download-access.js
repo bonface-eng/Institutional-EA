@@ -1,8 +1,8 @@
 (function(){
 "use strict";
 var names={windows:"Windows",android:"Android",macos:"macOS",ios:"iOS"};
-// Public GitHub release assets. The PIN gates the website workflow, not public GitHub URLs.
-var releases={windows:"https://github.com/bonface-eng/Institutional-EA/releases/download/Setup.exe/InstitutionalEA-Setup.exe",android:"https://github.com/bonface-eng/Institutional-EA/releases/download/apk/InstitutionalEA.apk"};
+// Private Supabase Storage object paths; access requires an active platform grant.
+var releases={windows:"windows/InstitutionalEA-Setup.exe",android:"android/InstitutionalEA.apk",macos:"macos/InstitutionalEA.dmg",ios:"ios/InstitutionalEA.ipa"};
 var panel=null,session=null,client=null,admin=false,grants=[],token=null,entry=null,dialog=null,last=null,version=0,checking=false;
 function el(tag,t){var n=document.createElement(tag);if(t)n.textContent=t;return n;}
 function button(t,fn){var b=el("button",t);b.type="button";b.className="iea-btn iea-btn-primary";b.addEventListener("click",fn);return b;}
@@ -18,7 +18,13 @@ var f=el("form"),label=el("label","User account email"),email=el("input");email.
 var b=el("button","Generate download code");b.type="submit";b.className="iea-btn iea-btn-primary";f.appendChild(b);var out=note(f,"");
 f.addEventListener("submit",async function(e){e.preventDefault();b.disabled=true;out.textContent="Generating…";try{var r=await rpc("iea_account_code_create",{p_email:email.value.trim(),p_platform:s.value});out.textContent="Code: "+r.pin+" — "+names[r.platform]+". Expires "+new Date(r.expires_at).toLocaleString()+". Share privately with the user.";}catch(e){out.textContent="Could not generate code. Verify your admin access and the user's confirmed email.";}finally{b.disabled=false;}});
 d.appendChild(f);show(d);}
-function download(k){if(!releases[k])return;var a=el("a");a.href=releases[k];a.download="";document.body.appendChild(a);a.click();a.remove();}
+async function download(k){if(!releases[k]||!client||!token)return;
+var files=releases,t=token;
+try{var result=await client.storage.from("iea-installers").createSignedUrl(files[k],60);
+if(token!==t)return;if(result.error||!result.data||!result.data.signedUrl)throw new Error("Download unavailable");
+var a=el("a");a.href=result.data.signedUrl;a.download="";document.body.appendChild(a);a.click();a.remove();
+}catch(e){if(token===t&&panel)note(panel,"Could not create a secure download link. Please try again.");}
+}
 function promptCode(k){if(!releases[k])return;if(!session){if(panel){panel.replaceChildren(el("h2","Download access"));note(panel,"Sign in to enter your administrator-issued code.");link(panel,"Sign in","/sign-in?redirectTo=%2Fdownloads");}return;}
 if(grants.indexOf(k)>=0){download(k);return;}
 var d=modal("Enter download code");d.appendChild(el("p","Enter the four-digit code issued to your account for "+names[k]+"."));
@@ -35,7 +41,7 @@ async function refresh(){var c=window.__IEA_SUPABASE_CLIENT,s=window.__IEA_SUPAB
 if(!c||!t){if(token||session){client=c;session=null;token=null;admin=false;grants=[];removeEntry();render();}return;}
 if(token===t)return;
 token=t;client=c;session=s;admin=false;grants=[];removeEntry();render();
-try{var r=await rpc("iea_download_status");if(token!==t)return;admin=r.admin===true;grants=Array.isArray(r.platforms)?r.platforms:[];render();sidebar();}
+try{var r=await rpc("iea_download_status");if(token!==t)return;var status=r;admin=status.admin===true;grants=Array.isArray(r.platforms)?r.platforms:[];render();sidebar();}
 catch(e){if(token===t&&panel){render();note(panel,"Unable to check download access. Please sign in again or retry.");}}
 }
 function removeEntry(){if(entry)entry.remove();entry=null;close();}
