@@ -62,7 +62,7 @@
   ];
 
   var COMPARISON_ROWS = [
-    ["Trade entries per day", "Unlimited", "3 (resets 00:00 UTC)", "Unlimited"],
+    ["Trade entries per day", "3 (resets 00:00 UTC)", "Unlimited", "Unlimited"],
     ["Live charts & market analysis", true, false, true],
     ["Trading dashboard & history", true, true, true],
     ["Built-in risk protection", true, true, true],

@@ -114,6 +114,7 @@ test("landing and shared pricing comparison uses the responsive theme-aware feat
     "Support & platform updates",
     "3 (resets 00:00 UTC)",
   ]) assert.ok(pricingJs.includes(feature), "missing comparison feature: " + feature);
+  assert.ok(pricingJs.includes('["Trade entries per day", "3 (resets 00:00 UTC)", "Unlimited", "Unlimited"]'), "trade-entry limits must map to Free Trial, Starter, and Unlimited columns in that order");
   for (const token of [
     "--iea-shell-bg",
     "--iea-shell-card",
