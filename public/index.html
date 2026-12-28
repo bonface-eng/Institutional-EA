@@ -317,6 +317,48 @@
       .iea-downloads-dropdown[open] .iea-downloads-menu { display: grid; gap: 0.15rem; }
       .iea-downloads-menu a { display: block; padding: 0.65rem 0.75rem !important; border-radius: 0.45rem !important; }
       .iea-downloads-menu a span { display: block; margin-top: 0.12rem; color: var(--iea-shell-subtle); font-size: 0.72rem; font-weight: 500; }
+      .iea-downloads-dropdown > summary,
+      .iea-mobile-downloads > summary {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .iea-downloads-dropdown > summary:focus-visible,
+      .iea-mobile-downloads > summary:focus-visible,
+      .iea-downloads-menu a:focus-visible,
+      .iea-mobile-downloads-menu a:focus-visible {
+        outline: 2px solid var(--iea-shell-accent-text);
+        outline-offset: 3px;
+      }
+      .iea-downloads-menu {
+        box-sizing: border-box;
+        width: min(248px, calc(100vw - 24px));
+        max-height: min(60vh, 360px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .iea-mobile-downloads > summary {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+      }
+      .iea-mobile-downloads > summary::after {
+        content: "⌄";
+        margin-left: auto;
+        color: var(--iea-shell-subtle);
+        transition: transform 0.18s ease;
+      }
+      .iea-mobile-downloads[open] > summary::after {
+        transform: rotate(180deg);
+      }
+      .iea-mobile-downloads-menu a {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
       .iea-mobile-downloads { display: grid; gap: 0.25rem; }
       .iea-mobile-downloads > summary {
         list-style: none; cursor: pointer; padding: 0.7rem 0.85rem;
