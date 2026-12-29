@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import handler from "../api/[...path].js";
 import { __testables } from "../api/[...path].js";
 
 test("authenticated API maps dashboard read endpoints to existing Companion endpoints", () => {
@@ -105,4 +106,25 @@ test("missing account metrics remain unknown instead of becoming fabricated zero
 test("missing position and order arrays are treated as unavailable, not empty accounts", () => {
   assert.throws(()=>__testables.transformBundle("positions",{}),/Position data is missing/);
   assert.throws(()=>__testables.transformBundle("orders",{}),/Pending-order data is missing/);
+});
+
+test("every VPS service-control route is rejected before authentication or network access", async () => {
+  const routes = [...__testables.CONTROL_ROUTES.keys()];
+  assert.ok(routes.length > 0, "control route inventory must not be empty");
+  for (const path of routes) {
+    const res = {
+      statusCode: 0,
+      headers: {},
+      writableEnded: false,
+      setHeader(name, value) { this.headers[name] = value; },
+      end(body) { this.body = body; this.writableEnded = true; },
+    };
+    await handler({
+      method: "POST",
+      url: path,
+      headers: { host: "institutionalea.com", origin: "https://institutionalea.com" },
+    }, res);
+    assert.equal(res.statusCode, 503, path + " must remain disabled");
+    assert.equal(JSON.parse(res.body).error, "VPS_SERVICE_CONTROLS_DISABLED", path);
+  }
 });
