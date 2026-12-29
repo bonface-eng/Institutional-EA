@@ -25,6 +25,19 @@ const READ_ONLY = new Map([
   ["/api/engine/health", { upstream: "/api/health", kind: "json" }],
   ["/api/engine/status", { upstream: "/api/engine/status", kind: "json" }],
   ["/api/engine/mt5/status", { upstream: "/api/mt5/snapshot", kind: "json" }],
+  ["/api/config", { upstream: "/api/config", kind: "json" }],
+  ["/api/config/history", { upstream: "/api/config/history", kind: "json" }],
+  ["/api/operations", { upstream: "/api/operations", kind: "json" }],
+  ["/api/errors", { upstream: "/api/errors", kind: "json" }],
+  ["/api/risk/decisions", { upstream: "/api/risk/decisions", kind: "json" }],
+  ["/api/alerts/settings", { upstream: "/api/alerts/settings", kind: "json" }],
+  ["/api/btcusd/status", { upstream: "/api/btcusd/status", kind: "json" }],
+  ["/api/ati/status", { upstream: "/api/ati/status", kind: "json" }],
+  ["/api/ati/audits", { upstream: "/api/ati/audits", kind: "json" }],
+  ["/api/ati/candidates", { upstream: "/api/ati/candidates", kind: "json" }],
+  ["/api/ati/execution", { upstream: "/api/ati/execution", kind: "json" }],
+  ["/api/ati/reports/daily", { upstream: "/api/ati/reports/daily", kind: "json" }],
+  ["/api/ati/reports/weekly", { upstream: "/api/ati/reports/weekly", kind: "json" }],
 ]);
 
 const ACCOUNT_ROUTE_MAP = new Map([
