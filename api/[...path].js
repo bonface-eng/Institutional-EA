@@ -645,6 +645,7 @@ async function handler(req, res) {
 export const __testables = {
   readBoundedJson,
   READ_ONLY,
+  CONTROL_ROUTES,
   ACCOUNT_ROUTE_MAP,
   accountIdFromPath,
   resolveRoute,
