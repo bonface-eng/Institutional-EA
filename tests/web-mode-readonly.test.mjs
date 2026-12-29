@@ -49,3 +49,12 @@ test("web authentication delegates to the active Supabase client rather than moc
   assert.ok(adapter.includes("client.auth.signOut"));
   assert.ok(adapter.includes("client.auth.resetPasswordForEmail"));
 });
+
+test("web adapter exposes RLS-authorized account discovery and explicit account selection",()=>{
+  assert.ok(adapter.includes('getTradingAccounts: async () =>'));
+  assert.ok(adapter.includes('setActiveTradingAccount: async (accountId) =>'));
+  assert.ok(adapter.includes('error:"ACCOUNT_ACCESS_DENIED"'));
+  assert.ok(adapter.includes('url.searchParams.set("accountId", activeAccountSelection.accountId)'));
+  assert.ok(adapter.includes('window.addEventListener("supabase:sign-out", clearActiveTradingAccount)'));
+  assert.ok(adapter.includes('sessionStorage.setItem(ACCOUNT_SELECTION_KEY'));
+});
