@@ -508,6 +508,7 @@ async function handler(req, res) {
   }
 
   const route = resolveRoute(path, req.method);
+  if (!route) return json(res, 404, { error: "NOT_FOUND" });
   if (route.method && req.method !== route.method) return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
   if (!route.method && req.method !== "GET") return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
   const requestedAccountId = route.accountId || requestUrl.searchParams.get("accountId");
