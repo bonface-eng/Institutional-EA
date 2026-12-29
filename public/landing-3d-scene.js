@@ -100,7 +100,7 @@ precision highp float;
 out vec2 vUv;
 void main(){
   vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
-  vUv=p;
+  vUv=p*0.5;
   gl_Position=vec4(p*2.0-1.0,0.0,1.0);
 }`;
   var postFragment = `#version 300 es
@@ -111,8 +111,10 @@ uniform sampler2D uDepth;
 uniform vec2 uTexel;
 out vec4 outColor;
 void main(){
-  float d=texture(uDepth,vUv).r;
-  float blur=smoothstep(0.28,0.92,d)*1.35;
+  float rawDepth=texture(uDepth,vUv).r;
+  float z=rawDepth*2.0-1.0;
+  float linearDepth=(2.0*0.1*30.0)/(30.0+0.1-z*(30.0-0.1))/30.0;
+  float blur=smoothstep(0.18,0.55,linearDepth)*1.35;
   vec3 c=texture(uScene,vUv).rgb*0.32;
   c+=texture(uScene,vUv+uTexel*vec2( blur,0.0)).rgb*0.12;
   c+=texture(uScene,vUv-uTexel*vec2( blur,0.0)).rgb*0.12;
