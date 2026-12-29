@@ -29,6 +29,7 @@ test("web dashboard forwards authenticated account controls and no longer forces
   assert.ok(adapter.includes('gatewayFetch("/api/engine/start"'));
   assert.ok(adapter.includes('gatewayFetch("/api/config/apply"'));
   assert.ok(adapter.includes('gatewayFetch("/api/trades/close-all-bot"'));
+  assert.ok(adapter.includes('gatewayFetch("/api/mt5/deploy-ea"'));
   assert.ok(adapter.includes('fetchOptions.body = typeof init.body === "string" ? init.body : JSON.stringify(init.body)'));
   assert.ok(!adapter.includes("MUTATING_CONTROL_LABEL"));
   assert.ok(!adapter.includes("enforceReadOnlyControls"));
