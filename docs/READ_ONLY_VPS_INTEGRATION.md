@@ -54,7 +54,7 @@ GET routes provide account status, dashboard snapshots, metrics, positions, pend
 The central API exposes only these explicit POST operations:
 
 - Engine: `/api/engine/start`, `stop`, `restart`, `pause`, `resume`, `emergency-stop`, `clear-emergency-stop`.
-- MT5: `/api/mt5/connect`, `disconnect`, `sync`.
+- MT5: `/api/mt5/connect`, `disconnect`, `sync`, `deploy-ea`.
 - Trade management: `/api/trades/modify`, `close`, `close-all-bot`.
 - Pending orders: `/api/orders/cancel`, `cancel-all`.
 - Configuration: `/api/config/preview`, `apply`, `rollback`.
@@ -62,6 +62,8 @@ The central API exposes only these explicit POST operations:
 - Supported alerts, Telegram test, ATI, and mobile-sync operations.
 
 Unknown paths and unsupported methods are rejected. POST bodies must be bounded JSON objects; browser-supplied terminal or filesystem paths are rejected. Emergency stop, clearing an emergency stop, closing all bot-owned positions, and cancel-all require explicit confirmation. The Companion remains the authoritative validator for each operation. Arbitrary HTTP paths are never proxied.
+
+The EA deployment endpoint uses only protected per-account terminal/data paths; browser-supplied filesystem paths are rejected. Initial EA bootstrap still requires a reviewed source to be copied/compiled and attached to an MT5 chart once, because the bridge cannot authenticate until an EA instance is running. Subsequent deployments can use the authenticated endpoint.
 
 The first web release requires exactly one active account unless the request explicitly supplies an `accountId` owned by the signed-in user. Multiple active accounts require explicit selection; there is no implicit first-account fallback.
 
