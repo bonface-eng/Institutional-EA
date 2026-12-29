@@ -369,13 +369,7 @@
     },
 
     // Save log export
-    saveLogExport: async (filename, content) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "saveLogExport", apiPath: "/save-log-export", body: {filename, content}},
-      });
-      return data || {saved: false, canceled: false, error: "Gateway error"};
-    },
+    saveLogExport: async () => ({saved:false,canceled:false,error:"Log export is available through the browser's native download/export controls, not the VPS control API."}),
 
     // Clear logs
     clearLogs: async () => {
@@ -418,41 +412,24 @@
     },
 
     setBreakEven: async (ticket) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "setBreakEven", apiPath: "/set-breakeven", body: {ticket}},
-      });
-      return data || {success: false, message: "Failed to set break-even"};
+      const {data:positionsData} = await gatewayFetch("/positions");
+      const position = (positionsData?.positions || []).find((item) => String(item.ticket) === String(ticket));
+      if (!position) return {success:false,message:"Position not found for this account."};
+      return window.electronAPI.modifyPosition(ticket, Number(position.open_price), Number(position.take_profit || 0));
     },
 
-    setTrailingStop: async (ticket, points) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "setTrailingStop", apiPath: "/set-trailing-stop", body: {ticket, points}},
-      });
-      return data || {success: false, message: "Failed to set trailing stop"};
-    },
+    setTrailingStop: async () => ({success:false,error:"TRAILING_STOP_NOT_EXPOSED",message:"Use the engine's configured automatic trailing-stop management; manual trailing-stop control is not exposed by this Companion API."}),
 
     getPendingOrders: async () => {
       const {data} = await gatewayFetch("/pending-orders");
       return data || {error:"Pending-order data is unavailable."};
     },
 
-    placePendingOrder: async (order) => {
-      // Validate order shape minimally
-      const {data} = await gatewayFetch("/trade/place-pending", {
-        method: "POST",
-        body: order,
-      });
-      return data || {success: false, message: "Failed to place pending order"};
-    },
+    placePendingOrder: async () => ({success:false,error:"PENDING_ORDER_PLACEMENT_NOT_EXPOSED",message:"Manual pending-order placement is not implemented in the authenticated Companion API; automated strategy execution remains available."}),
 
     modifyPendingOrder: async (ticket, price, sl, tp) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "modifyPendingOrder", apiPath: "/modify-pending-order", body: {ticket, price, sl, tp}},
-      });
-      return data || {success: false, message: "Failed to modify pending order"};
+      const {data} = await gatewayFetch("/api/trades/modify", {method:"POST", body:{ticket, price, sl, tp}});
+      return data || {success:false,message:"Failed to modify pending order"};
     },
 
     cancelPendingOrder: async (ticket) => {
@@ -461,11 +438,8 @@
     },
 
     cancelAllPendingOrders: async () => {
-      const {data} = await gatewayFetch("/trade/cancel-all", {
-        method: "POST",
-        body: {confirm: true}, // always require confirm for cancel-all
-      });
-      return data || {success: false, message: "Failed to cancel all"};
+      const {data} = await gatewayFetch("/api/orders/cancel-all", {method:"POST", body:{confirmed:true}});
+      return data || {success:false,message:"Failed to cancel all pending orders"};
     },
 
     emergencyKillSwitch: async (closeAll) => {
@@ -475,52 +449,19 @@
     },
 
     // Telegram Control Pairing
-    getTelegramStatus: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "getTelegramStatus", apiPath: "/get-telegram-status"},
-      });
-      return data || {
-        isPaired: false,
-        botTokenMasked: null,
-        chatIdMasked: null,
-        botUsername: "Institutional EA Bot",
-        enabled: false,
-      };
-    },
+    getTelegramStatus: async () => ({isPaired:false,botTokenMasked:null,chatIdMasked:null,botUsername:"Institutional EA Bot",enabled:false,error:"TELEGRAM_STATUS_NOT_EXPOSED"}),
 
-    startTelegramPairing: async (botToken) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "startTelegramPairing", apiPath: "/start-telegram-pairing", body: {botToken}},
-      });
-      return data || {success: false, message: "Failed to start Telegram pairing"};
-    },
+    startTelegramPairing: async () => ({success:false,error:"TELEGRAM_PAIRING_NOT_EXPOSED",message:"Telegram pairing is managed by the protected VPS account configuration."}),
 
-    disconnectTelegram: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "disconnectTelegram", apiPath: "/disconnect-telegram"},
-      });
-      return data || {success: false, message: "Failed to disconnect Telegram"};
-    },
+    disconnectTelegram: async () => ({success:false,error:"TELEGRAM_CONFIGURATION_NOT_EXPOSED",message:"Telegram configuration is managed by the protected VPS account configuration."}),
 
     testTelegramMessage: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "testTelegramMessage", apiPath: "/test-telegram-message"},
-      });
-      return data || {success: false, message: "Failed to test Telegram message"};
+      const {data} = await gatewayFetch("/api/telegram/test", {method:"POST", body:{}});
+      return data || {success:false,message:"Failed to test Telegram message"};
     },
 
     // Onboarding & Diagnostics
-    completeOnboarding: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "completeOnboarding", apiPath: "/complete-onboarding"},
-      });
-      return data || {success: false, message: "Failed to complete onboarding"};
-    },
+    completeOnboarding: async () => ({success:false,error:"ONBOARDING_NOT_EXPOSED"}),
 
     runDiagnostics: async () => {
       const {data} = await gatewayFetch("/api/health/selfcheck");
