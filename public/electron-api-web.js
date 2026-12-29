@@ -642,45 +642,21 @@
     },
 
     // Startup Watchdog & Crash Recovery
-    notifyAppReady: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "notifyAppReady", apiPath: "/notify-app-ready"},
-      });
-      return data || {success: false, message: "Failed to notify"};
-    },
+    notifyAppReady: async () => ({success:true,mode:"web"}),
 
     reportRendererError: async (payload) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "report-renderer-error", apiPath: "/report-renderer-error", body: payload},
-      });
-      return data || {success: false, message: "Failed to report error"};
+      try { console.error("[Institutional EA renderer]", payload); } catch {}
+      return {success:false,mode:"web",message:"Renderer diagnostics are recorded in the browser console."};
     },
 
     fallbackReload: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "fallback-reload", apiPath: "/fallback-reload"},
-      });
-      return data || {success: false, message: "Failed to reload"};
+      window.location.reload();
+      return {success:true,mode:"web"};
     },
 
-    fallbackResetSettings: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "fallback-reset-settings", apiPath: "/fallback-reset-settings"},
-      });
-      return data || {success: false, message: "Failed to reset settings"};
-    },
+    fallbackResetSettings: async () => ({success:false,error:"RESET_SETTINGS_NOT_EXPOSED",message:"Use the validated account configuration controls to change settings."}),
 
-    fallbackOpenLogs: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "fallback-open-logs", apiPath: "/fallback-open-logs"},
-      });
-      return data || {ok: false, message: "Failed to open logs"};
-    },
+    fallbackOpenLogs: async () => ({ok:false,error:"LOCAL_LOG_VIEWER_NOT_EXPOSED",message:"Use the authenticated dashboard logs view."}),
 
     // Cloud Account, Subscription & Device Management
     cloudGetState: async () => {
