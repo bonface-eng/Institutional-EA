@@ -10,7 +10,7 @@ test("bounded JSON rejects oversized and malformed upstream responses", async ()
   await assert.rejects(t.readBoundedJson(new Response("not json")));
 });
 test("central API rejects unsupported methods and unauthenticated controls", async () => {
-  for (const [method,url,status] of [["POST","/api/status",405],["DELETE","/api/status",405],["GET","/api/status",401],["POST","/api/engine/start",401],["GET","/api/trade/order",404]]) {
+  for (const [method,url,status] of [["PUT","/api/engine/start",405],["DELETE","/api/status",405],["GET","/api/status",401],["POST","/api/engine/start",401],["GET","/api/trade/order",404]]) {
     const res = {setHeader(){},end(){}};
     await handler({method,url,headers:{host:"institutionalea.com"}},res);
     assert.equal(res.statusCode,status);
