@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { __testables } from "../api/[...path].js";
 
-test("read-only API maps dashboard endpoints to existing Companion endpoints", () => {
+test("authenticated API maps dashboard read endpoints to existing Companion endpoints", () => {
   assert.equal(__testables.resolveRoute("/api/status").upstream, "/api/status");
   assert.equal(__testables.resolveRoute("/api/dashboard-snapshot").kind, "dashboard");
   assert.equal(__testables.resolveRoute("/api/market/candles").upstream, "/api/market/candles");
@@ -44,7 +44,7 @@ test("sensitive upstream fields are removed and account identifiers masked", () 
   assert.equal(safe.nested.balance, 25);
 });
 
-test("Starter chart access is gated separately from read-only account metrics", () => {
+test("Starter chart access is gated separately from account metrics", () => {
   assert.equal(__testables.isChartPath("/api/signals"), true);
   assert.equal(__testables.isChartPath("/api/market/candles"), true);
   assert.equal(__testables.isChartPath("/api/positions"), false);
