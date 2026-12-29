@@ -28,7 +28,7 @@ test("central API accepts preflight only from the canonical public frontend", as
 
   assert.equal(res.statusCode, 204);
   assert.equal(res.headers["access-control-allow-origin"], "https://www.institutionalea.com");
-  assert.equal(res.headers["access-control-allow-methods"], "GET, OPTIONS");
+  assert.equal(res.headers["access-control-allow-methods"], "GET, POST, OPTIONS");
   assert.match(res.headers["access-control-allow-headers"], /Authorization/);
   assert.equal(res.headers.vary, "Origin");
 });
