@@ -26,6 +26,7 @@ test("account-scoped control routes are explicitly mapped and legacy arbitrary r
   assert.equal(__testables.resolveRoute("/api/engine/start").method, "POST");
   assert.equal(__testables.resolveRoute("/api/trades/close-all-bot").method, "POST");
   assert.equal(__testables.resolveRoute("/api/orders/cancel-all").method, "POST");
+  assert.equal(__testables.resolveRoute("/api/mt5/deploy-ea").method, "POST");
   assert.ok(__testables.CONTROL_ROUTES.has("/api/engine/emergency-stop"));
   assert.equal(__testables.resolveRoute("/api/trade/order"), null);
   assert.equal(__testables.resolveRoute("/api/accounts/abc-123/close"), null);
