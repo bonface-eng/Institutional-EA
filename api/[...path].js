@@ -460,6 +460,16 @@ async function handler(req, res) {
     return json(res, 404, { error: "NOT_FOUND" });
   }
 
+  // Fail closed: all VPS service/control commands remain disabled until the
+  // EA safety review, VPS configuration review, and explicit release approval
+  // are complete. This guard runs before authentication, env lookup, or fetch.
+  if (req.method === "POST" && CONTROL_ROUTES.has(path)) {
+    return json(res, 503, {
+      error: "VPS_SERVICE_CONTROLS_DISABLED",
+      message: "VPS service commands are disabled pending completion of the EA safety prerequisites.",
+    });
+  }
+
   const accessToken = bearerToken(req);
   if (!accessToken) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
 
