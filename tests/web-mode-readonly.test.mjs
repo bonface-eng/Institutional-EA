@@ -24,15 +24,16 @@ test("web account metrics contain no fabricated balance or equity defaults",()=>
   assert.ok(api.includes("balance:finiteNumberOrNull(account.balance)"));
   assert.ok(api.includes("equity:finiteNumberOrNull(account.equity)"));
 });
-test("web trading controls are disabled and mutation requests fail closed",()=>{
-  assert.ok(adapter.includes("MUTATING_CONTROL_LABEL"));
-  assert.ok(adapter.includes("element.disabled=true"));
-  assert.ok(adapter.includes("data-iea-readonly-control"));
-  assert.ok(!adapter.includes("document.createElement(\"style\")"));
-  assert.ok(css.includes(".iea-web-read-only [data-iea-readonly-control=true]"));
-  assert.ok(adapter.includes('if (method !== "GET") {'));
-  assert.ok(adapter.includes("status:405"));
-  assert.ok(adapter.includes('error:"READ_ONLY_ENFORCED"'));
+test("web dashboard forwards authenticated account controls and no longer forces read-only mode",()=>{
+  assert.ok(adapter.includes('["GET", "POST"].includes(method)'));
+  assert.ok(adapter.includes('gatewayFetch("/api/engine/start"'));
+  assert.ok(adapter.includes('gatewayFetch("/api/config/apply"'));
+  assert.ok(adapter.includes('gatewayFetch("/api/trades/close-all-bot"'));
+  assert.ok(adapter.includes('fetchOptions.body = typeof init.body === "string" ? init.body : JSON.stringify(init.body)'));
+  assert.ok(!adapter.includes("MUTATING_CONTROL_LABEL"));
+  assert.ok(!adapter.includes("enforceReadOnlyControls"));
+  assert.ok(!adapter.includes("READ_ONLY_ENFORCED"));
+  assert.ok(!adapter.includes("iea-web-read-only"));
 });
 test("dashboard reuses the shell-authenticated session instead of performing a second fragile session restore",()=>{
   const stateStart=adapter.indexOf("cloudGetState: async");
