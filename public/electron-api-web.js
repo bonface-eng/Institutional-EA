@@ -93,6 +93,13 @@
       });
       return {response,text:await response.clone().text(),data:await response.json(),url};
     }
+    if (method === "POST") {
+      const response = new Response(JSON.stringify({
+        error: "VPS_SERVICE_CONTROLS_DISABLED",
+        message: "VPS service commands are disabled pending completion of the EA safety prerequisites.",
+      }), {status:503,headers:{"Content-Type":"application/json"}});
+      return {response,text:await response.clone().text(),data:await response.json(),url};
+    }
 
     let token;
     try {
