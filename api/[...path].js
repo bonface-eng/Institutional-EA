@@ -576,7 +576,7 @@ async function handler(req, res) {
         fetchedAt: new Date().toISOString(),
       }));
     } catch {
-      return json(res, 503, { error: "VPS_UNAVAILABLE", message: "The VPS read-only gateway is unavailable" });
+      return json(res, 503, { error: "VPS_UNAVAILABLE", message: "The VPS account control gateway is unavailable" });
     }
   }
 
@@ -617,7 +617,7 @@ async function handler(req, res) {
     if (!res.writableEnded) {
       return json(res, 503, {
         error: "VPS_UNAVAILABLE",
-        message: error?.name === "AbortError" ? "The VPS request timed out" : "The VPS read-only gateway is unavailable",
+        message: error?.name === "AbortError" ? "The VPS request timed out" : "The VPS account control gateway is unavailable",
       });
     }
   } finally {
