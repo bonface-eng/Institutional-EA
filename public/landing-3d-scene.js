@@ -309,7 +309,7 @@ void main(){
   }
   function start(){
     init();
-    var mo=new MutationObserver(function(records){records.forEach(function(r){r.addedNodes.forEach(function(n){if(n.nodeType===1&&(n.id==="iea-public-landing"||n.querySelector&&n.querySelector("#iea-public-landing")))init();});});});
+    var mo=new MutationObserver(function(){init();});
     mo.observe(document.documentElement,{childList:true,subtree:true});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
