@@ -160,7 +160,8 @@ function accountIdFromPath(path) {
   return undefined;
 }
 
-function resolveRoute(path) {
+function resolveRoute(path, method = "GET") {
+  if (String(method).toUpperCase() === "POST" && CONTROL_ROUTES.has(path)) return CONTROL_ROUTES.get(path);
   if (READ_ONLY.has(path)) return READ_ONLY.get(path);
   if (CONTROL_ROUTES.has(path)) return CONTROL_ROUTES.get(path);
   const accountRoute = accountIdFromPath(path);
@@ -504,7 +505,7 @@ async function handler(req, res) {
     });
   }
 
-  const route = resolveRoute(path);
+  const route = resolveRoute(path, req.method);
   if (route.method && req.method !== route.method) return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
   if (!route.method && req.method !== "GET") return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
   const requestedAccountId = route.accountId || requestUrl.searchParams.get("accountId");
