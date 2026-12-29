@@ -109,7 +109,7 @@ entry.setAttribute("aria-label","Generate code");
 entry.title="Generate code";
 entry.dataset.testid="sidebar-download-codes-button";
 entry.dataset.expanded=expanded?"true":"false";
-entry.className=settings?settings.className:"group relative w-full flex items-center rounded-[11px] transition-all duration-200 text-iea-textSecondary hover:text-iea-textPrimary hover:bg-[var(--iea-hover-bg)] border border-transparent h-10 px-3 justify-between";
+entry.className="group relative w-full flex items-center rounded-[11px] transition-all duration-200 text-iea-textSecondary hover:text-iea-textPrimary hover:bg-[var(--iea-hover-bg)] border border-transparent "+(expanded?"h-10 px-3 justify-between":"h-10 justify-center");
 entry.textContent="";
 var content=el("div");
 var icon=el("svg");
@@ -123,7 +123,7 @@ icon.setAttribute("aria-hidden","true");
 icon.innerHTML='<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/>';
 if(expanded){
   content.className="flex items-center space-x-3 min-w-0";
-  icon.setAttribute("class","w-[18px] h-[18px] shrink-0 text-iea-textSecondary");
+  icon.setAttribute("class","w-[18px] h-[18px] shrink-0 text-iea-textSecondary group-hover:text-iea-textPrimary");
   var label=el("span","Generate code");
   label.className="iea-sidebar-label text-[13px] whitespace-nowrap truncate";
   content.appendChild(icon);
