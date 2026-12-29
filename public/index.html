@@ -4247,6 +4247,19 @@
             if (details !== except) details.removeAttribute("open");
           });
         }
+        // Treat the Downloads label as an opener, not a toggle. Once open, it
+        // remains available until an outside pointer action or Escape closes it.
+        document.addEventListener("click", function (event) {
+          var summary = event.target && event.target.closest
+            ? event.target.closest("details.iea-downloads-dropdown > summary, details.iea-mobile-downloads > summary")
+            : null;
+          if (!summary) return;
+          var details = summary.parentElement;
+          if (!details) return;
+          event.preventDefault();
+          closeDownloadsDisclosures(details);
+          details.open = true;
+        });
         document.addEventListener("pointerdown", function (event) {
           var inside = event.target && event.target.closest
             ? event.target.closest("details.iea-downloads-dropdown, details.iea-mobile-downloads")
