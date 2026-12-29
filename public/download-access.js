@@ -99,19 +99,41 @@ var nav=sidebar || document.querySelector('nav[aria-label="Screen Navigation"]')
 if(!admin||!nav||!document.body.classList.contains("iea-mode-dashboard")){if(entry){entry.remove();entry=null;}return;}
 var settings=nav.querySelector('button[aria-label="Settings"]');
 var signout=nav.querySelector('[data-testid="sidebar-sign-out-button"]');
-// The sidebar is an aside; Settings normally lives inside its nested nav.
-// Compare against the actual insertion parent, not the outer sidebar, or
-// every observer callback removes and recreates the action indefinitely.
 var anchor=settings||signout;
 var targetParent=anchor&&anchor.parentNode?anchor.parentNode:nav;
-if(entry&&entry.isConnected&&entry.parentNode===targetParent&&(!anchor||anchor.nextSibling===entry))return;
+var expanded=!!sidebar&&sidebar.getAttribute("data-expanded")==="true";
+if(entry&&entry.isConnected&&entry.parentNode===targetParent&&(!anchor||anchor.nextSibling===entry)&&entry.dataset.expanded===(expanded?"true":"false"))return;
 if(entry)entry.remove();
-entry=button("Generate code",issue);entry.setAttribute("aria-label","Generate code");entry.title="Generate code";entry.dataset.testid="sidebar-download-codes-button";
-entry.className=settings?settings.className:"group w-full h-10 px-3 rounded-[11px] flex items-center text-iea-textSecondary";
+entry=button("Generate code",issue);
+entry.setAttribute("aria-label","Generate code");
+entry.title="Generate code";
+entry.dataset.testid="sidebar-download-codes-button";
+entry.dataset.expanded=expanded?"true":"false";
+entry.className="group relative w-full flex items-center rounded-[11px] transition-all duration-200 text-iea-textSecondary hover:text-iea-textPrimary hover:bg-[var(--iea-hover-bg)] border border-transparent "+(expanded?"h-10 px-3 justify-between":"h-10 justify-center");
 entry.textContent="";
-var icon=el("span");icon.setAttribute("aria-hidden","true");icon.style.cssText="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px";
-icon.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/></svg>';
-entry.appendChild(icon);var label=el("span","Generate code");label.className="iea-sidebar-label";label.style.marginLeft="10px";entry.appendChild(label);
+var content=el("div");
+var icon=el("svg");
+icon.setAttribute("viewBox","0 0 24 24");
+icon.setAttribute("fill","none");
+icon.setAttribute("stroke","currentColor");
+icon.setAttribute("stroke-width","1.8");
+icon.setAttribute("stroke-linecap","round");
+icon.setAttribute("stroke-linejoin","round");
+icon.setAttribute("aria-hidden","true");
+icon.innerHTML='<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-4 4"/>';
+if(expanded){
+  content.className="flex items-center space-x-3 min-w-0";
+  icon.setAttribute("class","w-[18px] h-[18px] shrink-0 text-iea-textSecondary group-hover:text-iea-textPrimary");
+  var label=el("span","Generate code");
+  label.className="iea-sidebar-label text-[13px] whitespace-nowrap truncate";
+  content.appendChild(icon);
+  content.appendChild(label);
+}else{
+  content.className="w-10 h-10 rounded-[11px] flex items-center justify-center transition-colors text-iea-textSecondary group-hover:text-iea-textPrimary group-hover:bg-[var(--iea-hover-bg)]";
+  icon.setAttribute("class","w-[18px] h-[18px]");
+  content.appendChild(icon);
+}
+entry.appendChild(content);
 if(anchor&&anchor.parentNode===targetParent)targetParent.insertBefore(entry,anchor.nextSibling);else targetParent.appendChild(entry);
 }
 function watch(){var p=document.getElementById("iea-download-access-panel");if(p!==last){last=p;panel=p;render();}refresh();sidebar();}
@@ -135,12 +157,15 @@ new MutationObserver(function(records){
   // Only a changed mount point or a removed sidebar action needs reconciliation.
   for(var i=0;i<records.length;i++){
     var r=records[i];
+    if(r.type==="attributes"&&r.attributeName==="data-expanded"&&r.target.matches('[data-testid="terminal-hover-sidebar"]')){
+      scheduleWatch();break;
+    }
     if(Array.prototype.some.call(r.addedNodes,function(n){return containsTarget(n,sidebarSelector)||containsTarget(n,panelSelector);})||
        Array.prototype.some.call(r.removedNodes,function(n){return containsTarget(n,sidebarSelector)||containsTarget(n,panelSelector)||n===entry||(n.nodeType===1&&entry&&n.contains(entry));})){
       scheduleWatch();break;
     }
   }
-}).observe(document.body,{childList:true,subtree:true});
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-expanded"]});
 window.addEventListener("storage",scheduleWatch);window.addEventListener("focus",scheduleWatch);
 window.setInterval(scheduleWatch,2000);watch();
 })();

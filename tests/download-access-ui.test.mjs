@@ -33,6 +33,16 @@ test("desktop sidebar download action is inserted immediately after Settings", (
   assert.match(source, /targetParent\.insertBefore\(entry,anchor\.nextSibling\)/);
 });
 
+test("sidebar Generate code action mirrors expanded and collapsed navigation item layouts", () => {
+  assert.match(source, /entry\.dataset\.expanded=expanded\?"true":"false"/);
+  assert.match(source, /content\.className="flex items-center space-x-3 min-w-0"/);
+  assert.match(source, /iea-sidebar-label text-\[13px\] whitespace-nowrap truncate/);
+  assert.match(source, /content\.className="w-10 h-10 rounded-\[11px\] flex items-center justify-center transition-colors/);
+  assert.match(source, /icon\.setAttribute\("class","w-\[18px\] h-\[18px\]"/);
+  assert.match(source, /entry\.dataset\.expanded===\(expanded\?"true":"false"\)/);
+  assert.match(source, /attributeFilter:\["data-expanded"\]/);
+});
+
 test("single-use account code creation and redemption remain connected", () => {
   assert.match(source, /iea_account_code_create/);
   assert.match(source, /iea_account_code_redeem/);

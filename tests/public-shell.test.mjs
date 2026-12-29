@@ -39,6 +39,13 @@ const REQUIRED_ROUTES = [
   "/privacy",
 ];
 
+test("Downloads disclosures stay open after the label is clicked and close only on outside interaction or Escape", () => {
+  assert.match(html, /details\.iea-downloads-dropdown > summary, details\.iea-mobile-downloads > summary/);
+  assert.match(html, /event\.preventDefault\(\);[\s\S]*closeDownloadsDisclosures\(details\);[\s\S]*details\.open = true;/);
+  assert.match(html, /document\.addEventListener\("pointerdown",[\s\S]*if \(!inside\) closeDownloadsDisclosures\(null\)/);
+  assert.match(html, /if \(event\.key === "Escape"\) closeDownloadsDisclosures\(null\)/);
+});
+
 test("public landing page is present, links to auth and marketing routes, and has disclaimer", () => {
   assert.match(html, /id="iea-public-landing"/);
   assert.match(html, /href="\/get-started"/);
