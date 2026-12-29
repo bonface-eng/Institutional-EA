@@ -2,7 +2,7 @@ name: VPS SSH Preflight
 
 on:
   push:
-    branches: [main, security/multi-account-ubuntu-runtime]
+    branches: [main, security/multi-account-ubuntu-runtime, integration/vps-multi-account-readonly-20261229]
     paths:
       - ".github/workflows/vps-preflight.yml"
   workflow_dispatch:
@@ -68,3 +68,49 @@ jobs:
               df -h /
               printf "SSH and host preflight passed. No files or services were changed.\n"
             '
+
+      - name: Audit deployed engine, services and private listeners
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            -p "$VPS_SSH_PORT" "$VPS_USER@$VPS_HOST" 'set -eu
+              printf "===== DEPLOYED ENGINE CHECKOUT =====\\n"
+              if test -d /opt/institutional-ea/app/engine/.git; then
+                git -C /opt/institutional-ea/app/engine rev-parse --short HEAD
+                git -C /opt/institutional-ea/app/engine status --short --branch
+              else
+                echo "Engine checkout missing at expected path."
+              fi
+              printf "===== INSTITUTIONAL EA SERVICES =====\\n"
+              systemctl list-units --all --type=service "institutional-ea*" --no-legend || true
+              printf "===== LOCAL COMPANION HEALTH =====\\n"
+              curl --silent --show-error --max-time 4 http://127.0.0.1:8765/healthz || true
+              printf "\\n===== LOCAL LISTENERS =====\\n"
+              ss -lnt | grep -E ":(22|80|443|5555|5556|8765|8766)\\b" || true
+              printf "===== NGINX CONFIG VALIDATION =====\\n"
+              nginx -t || echo "Nginx config validation requires elevated access; check skipped."
+              printf "Read-only VPS audit complete; no files or services changed.\\n"
+            '
+
+      - name: Verify public frontend and API boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe() {
+            local url="$1"
+            local result
+            result="$(curl --silent --show-error --location --max-time 15 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null)" || result="UNREACHABLE"
+            printf '%s' "$result"
+          }
+          frontend_status="$(probe https://www.institutionalea.com/)"
+          central_api_status="$(probe https://api.institutionalea.com/api/status)"
+          vps_gateway_status="$(probe https://mt5-api.institutionalea.com/api/status)"
+          printf "Frontend HTTP: %s\\nCentral API unauthenticated HTTP: %s\\nVPS gateway unauthenticated HTTP: %s\\n" "$frontend_status" "$central_api_status" "$vps_gateway_status"
+          [[ "$frontend_status" == "200" ]] || echo "::warning::Public frontend did not return HTTP 200."
+          [[ "$central_api_status" == "401" ]] || echo "::warning::Central API did not return the expected unauthenticated HTTP 401."
+          [[ "$vps_gateway_status" == "401" ]] || echo "::warning::VPS gateway DNS/TLS/auth boundary is not yet reachable or did not return HTTP 401."

@@ -82,11 +82,13 @@ All non-GET methods return HTTP 405. Unknown paths return 404. Account IDs are c
 
 ## VPS gateway deployment
 
-Use the engine repository's `deploy/systemd/institutional-ea-public-gateway@.service`, `deploy/nginx/mt5-api.institutionalea.com.conf.example`, and `docs/READ_ONLY_VPS_GATEWAY.md`.
+Use the engine repository's `deploy/systemd/institutional-ea-public-gateway.service` for multi-account production routing, `deploy/systemd/institutional-ea-public-gateway@.service` only for legacy single-account mode, `deploy/nginx/mt5-api.institutionalea.com.conf.example`, and `docs/READ_ONLY_VPS_GATEWAY.md`.
 
-The protected account environment file must contain `IEA_ACCOUNT_ID`, `MT5_CONTROL_HOST=127.0.0.1`, `MT5_CONTROL_PORT`, `MT5_COMPANION_TOKEN`, and `VPS_ENGINE_API_KEY`. The Companion and gateway use the same `MT5_COMPANION_TOKEN`. The Vercel `VPS_ENGINE_API_KEY` must exactly match the VPS value.
+For multi-account routing, the protected `/etc/institutional-ea/public-gateway.env` contains a shared `VPS_ENGINE_API_KEY` and an `IEA_ACCOUNT_ROUTES_JSON` map. Each exact `trading_accounts.id` maps to its own loopback Companion host/port and unique `MT5_COMPANION_TOKEN`. The Vercel `VPS_ENGINE_API_KEY` must exactly match the shared VPS value. Each Companion remains independently configured for its own MT5 terminal, Wine prefix and bridge ports. Never commit actual credentials.
 
-The gateway binds to `127.0.0.1:8766`; Companion remains on `127.0.0.1:8765`. Nginx on the VPS serves only `mt5-api.institutionalea.com` and proxies to the gateway. Never expose ports 8765 or 8766 publicly. Enable HTTPS/TLS for the VPS hostname before setting the Vercel upstream URL.
+The public router binds to `127.0.0.1:8766`; each Companion remains on its own loopback port (8765 for the first account, then unique ports such as 8775). Nginx on the VPS serves only `mt5-api.institutionalea.com` and proxies to the router. Never expose Companion, gateway or bridge ports publicly. Enable HTTPS/TLS for the VPS hostname before setting the Vercel upstream URL.
+
+The web adapter exposes `getTradingAccounts()`, `setActiveTradingAccount(accountId)`, and `getActiveTradingAccountId()`. It validates selection against the authenticated central API account list, stores the selection only for the current browser session, clears it on sign-out/user change, and sends the selected ID only to the central API as `accountId`. The browser never receives the shared VPS key or any per-account Companion token. Multiple active accounts require an explicit selection; no implicit first-account fallback is permitted.
 
 ## Verification
 

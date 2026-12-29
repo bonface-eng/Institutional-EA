@@ -49,3 +49,21 @@ test("web authentication delegates to the active Supabase client rather than moc
   assert.ok(adapter.includes("client.auth.signOut"));
   assert.ok(adapter.includes("client.auth.resetPasswordForEmail"));
 });
+
+test("web adapter exposes RLS-authorized account discovery and explicit account selection",()=>{
+  assert.ok(adapter.includes('getTradingAccounts: async () =>'));
+  assert.ok(adapter.includes('setActiveTradingAccount: async (accountId) =>'));
+  assert.ok(adapter.includes('error:"ACCOUNT_ACCESS_DENIED"'));
+  assert.ok(adapter.includes('url.searchParams.set("accountId", activeAccountSelection.accountId)'));
+  assert.ok(adapter.includes('window.addEventListener("supabase:sign-out", clearActiveTradingAccount)'));
+  assert.ok(adapter.includes('sessionStorage.setItem(ACCOUNT_SELECTION_KEY'));
+});
+
+test("account routing URL is rebuilt after Supabase identity validation",()=>{
+  const fetchStart=adapter.indexOf("async function gatewayFetch");
+  const fetchEnd=adapter.indexOf("// Poll the authenticated read-only API",fetchStart);
+  const fetchSource=adapter.slice(fetchStart,fetchEnd);
+  const tokenValidationIndex=fetchSource.indexOf("await getAccessToken()");
+  assert.ok(tokenValidationIndex >= 0);
+  assert.ok(fetchSource.indexOf("url = buildUrl(endpoint)",tokenValidationIndex) > tokenValidationIndex);
+});

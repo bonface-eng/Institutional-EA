@@ -34,14 +34,32 @@
     throw new Error("Institutional EA API configuration is invalid.");
   }
   const gatewayBase = apiOrigin.replace(/\/+$/, "") + "/api";
+  const ACCOUNT_SELECTION_KEY = "iea.activeTradingAccount.v1";
+  let activeAccountSelection = null;
+  try {
+    const saved = sessionStorage.getItem(ACCOUNT_SELECTION_KEY);
+    activeAccountSelection = saved ? JSON.parse(saved) : null;
+  } catch (_) {
+    activeAccountSelection = null;
+  }
 
-  // Helper: build full URL for a gateway endpoint
+  function clearActiveTradingAccount() {
+    activeAccountSelection = null;
+    try { sessionStorage.removeItem(ACCOUNT_SELECTION_KEY); } catch (_) {}
+    window.dispatchEvent(new CustomEvent("iea:trading-account-changed", {detail:{accountId:null}}));
+  }
+
+  // Helper: build full URL for a gateway endpoint. Account selection is always
+  // explicit once a user has more than one authorized MT5 account.
   function buildUrl(endpoint) {
-    // endpoint can be like "/status", "/events", "/trade/order", etc.
     const cleanEndpoint = endpoint.startsWith("/api/")
       ? endpoint.slice(4)
       : endpoint.startsWith("/") ? endpoint : "/" + endpoint;
-    return gatewayBase + cleanEndpoint;
+    const url = new URL(gatewayBase + cleanEndpoint, window.location.origin);
+    if (activeAccountSelection && !["/accounts", "/control-info"].includes(url.pathname.replace(/^\/api/, ""))) {
+      url.searchParams.set("accountId", activeAccountSelection.accountId);
+    }
+    return url.toString();
   }
 
   async function getAccessToken() {
@@ -57,14 +75,17 @@
       session = window.__IEA_SUPABASE_SESSION || null;
     }
     if (!session || !session.access_token) {
+      clearActiveTradingAccount();
       throw new Error("A valid Supabase session is required.");
     }
+    const userId = session.user && session.user.id ? String(session.user.id) : "";
+    if (activeAccountSelection && activeAccountSelection.userId !== userId) clearActiveTradingAccount();
     return session.access_token;
   }
 
   // Same-origin authenticated fetch. Browser never receives the VPS gateway secret.
   async function gatewayFetch(endpoint, init = {}) {
-    const url = buildUrl(endpoint);
+    let url = buildUrl(endpoint);
     const method = String(init.method || "GET").toUpperCase();
     if (method !== "GET") {
       const response = new Response(JSON.stringify({error:"READ_ONLY_ENFORCED",message:"Trading and service mutations are disabled in the web dashboard."}), {
@@ -84,6 +105,9 @@
       return { response, text: await response.clone().text(), data: await response.json(), url };
     }
 
+    // Rebuild after session validation: getAccessToken may have cleared an
+    // account selection that belonged to a different Supabase user.
+    url = buildUrl(endpoint);
     const headers = new Headers(init.headers || {});
     headers.set("Accept", "application/json");
     headers.set("Authorization", "Bearer " + token);
@@ -220,6 +244,7 @@
   }
 
   window.addEventListener("supabase:sign-out", closeGatewayEventSources);
+  window.addEventListener("supabase:sign-out", clearActiveTradingAccount);
   window.addEventListener("iea:stop-background", closeGatewayEventSources);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
@@ -236,6 +261,37 @@
   // as preload.cjs. Each method forwards to the gateway.
 
   window.electronAPI = {
+    // Read-only account discovery and explicit multi-account selection.
+    getTradingAccounts: async () => {
+      const {response,data} = await gatewayFetch("/accounts");
+      if (!response || !response.ok || !Array.isArray(data.accounts)) {
+        return {success:false,accounts:[],error:data.error || "TRADING_ACCOUNTS_UNAVAILABLE"};
+      }
+      if (activeAccountSelection && !data.accounts.some((account) => account.id === activeAccountSelection.accountId)) {
+        clearActiveTradingAccount();
+      }
+      return {success:true,accounts:data.accounts,selectedAccountId:activeAccountSelection?.accountId || (data.accounts.length === 1 ? data.accounts[0].id : null)};
+    },
+    setActiveTradingAccount: async (accountId) => {
+      const requestedId = String(accountId || "").trim();
+      if (!requestedId) return {success:false,error:"ACCOUNT_ID_REQUIRED"};
+      const {response,data} = await gatewayFetch("/accounts");
+      if (!response || !response.ok || !Array.isArray(data.accounts)) {
+        return {success:false,error:data.error || "TRADING_ACCOUNTS_UNAVAILABLE"};
+      }
+      const account = data.accounts.find((item) => item.id === requestedId);
+      if (!account) return {success:false,error:"ACCOUNT_ACCESS_DENIED"};
+      const session = window.__IEA_SUPABASE_SESSION || null;
+      const userId = session?.user?.id ? String(session.user.id) : "";
+      if (!userId) return {success:false,error:"AUTHENTICATION_REQUIRED"};
+      activeAccountSelection = {accountId:requestedId,userId};
+      try { sessionStorage.setItem(ACCOUNT_SELECTION_KEY, JSON.stringify(activeAccountSelection)); } catch (_) {}
+      window.dispatchEvent(new CustomEvent("iea:trading-account-changed", {detail:{accountId:requestedId,account}}));
+      return {success:true,account};
+    },
+    getActiveTradingAccountId: () => activeAccountSelection?.accountId || null,
+    clearActiveTradingAccount,
+
     // Platform
     platform: () => navigator.platform || "unknown",
 
