@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { __testables } from "../api/[...path].js";
 
-test("read-only API maps dashboard endpoints to existing Companion endpoints", () => {
+test("authenticated API maps dashboard read endpoints to existing Companion endpoints", () => {
   assert.equal(__testables.resolveRoute("/api/status").upstream, "/api/status");
   assert.equal(__testables.resolveRoute("/api/dashboard-snapshot").kind, "dashboard");
   assert.equal(__testables.resolveRoute("/api/market/candles").upstream, "/api/market/candles");
@@ -10,6 +10,10 @@ test("read-only API maps dashboard endpoints to existing Companion endpoints", (
   assert.equal(__testables.resolveRoute("/api/trades/replay").upstream, "/api/trades/replay");
   assert.equal(__testables.resolveRoute("/api/mobile-sync/cloud-bundle").kind, "bundle");
   assert.equal(__testables.resolveRoute("/api/health/selfcheck").upstream, "/api/health/selfcheck");
+  assert.equal(__testables.resolveRoute("/api/config").upstream, "/api/config");
+  assert.equal(__testables.resolveRoute("/api/operations").upstream, "/api/operations");
+  assert.equal(__testables.resolveRoute("/api/alerts/settings", "GET").kind, "json");
+  assert.equal(__testables.resolveRoute("/api/alerts/settings", "POST").method, "POST");
   assert.equal(__testables.resolveRoute("/api/mobile-sync/status"), null);
   assert.equal(__testables.resolveRoute("/api/positions").kind, "positions");
   assert.equal(__testables.resolveRoute("/api/pending-orders").kind, "orders");
@@ -17,8 +21,13 @@ test("read-only API maps dashboard endpoints to existing Companion endpoints", (
   assert.equal(__testables.resolveRoute("/api/accounts/abc-123/signals").upstream, "/api/signals");
 });
 
-test("mutating and unknown routes are not mapped", () => {
-  assert.equal(__testables.resolveRoute("/api/engine/start"), null);
+test("account-scoped control routes are explicitly mapped and legacy arbitrary routes stay blocked", () => {
+  assert.equal(__testables.resolveRoute("/api/engine/start").upstream, "/api/engine/start");
+  assert.equal(__testables.resolveRoute("/api/engine/start").method, "POST");
+  assert.equal(__testables.resolveRoute("/api/trades/close-all-bot").method, "POST");
+  assert.equal(__testables.resolveRoute("/api/orders/cancel-all").method, "POST");
+  assert.equal(__testables.resolveRoute("/api/mt5/deploy-ea").method, "POST");
+  assert.ok(__testables.CONTROL_ROUTES.has("/api/engine/emergency-stop"));
   assert.equal(__testables.resolveRoute("/api/trade/order"), null);
   assert.equal(__testables.resolveRoute("/api/accounts/abc-123/close"), null);
 });
@@ -36,7 +45,7 @@ test("sensitive upstream fields are removed and account identifiers masked", () 
   assert.equal(safe.nested.balance, 25);
 });
 
-test("Starter chart access is gated separately from read-only account metrics", () => {
+test("Starter chart access is gated separately from account metrics", () => {
   assert.equal(__testables.isChartPath("/api/signals"), true);
   assert.equal(__testables.isChartPath("/api/market/candles"), true);
   assert.equal(__testables.isChartPath("/api/positions"), false);

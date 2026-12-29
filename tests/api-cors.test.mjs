@@ -26,7 +26,7 @@ test("central API permits both exact production frontend origins", () => {
   }
 });
 
-test("central API answers permitted OPTIONS preflight without weakening read-only methods", async () => {
+test("central API permits authenticated GET and POST operations through exact frontend origins", async () => {
   const previous = process.env.PUBLIC_APP_ORIGINS;
   process.env.PUBLIC_APP_ORIGINS = "https://www.institutionalea.com";
   try {
@@ -43,7 +43,7 @@ test("central API answers permitted OPTIONS preflight without weakening read-onl
     await handler(req, res);
     assert.equal(res.statusCode, 204);
     assert.equal(res.headers["access-control-allow-origin"], "https://institutionalea.com");
-    assert.equal(res.headers["access-control-allow-methods"], "GET, OPTIONS");
+    assert.equal(res.headers["access-control-allow-methods"], "GET, POST, OPTIONS");
     assert.match(res.headers["access-control-allow-headers"], /Authorization, Content-Type/);
     assert.equal(res.headers["access-control-max-age"], "600");
     assert.equal(res.body, "");

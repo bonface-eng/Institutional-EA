@@ -1,6 +1,6 @@
 import { URL } from "node:url";
 
-const READ_ONLY = new Map([
+const READ_ROUTES = new Map([
   ["/api/status", { upstream: "/api/status", kind: "json" }],
   ["/api/dashboard-snapshot", { upstream: "/api/status", kind: "dashboard" }],
   ["/api/mt5/snapshot", { upstream: "/api/mt5/snapshot", kind: "json" }],
@@ -25,6 +25,19 @@ const READ_ONLY = new Map([
   ["/api/engine/health", { upstream: "/api/health", kind: "json" }],
   ["/api/engine/status", { upstream: "/api/engine/status", kind: "json" }],
   ["/api/engine/mt5/status", { upstream: "/api/mt5/snapshot", kind: "json" }],
+  ["/api/config", { upstream: "/api/config", kind: "json" }],
+  ["/api/config/history", { upstream: "/api/config/history", kind: "json" }],
+  ["/api/operations", { upstream: "/api/operations", kind: "json" }],
+  ["/api/errors", { upstream: "/api/errors", kind: "json" }],
+  ["/api/risk/decisions", { upstream: "/api/risk/decisions", kind: "json" }],
+  ["/api/alerts/settings", { upstream: "/api/alerts/settings", kind: "json" }],
+  ["/api/btcusd/status", { upstream: "/api/btcusd/status", kind: "json" }],
+  ["/api/ati/status", { upstream: "/api/ati/status", kind: "json" }],
+  ["/api/ati/audits", { upstream: "/api/ati/audits", kind: "json" }],
+  ["/api/ati/candidates", { upstream: "/api/ati/candidates", kind: "json" }],
+  ["/api/ati/execution", { upstream: "/api/ati/execution", kind: "json" }],
+  ["/api/ati/reports/daily", { upstream: "/api/ati/reports/daily", kind: "json" }],
+  ["/api/ati/reports/weekly", { upstream: "/api/ati/reports/weekly", kind: "json" }],
 ]);
 
 const ACCOUNT_ROUTE_MAP = new Map([
@@ -44,6 +57,23 @@ const ACCOUNT_ROUTE_MAP = new Map([
   ["audit", { upstream: "/api/audit", kind: "json" }],
   ["events", { upstream: "/api/events", kind: "sse" }],
 ]);
+
+const CONTROL_ROUTES = new Map([
+  "/api/engine/start", "/api/engine/stop", "/api/engine/restart",
+  "/api/engine/pause", "/api/engine/resume", "/api/engine/emergency-stop",
+  "/api/engine/clear-emergency-stop", "/api/mt5/connect", "/api/mt5/disconnect",
+  "/api/btcusd/enable", "/api/btcusd/disable", "/api/btcusd/start",
+  "/api/btcusd/stop", "/api/btcusd/pause", "/api/btcusd/resume",
+  "/api/mt5/sync", "/api/mt5/deploy-ea", "/api/trades/modify", "/api/trades/close",
+  "/api/trades/close-all-bot", "/api/orders/cancel", "/api/orders/cancel-all", "/api/config/preview",
+  "/api/config/apply", "/api/config/rollback", "/api/operations/run",
+  "/api/operations/cancel", "/api/errors/resolve", "/api/logs/clear",
+  "/api/alerts/settings", "/api/alerts/test", "/api/telegram/test",
+  "/api/mobile-sync/enable", "/api/mobile-sync/disable",
+  "/api/mobile-sync/pairing-code", "/api/mobile-sync/devices/revoke",
+  "/api/mobile-sync/devices/revoke-all", "/api/ati/sync", "/api/ati/audit-all",
+  "/api/ati/train", "/api/ati/approve", "/api/ati/rollback",
+].map((path) => [path, { upstream: path, kind: "control", method: "POST" }]));
 
 const MAX_UPSTREAM_BYTES = 4 * 1024 * 1024;
 async function readBoundedJson(response, maxBytes = MAX_UPSTREAM_BYTES) {
@@ -132,8 +162,10 @@ function accountIdFromPath(path) {
   return undefined;
 }
 
-function resolveRoute(path) {
-  if (READ_ONLY.has(path)) return READ_ONLY.get(path);
+function resolveRoute(path, method = "GET") {
+  if (String(method).toUpperCase() === "POST" && CONTROL_ROUTES.has(path)) return CONTROL_ROUTES.get(path);
+  if (READ_ROUTES.has(path)) return READ_ROUTES.get(path);
+  if (CONTROL_ROUTES.has(path)) return CONTROL_ROUTES.get(path);
   const accountRoute = accountIdFromPath(path);
   if (accountRoute && ACCOUNT_ROUTE_MAP.has(accountRoute.action)) {
     return { ...ACCOUNT_ROUTE_MAP.get(accountRoute.action), accountId: accountRoute.id };
@@ -174,7 +206,7 @@ function applyCors(req, res) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
   }
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Cache-Control, Pragma, Accept");
   res.setHeader("Access-Control-Max-Age", "600");
 }
@@ -297,7 +329,7 @@ async function fetchVpsJson(config, accountId, path, timeoutMs = 12000) {
     });
     const data = await readBoundedJson(response);
     if (!response.ok || data === null) {
-      throw new Error("VPS read-only endpoint failed with HTTP " + response.status);
+      throw new Error("VPS endpoint failed with HTTP " + response.status);
     }
     return data;
   } finally {
@@ -359,7 +391,6 @@ async function streamSse(res, upstreamResponse) {
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
   res.setHeader("X-Accel-Buffering", "no");
-  res.setHeader("X-Read-Only-Mode", "enforced");
   res.flushHeaders?.();
 
   const reader = upstreamResponse.body?.getReader();
@@ -410,7 +441,7 @@ async function handler(req, res) {
     res.setHeader("Content-Length", "0");
     return res.end();
   }
-  if (req.method !== "GET") return json(res, 405, { error: "READ_ONLY_ENFORCED" });
+  if (req.method !== "GET" && req.method !== "POST") return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
 
   const canonicalApiHost = String(process.env.API_CANONICAL_HOST || "").trim().toLowerCase();
   if (canonicalApiHost && String(req.headers.host || "").split(":")[0].toLowerCase() !== canonicalApiHost) {
@@ -452,7 +483,8 @@ async function handler(req, res) {
   if (!entitled) return json(res, 403, { error: "ACTIVE_ENTITLEMENT_REQUIRED", entitlementStatus: entitlement.status || "none" });
 
   if (path === "/api/control-info") {
-    return json(res, 200, { baseUrl: "https://" + req.headers.host, token: null, transport: "central-api-read-only" });
+    if (req.method !== "GET") return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
+    return json(res, 200, { baseUrl: "https://" + req.headers.host, token: null, transport: "central-api-account-control" });
   }
 
   let accounts;
@@ -475,7 +507,10 @@ async function handler(req, res) {
     });
   }
 
-  const route = resolveRoute(path);
+  const route = resolveRoute(path, req.method);
+  if (!route) return json(res, 404, { error: "NOT_FOUND" });
+  if (route.method && req.method !== route.method) return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
+  if (!route.method && req.method !== "GET") return json(res, 405, { error: "METHOD_NOT_ALLOWED" });
   const requestedAccountId = route.accountId || requestUrl.searchParams.get("accountId");
   let account;
   if (requestedAccountId) {
@@ -485,6 +520,55 @@ async function handler(req, res) {
     if (accounts.length === 0) return json(res, 409, { error: "TRADING_ACCOUNT_NOT_PROVISIONED" });
     if (accounts.length > 1) return json(res, 409, { error: "ACCOUNT_SELECTION_REQUIRED" });
     account = accounts[0];
+  }
+
+  if (route.kind === "control") {
+    let body = req.body;
+    try {
+      if (typeof body === "string") body = JSON.parse(body);
+      if (Buffer.isBuffer(body)) body = JSON.parse(body.toString("utf8"));
+    } catch {
+      return json(res, 400, { error: "INVALID_JSON_BODY" });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json(res, 400, { error: "JSON_OBJECT_REQUIRED" });
+    }
+    if (Buffer.byteLength(JSON.stringify(body), "utf8") > 65536) {
+      return json(res, 413, { error: "REQUEST_BODY_TOO_LARGE" });
+    }
+    if (["terminal_path", "executable_path", "data_folder", "experts_dir"].some((key) => Object.prototype.hasOwnProperty.call(body, key))) {
+      return json(res, 400, { error: "CLIENT_FILESYSTEM_PATHS_NOT_ALLOWED" });
+    }
+    if (["/api/engine/emergency-stop", "/api/engine/clear-emergency-stop", "/api/trades/close-all-bot"].includes(path) && body.confirmed !== true) {
+      return json(res, 400, { error: "EXPLICIT_CONFIRMATION_REQUIRED" });
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    try {
+      const upstream = await fetch(new URL(route.upstream, config.vpsBase), {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + config.vpsKey,
+          "X-IEA-Account-Id": account.id,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "Cache-Control": "no-store",
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+        cache: "no-store",
+        redirect: "error",
+      });
+      const data = await readBoundedJson(upstream);
+      return json(res, upstream.status, sanitize(data));
+    } catch (error) {
+      return json(res, 503, {
+        error: "VPS_UNAVAILABLE",
+        message: error?.name === "AbortError" ? "The VPS control request timed out" : "The VPS account control gateway is unavailable",
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   if (isChartPath(path, route) && entitlement.chart_access !== true) {
@@ -510,7 +594,7 @@ async function handler(req, res) {
         fetchedAt: new Date().toISOString(),
       }));
     } catch {
-      return json(res, 503, { error: "VPS_UNAVAILABLE", message: "The VPS read-only gateway is unavailable" });
+      return json(res, 503, { error: "VPS_UNAVAILABLE", message: "The VPS account control gateway is unavailable" });
     }
   }
 
@@ -551,7 +635,7 @@ async function handler(req, res) {
     if (!res.writableEnded) {
       return json(res, 503, {
         error: "VPS_UNAVAILABLE",
-        message: error?.name === "AbortError" ? "The VPS request timed out" : "The VPS read-only gateway is unavailable",
+        message: error?.name === "AbortError" ? "The VPS request timed out" : "The VPS account control gateway is unavailable",
       });
     }
   } finally {
@@ -561,7 +645,8 @@ async function handler(req, res) {
 
 export const __testables = {
   readBoundedJson,
-  READ_ONLY,
+  READ_ROUTES,
+  CONTROL_ROUTES,
   ACCOUNT_ROUTE_MAP,
   accountIdFromPath,
   resolveRoute,
