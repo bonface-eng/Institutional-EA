@@ -265,7 +265,7 @@ void main(){
       }
       function onScroll(){var r=media.getBoundingClientRect();scroll=Math.max(0,Math.min(1,(window.innerHeight-r.top)/(window.innerHeight+r.height)));}
       function stop(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;}
-      function contextLost(e){e.preventDefault();stop();canvas.hidden=true;var video=media.querySelector("video");if(video)video.style.visibility="visible";}
+      function contextLost(e){e.preventDefault();stop();canvas.hidden=true;canvas.style.display="none";var video=media.querySelector("video");if(video)video.style.visibility="visible";}
       function contextRestored(){window.location.reload();}
       canvas.addEventListener("webglcontextlost",contextLost,false);
       canvas.addEventListener("webglcontextrestored",contextRestored,false);
