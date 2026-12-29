@@ -406,9 +406,8 @@
     },
 
     closePosition: async (ticket, volume) => {
-      if (volume !== undefined && volume !== null) return {success:false,error:"PARTIAL_CLOSE_NOT_SUPPORTED",message:"The connected engine only supports confirmed full-position close."};
-      const {data} = await gatewayFetch("/api/trades/close", {method:"POST", body:{ticket, confirmed:true}});
-      return data || {success: false, message: "Failed to close position"};
+      const {data} = await gatewayFetch("/api/trades/close", {method:"POST", body:{ticket, volume, confirmed:true}});
+      return data || {success:false,message:"Failed to close position"};
     },
 
     setBreakEven: async (ticket) => {
