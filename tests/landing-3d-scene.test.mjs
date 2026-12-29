@@ -20,6 +20,9 @@ test("landing hero loads the progressive WebGL scene without removing its video 
   assert.match(scene, /uDepth/);
   assert.match(scene, /smoothstep\(0\.18,0\.55,linearDepth\)/);
   assert.match(scene, /iGlow/);
+  assert.match(scene, /distribution = alpha2/);
+  assert.match(scene, /metallic = 0\.38/);
+  assert.match(scene, /geometryV/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /\.iea-hero-3d-canvas/);
 });
