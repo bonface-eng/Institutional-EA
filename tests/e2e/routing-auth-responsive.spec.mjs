@@ -119,9 +119,6 @@ async function installMockSupabase(page, options = {}) {
                   status: "trialing",
                   seconds_remaining: 82800,
                   chart_access: true,
-                  daily_entry_limit: null,
-                  entries_used_today: 0,
-                  entries_remaining_today: null,
                   can_enter_trade: true,
                   has_pending_payment: false,
                   unlimited_upgrade_price: 999,
@@ -133,10 +130,7 @@ async function installMockSupabase(page, options = {}) {
                   if (mockAccess.status === "expired") {
                     return { data: { allowed: false, reason: "trial_expired", message: "Your free trial has ended." }, error: null };
                   }
-                  if (mockAccess.plan === "starter" && mockAccess.entries_used_today >= 3) {
-                    return { data: { allowed: false, reason: "daily_limit_reached", message: "You have reached today's entry limit. Your allowance resets at 00:00 UTC, or upgrade to Unlimited for no daily limits." }, error: null };
-                  }
-                  return { data: { allowed: true, entries_used_today: (mockAccess.entries_used_today || 0) + 1 }, error: null };
+                  return { data: { allowed: true }, error: null };
                 }
                 if (name === "submit_iea_payment") {
                   return { data: { ok: true, status: "pending", message: "Thank you. We are confirming your payment and will activate your plan shortly." }, error: null };
@@ -573,9 +567,6 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
         status: "expired",
         seconds_remaining: 0,
         chart_access: false,
-        daily_entry_limit: 0,
-        entries_used_today: 0,
-        entries_remaining_today: 0,
         can_enter_trade: false,
         has_pending_payment: false,
         unlimited_upgrade_price: 999,
@@ -601,9 +592,6 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
         status: "active",
         seconds_remaining: 0,
         chart_access: false,
-        daily_entry_limit: 3,
-        entries_used_today: 2,
-        entries_remaining_today: 1,
         can_enter_trade: true,
         has_pending_payment: false,
         unlimited_upgrade_price: 500,
@@ -614,7 +602,7 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await page.fill("#iea-signin-password", "ValidPass123!");
     await page.locator("#iea-signin-form button[type='submit']").click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.locator("#iea-entitlement-banner")).toContainText(/2 of 3 entries used today/i);
+    // Daily entry limit removed - no entries usage banner
     await expect(page.locator("#iea-starter-chart-lock")).toBeVisible();
     await expect(page.locator("#iea-starter-chart-lock")).toContainText(/Unlock live charts and market analysis with the Unlimited plan/i);
     await page.locator("#iea-chart-upgrade-btn").click();
@@ -637,9 +625,6 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
         expires_at: null,
         seconds_remaining: 0,
         chart_access: false,
-        daily_entry_limit: 3,
-        entries_used_today: 2,
-        entries_remaining_today: 1,
         can_enter_trade: true,
         has_pending_payment: false,
         unlimited_upgrade_price: 500,
@@ -658,7 +643,7 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
     await expect(mount).toContainText(/Your plan/i);
     await expect(mount).toContainText(/Starter/);
     await expect(mount).toContainText(/Lifetime access, no expiry/i);
-    await expect(mount).toContainText(/2 of 3 entries used today/i);
+    // Daily entry limit removed - no entries usage display
     await expect(mount).toContainText(/Current plan/i);
     await expect(mount).toContainText(/\$500/);
     const mountText = await mount.innerText();
@@ -732,9 +717,6 @@ test.describe("Authentication lifecycle, sign-out, and no Cloud Pairing", () => 
         status: "active",
         seconds_remaining: 0,
         chart_access: true,
-        daily_entry_limit: null,
-        entries_used_today: 12,
-        entries_remaining_today: null,
         can_enter_trade: true,
         has_pending_payment: false,
         unlimited_upgrade_price: 0,

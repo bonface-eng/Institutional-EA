@@ -23,9 +23,6 @@
     secondsRemaining: 0,
     syncedAtMs: Date.now(),
     chartAccess: false,
-    dailyEntryLimit: 0,
-    entriesUsedToday: 0,
-    entriesRemainingToday: 0,
     canEnterTrade: false,
     resetsAtUtc: null,
     hasPendingPayment: false,
@@ -96,9 +93,6 @@
       trialSecondsRemaining: secs,
       trialTimeRemaining: formatDuration(secs),
       chartAccess: chartAccess,
-      dailyEntryLimit: state.dailyEntryLimit,
-      entriesUsedToday: state.entriesUsedToday,
-      entriesRemaining: state.entriesRemainingToday,
       canEnterTrade: canEnter,
       resetsAtUtc: state.resetsAtUtc,
       hasPendingPayment: state.hasPendingPayment,
@@ -135,9 +129,6 @@
     state.secondsRemaining = Math.max(0, Number(data.seconds_remaining || 0));
     state.syncedAtMs = Date.now();
     state.chartAccess = Boolean(data.chart_access);
-    state.dailyEntryLimit = data.daily_entry_limit === null ? null : Number(data.daily_entry_limit || 0);
-    state.entriesUsedToday = Number(data.entries_used_today || 0);
-    state.entriesRemainingToday = data.entries_remaining_today === null ? null : Number(data.entries_remaining_today || 0);
     state.canEnterTrade = Boolean(data.can_enter_trade);
     state.resetsAtUtc = data.resets_at_utc || null;
     state.hasPendingPayment = Boolean(data.has_pending_payment);
@@ -192,20 +183,9 @@
     return getSnapshot();
   }
 
-  async function consumeEntry() {
-    var supa = getSupa();
-    if (!supa || !window.__IEA_SUPABASE_SESSION) {
-      return { allowed: false, message: "Please sign in to open a trade." };
-    }
-    try {
-      var res = await supa.rpc("consume_iea_entry");
-      if (res && res.error) throw res.error;
-      var payload = res && res.data ? res.data : { allowed: false, message: "Unable to verify your entry limit right now." };
-      await refresh(false);
-      return payload;
-    } catch (_) {
-      return { allowed: false, message: "We couldn't verify your daily entry limit right now. Please try again." };
-    }
+// Daily entry limit removed — trading entry consumption is always allowed
+  function consumeEntry() {
+    return { allowed: true, message: "Entry permitted." };
   }
 
   function isDashboardVisible() {
@@ -254,7 +234,7 @@
       return;
     }
 
-    var shouldShow = snap.status === "trialing" || (snap.plan === "starter" && snap.status === "active");
+    var shouldShow = snap.status === "trialing" || (snap.plan === "unlimited" && snap.status === "active");
     if (!shouldShow) {
       if (bannerEl && bannerEl.parentNode) bannerEl.parentNode.removeChild(bannerEl);
       bannerEl = null;
@@ -280,17 +260,12 @@
         (low ? " &mdash; Ending soon." : "") +
         "</span>" +
         '<a href="/pricing" data-iea-nav id="iea-banner-upgrade" style="padding:0.32rem 0.75rem;border-radius:6px;background:#2563eb;color:#fff;font-size:0.76rem;font-weight:700;text-decoration:none;">Upgrade</a>';
-    } else if (snap.plan === "starter") {
-      var limitReached = snap.entriesRemaining <= 0;
-      bannerEl.style.background = limitReached ? "var(--iea-danger-soft,#2a0a0a)" : "var(--iea-surface-card,#0a0a0a)";
-      bannerEl.style.border = "1px solid " + (limitReached ? "var(--iea-danger-border,#7f1d1d)" : "var(--iea-border-default,#333333)");
-      bannerEl.style.color = limitReached ? "var(--iea-danger,#fca5a5)" : "var(--iea-text-primary,#fafafa)";
+    } else if (snap.plan === "unlimited" && snap.status === "active") {
+      bannerEl.style.background = "var(--iea-profit-soft,#052e16)";
+      bannerEl.style.border = "1px solid var(--iea-profit-border,#166534)";
+      bannerEl.style.color = "var(--iea-profit,#22c55e)";
       bannerEl.innerHTML =
-        "<span>" +
-        (limitReached
-          ? "You have reached today's entry limit. Your allowance resets at 00:00 UTC, or upgrade to Unlimited for no daily limits."
-          : snap.entriesUsedToday + " of 3 entries used today") +
-        "</span>" +
+        '<span>Unlimited access active. All features enabled.</span>' +
         '<a href="/pricing" data-iea-nav id="iea-banner-upgrade" style="padding:0.32rem 0.75rem;border-radius:6px;background:#2563eb;color:#fff;font-size:0.76rem;font-weight:700;text-decoration:none;">Upgrade</a>';
     }
   }

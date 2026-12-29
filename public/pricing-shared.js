@@ -36,7 +36,7 @@
       ctaVariant: "secondary",
       recommended: false,
       features: [
-        { included: true, text: "3 trade entries per UTC day" },
+        { included: true, text: "Trade entries every day" },
         { included: true, text: "Dashboard, positions, history & alerts" },
         { included: true, text: "Built-in risk protection controls" },
         { included: false, text: "No live charts or market analysis" },
@@ -83,12 +83,12 @@
       a: "You pay once with no recurring monthly charge. Starter and Unlimited are both one-time purchases confirmed after payment verification.",
     },
     {
-      q: "When does the daily entry limit reset?",
-      a: "On the Starter plan, your 3 trade entries reset every day at 00:00 UTC. The Unlimited plan has no daily limits.",
+      q: "When do trade entries reset?",
+      a: "Trade entries reset each new UTC day. The Unlimited plan has no daily limits.",
     },
     {
       q: "Can I upgrade from Starter to Unlimited later?",
-      a: "Yes. Active Starter members pay only the $500 difference to upgrade to Unlimited and unlock live charts, full market analysis, and unlimited daily entries.",
+      a: "Yes. Active Starter members pay only the $500 difference to upgrade to Unlimited and unlock live charts, full market analysis, and all features.",
     },
   ];
 
@@ -191,7 +191,7 @@
             "</tbody>" +
           "</table>" +
         "</div>" +
-        '<p style="text-align:center;color:var(--iea-shell-subtle,var(--iea-text-muted,#71717a));font-size:0.84rem;margin:1rem 0 0;">All paid plans are one-time purchases. Starter daily entry allowances reset at 00:00 UTC. Starter members can upgrade to Unlimited anytime by paying the $500 difference.</p>';
+        '<p style="text-align:center;color:var(--iea-shell-subtle,var(--iea-text-muted,#71717a));font-size:0.84rem;margin:1rem 0 0;">All paid plans are one-time purchases. Starter members can upgrade to Unlimited anytime by paying the $500 difference.</p>';
     }
 
     var faq = "";
@@ -267,9 +267,7 @@
     }
 
     var entriesText = "—";
-    if (snap.plan === "starter" && snap.status === "active") {
-      entriesText = (snap.entriesUsedToday || 0) + " of 3 entries used today";
-    } else if (snap.plan === "unlimited" && snap.status === "active") {
+    if (snap.plan === "unlimited" && snap.status === "active") {
       entriesText = "Unlimited";
     } else if (snap.status === "trialing") {
       entriesText = "Unlimited during trial";

@@ -1010,7 +1010,7 @@ async function syncOpenPositionsAndAccount() {
         isCentAccount: isCent,
         rawCurrency: rawCurr,
         profit: Number(accData.profit ?? totalProfit),
-        dailyPnl: Number(accData.daily_loss_pct ?? (accData.equity ? (accData.equity - (accData.day_start_balance || accData.balance || 0)) : 0)),
+        dailyPnl: Number(accData.equity ? (accData.equity - (accData.day_start_balance || accData.balance || 0)) : 0),
         margin: Number(accData.margin ?? accountMetrics.margin),
         freeMargin: Number(accData.free_margin ?? accData.freeMargin ?? accountMetrics.freeMargin),
         marginLevel: Number(accData.margin_level ?? accData.marginLevel ?? accountMetrics.marginLevel),
@@ -1057,7 +1057,7 @@ function loadConfig() {
     apiUrl: "https://www.arcadefx.live/api/v1",
     tradingMode: "CONTINUOUS_SCALPING",
     riskPerTradePct: 1.0,
-    maxDailyLossPct: 0.0,
+    // maxDailyLossPct removed — daily loss limit disabled
     bridgeHost: "127.0.0.1",
     bridgePort: 5555,
     ipcPort: 5556,
