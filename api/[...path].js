@@ -1,6 +1,6 @@
 import { URL } from "node:url";
 
-const READ_ONLY = new Map([
+const READ_ROUTES = new Map([
   ["/api/status", { upstream: "/api/status", kind: "json" }],
   ["/api/dashboard-snapshot", { upstream: "/api/status", kind: "dashboard" }],
   ["/api/mt5/snapshot", { upstream: "/api/mt5/snapshot", kind: "json" }],
@@ -164,7 +164,7 @@ function accountIdFromPath(path) {
 
 function resolveRoute(path, method = "GET") {
   if (String(method).toUpperCase() === "POST" && CONTROL_ROUTES.has(path)) return CONTROL_ROUTES.get(path);
-  if (READ_ONLY.has(path)) return READ_ONLY.get(path);
+  if (READ_ROUTES.has(path)) return READ_ROUTES.get(path);
   if (CONTROL_ROUTES.has(path)) return CONTROL_ROUTES.get(path);
   const accountRoute = accountIdFromPath(path);
   if (accountRoute && ACCOUNT_ROUTE_MAP.has(accountRoute.action)) {
@@ -644,7 +644,7 @@ async function handler(req, res) {
 
 export const __testables = {
   readBoundedJson,
-  READ_ONLY,
+  READ_ROUTES,
   CONTROL_ROUTES,
   ACCOUNT_ROUTE_MAP,
   accountIdFromPath,
