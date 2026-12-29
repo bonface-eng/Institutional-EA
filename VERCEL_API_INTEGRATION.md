@@ -1,6 +1,6 @@
 # Central API Integration — Institutional EA
 
-This document describes the current production architecture. The current implementation is the read-only Vercel function in `api/[...path].js`; older examples in this repository that describe cookie-only authentication, service-role account lookups, direct browser-to-VPS access, or a gateway on `api.institutionalea.com` are superseded.
+This document describes the current production architecture. The current implementation is the authenticated Vercel function in `api/[...path].js`; older examples in this repository that describe cookie-only authentication, service-role account lookups, direct browser-to-VPS access, or a gateway on `api.institutionalea.com` are superseded.
 
 ## Production hostnames
 
@@ -8,7 +8,7 @@ This document describes the current production architecture. The current impleme
 |---|---|---|
 | `https://www.institutionalea.com` | Public frontend for visitors and signed-in users | Vercel static frontend |
 | `https://api.institutionalea.com` | Central API, Supabase identity/entitlement/account checks, secure proxy | Vercel serverless function |
-| `https://mt5-api.institutionalea.com` | VPS-only authenticated read-only gateway | Contabo VPS `213.199.46.25` |
+| `https://mt5-api.institutionalea.com` | VPS-only authenticated account-control gateway | Contabo VPS `213.199.46.25` |
 
 Supabase remains the identity and database source of truth.
 
@@ -20,7 +20,7 @@ Supabase remains the identity and database source of truth.
 4. The central API checks the user's entitlement through `get_iea_access` and reads trading-account rows using that same user's token, preserving RLS.
 5. The central API sends a server-only `VPS_ENGINE_API_KEY` and the verified account ID to `https://mt5-api.institutionalea.com`.
 6. The VPS gateway validates both values and calls the account's Companion service on loopback using the private Companion token.
-7. The browser receives sanitized read-only data from the central API.
+7. The browser receives sanitized account data and can invoke allowlisted operational controls through the central API.
 
 The browser must never call the MT5 gateway directly. The browser must never receive `VPS_ENGINE_API_KEY`, `MT5_COMPANION_TOKEN`, Supabase secret keys, or service-role credentials.
 
@@ -50,9 +50,9 @@ Never prefix a server secret with `VITE_`. A Supabase publishable/anon key is in
 
 ## CORS and request security
 
-The central API accepts browser origins listed in `PUBLIC_APP_ORIGINS`; production should contain only `https://www.institutionalea.com`. It permits GET and OPTIONS preflight, allows the Authorization header, and rejects unapproved origins. The API host guard requires `API_CANONICAL_HOST` when configured. The browser uses `credentials: "omit"` and sends its bearer token explicitly.
+The central API accepts browser origins listed in `PUBLIC_APP_ORIGINS`; production should contain only `https://www.institutionalea.com`. It permits GET, POST, and OPTIONS preflight, allows the Authorization and Content-Type headers, and rejects unapproved origins. The API host guard requires `API_CANONICAL_HOST` when configured. The browser uses `credentials: "omit"` and sends its bearer token explicitly.
 
-All current web dashboard API routes are read-only. Mutating methods return HTTP 405. Unknown routes return 404. Entitlement and account ownership checks occur before any VPS request. The account ID is matched against the signed-in user's active RLS-visible accounts.
+GET routes expose allowlisted account data. Explicit POST routes expose account-scoped engine, MT5, trade-management, configuration, and operational controls. Unknown paths and unsupported methods return 404/405. POST bodies are bounded JSON and pass through both the VPS gateway and Companion validators. Entitlement and account ownership checks occur before any VPS request. The account ID is matched against the signed-in user's active RLS-visible accounts.
 
 ## DNS and TLS
 
@@ -80,7 +80,7 @@ Production checks:
 5. `https://mt5-api.institutionalea.com/api/status` without the VPS key should return 401.
 6. A valid owner can read only their own active account data; a different user cannot.
 7. VPS gateway and Companion remain bound to loopback, and ports 8765/8766 are not public.
-8. POST, PUT, PATCH, and DELETE remain rejected. Do not enable EA/order execution as part of this dashboard integration.
+8. Only explicitly allowlisted POST operations are accepted; PUT, PATCH, DELETE, arbitrary paths, and unconfirmed destructive requests are rejected. Keep live authorization false during integration acceptance.
 
 
 ## Production Content Security Policy (CSP)
