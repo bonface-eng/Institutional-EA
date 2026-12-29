@@ -87,8 +87,8 @@
   async function gatewayFetch(endpoint, init = {}) {
     let url = buildUrl(endpoint);
     const method = String(init.method || "GET").toUpperCase();
-    if (method !== "GET") {
-      const response = new Response(JSON.stringify({error:"READ_ONLY_ENFORCED",message:"Trading and service mutations are disabled in the web dashboard."}), {
+    if (!["GET", "POST"].includes(method)) {
+      const response = new Response(JSON.stringify({error:"METHOD_NOT_ALLOWED"}), {
         status:405, headers:{"Content-Type":"application/json"},
       });
       return {response,text:await response.clone().text(),data:await response.json(),url};
@@ -113,9 +113,14 @@
     headers.set("Authorization", "Bearer " + token);
     let response;
     try {
-      response = await fetch(url, {method:"GET",headers,credentials:"omit",mode:"cors",cache:"no-store"});
+      const fetchOptions = {method,headers,credentials:"omit",mode:"cors",cache:"no-store"};
+      if (method === "POST" && init.body !== undefined) {
+        fetchOptions.body = typeof init.body === "string" ? init.body : JSON.stringify(init.body);
+        headers.set("Content-Type", "application/json");
+      }
+      response = await fetch(url, fetchOptions);
     } catch (error) {
-      const message = error && error.message ? error.message : "The read-only service is unavailable.";
+      const message = error && error.message ? error.message : "The account control service is unavailable.";
       response = new Response(JSON.stringify({error:"UPSTREAM_UNAVAILABLE",message}),{status:503,headers:{"Content-Type":"application/json"}});
     }
     const text = await response.text();
@@ -125,7 +130,7 @@
     return {response,text,data,url};
   }
 
-  // Poll the authenticated read-only API and fan out dashboard events.
+  // Poll the authenticated account API and fan out dashboard events.
   // This avoids long-lived serverless SSE requests while keeping the UI refreshed.
   const gatewayEventSubscribers = new Set();
   const seenGatewayLogs = new Set();
@@ -261,7 +266,7 @@
   // as preload.cjs. Each method forwards to the gateway.
 
   window.electronAPI = {
-    // Read-only account discovery and explicit multi-account selection.
+    // Account discovery and explicit multi-account selection.
     getTradingAccounts: async () => {
       const {response,data} = await gatewayFetch("/accounts");
       if (!response || !response.ok || !Array.isArray(data.accounts)) {
@@ -303,54 +308,38 @@
 
     // Start bot (requires trader role + TRADING_ENABLED=true on gateway)
     startBot: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "startBot", apiPath: "/start-bot"},
-      });
+      const {data} = await gatewayFetch("/api/engine/start", {method:"POST", body:{}});
       return data || {success: false, message: "Failed to start bot"};
     },
 
     // Stop bot
     stopBot: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "stopBot", apiPath: "/stop-bot"},
-      });
+      const {data} = await gatewayFetch("/api/engine/stop", {method:"POST", body:{}});
       return data || {success: false, message: "Failed to stop bot"};
     },
 
     // Pause trading
     pauseTrading: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "pauseTrading", apiPath: "/pause-trading"},
-      });
+      const {data} = await gatewayFetch("/api/engine/pause", {method:"POST", body:{}});
       return data || {success: false, message: "Failed to pause"};
     },
 
     // Resume trading
     resumeTrading: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "resumeTrading", apiPath: "/resume-trading"},
-      });
+      const {data} = await gatewayFetch("/api/engine/resume", {method:"POST", body:{}});
       return data || {success: false, message: "Failed to resume"};
     },
 
     // Restart services
     restartServices: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "restartServices", apiPath: "/restart-services"},
-      });
+      const {data} = await gatewayFetch("/api/engine/restart", {method:"POST", body:{}});
       return data || {success: false, message: "Failed to restart"};
     },
 
     // Close all positions (requires confirm flag on gateway)
     closeAllPositions: async (confirm) => {
-      const {data} = await gatewayFetch("/trade/close-all", {
-        method: "POST",
-        body: {confirm: confirm || false},
+      const {data} = await gatewayFetch("/api/trades/close-all-bot", {
+        method: "POST", body: {confirmed: confirm === true},
       });
       return data || {success: false, message: "Failed to close all"};
     },
@@ -390,10 +379,7 @@
 
     // Clear logs
     clearLogs: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "clearLogs", apiPath: "/clear-logs"},
-      });
+      const {data} = await gatewayFetch("/api/logs/clear", {method:"POST", body:{}});
       return data || {success: false, message: "Failed to clear"};
     },
 
@@ -421,18 +407,13 @@
 
     // Trade & Order Management Controls
     modifyPosition: async (ticket, sl, tp) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "modifyPosition", apiPath: "/modify-position", body: {ticket, sl, tp}},
-      });
+      const {data} = await gatewayFetch("/api/trades/modify", {method:"POST", body:{ticket, sl, tp}});
       return data || {success: false, message: "Failed to modify"};
     },
 
     closePosition: async (ticket, volume) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "closePosition", apiPath: "/close-position", body: {ticket, volume}},
-      });
+      if (volume !== undefined && volume !== null) return {success:false,error:"PARTIAL_CLOSE_NOT_SUPPORTED",message:"The connected engine only supports confirmed full-position close."};
+      const {data} = await gatewayFetch("/api/trades/close", {method:"POST", body:{ticket, confirmed:true}});
       return data || {success: false, message: "Failed to close position"};
     },
 
@@ -475,10 +456,7 @@
     },
 
     cancelPendingOrder: async (ticket) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "cancelPendingOrder", apiPath: "/cancel-pending-order", body: {ticket}},
-      });
+      const {data} = await gatewayFetch("/api/orders/cancel", {method:"POST", body:{ticket, confirmed:true}});
       return data || {success: false, message: "Failed to cancel pending order"};
     },
 
@@ -492,10 +470,7 @@
 
     emergencyKillSwitch: async (closeAll) => {
       // Emergency kill switch ALWAYS works for authenticated users
-      const {data} = await gatewayFetch("/trade/emergency-kill-switch", {
-        method: "POST",
-        body: {closeAll: closeAll || false},
-      });
+      const {data} = await gatewayFetch("/api/engine/emergency-stop", {method:"POST", body:{close_bot_positions:closeAll === true, confirmed:true}});
       return data || {success: false, message: "Failed to execute kill switch"};
     },
 
@@ -548,33 +523,23 @@
     },
 
     runDiagnostics: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "runDiagnostics", apiPath: "/run-diagnostics"},
-      });
+      const {data} = await gatewayFetch("/api/health/selfcheck");
       return data || {success: false, message: "Diagnostics failed"};
     },
 
     getConfig: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "getConfig", apiPath: "/get-config"},
-      });
+      const {data} = await gatewayFetch("/api/config");
       return data || {};
     },
 
     saveConfig: async (cfg) => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "saveConfig", apiPath: "/save-config", body: cfg},
-      });
+      const {data} = await gatewayFetch("/api/config/apply", {method:"POST", body:{patch:cfg}});
       return data || {success: false, message: "Failed to save config"};
     },
 
     // Local Control Service HTTP/SSE Bridge
     controlRequest: async (method, apiPath, body) => {
-      if (String(method || "GET").toUpperCase() !== "GET") return {ok:false,error:"READ_ONLY_ENFORCED",message:"Trading and service controls are disabled in web mode."};
-      const {data} = await gatewayFetch(apiPath || "/api/status");
+      const {data} = await gatewayFetch(apiPath || "/api/status", {method:String(method || "GET").toUpperCase(), body});
       return data;
     },
 
@@ -589,10 +554,7 @@
     },
 
     reconnectControlService: async () => {
-      const {data} = await gatewayFetch("/trade/order", {
-        method: "POST",
-        body: {method: "reconnectControlService", apiPath: "/reconnect-control-service"},
-      });
+      const {data} = await gatewayFetch("/api/mt5/connect", {method:"POST", body:{}});
       return data || {status: "OFFLINE", lastError: "Reconnect failed"};
     },
 
@@ -866,47 +828,6 @@
     },
   };
 
-  // Disable visible trading and service mutation controls in web mode.
-  const MUTATING_CONTROL_LABEL = /^(?:start(?: engine| bot| trading| entries| demo)?(?:\s*\([^)]*\))?|pause(?: trading| entries| new trade entries)?|resume(?: trading| entries| new trade entries)?|stop(?: engine| bot)?|close all(?: positions)?|emergency close all|confirm close all|buy|sell|place (?:market |pending )?order|modify position|close position|cancel(?: all| pending)?(?: order| orders)?|set break.?even|set trailing stop|restart services|reconnect(?: control service)?|connect mt5|disconnect(?: mt5| engine| telegram)?|deploy ea|launch mt5|save config(?:uration)?|clear logs|kill switch|emergency stop|pair telegram)$/i;
-  function isMutationControl(element) {
-    if (!element || !element.matches || !element.matches("button, [role='button']")) return false;
-    const candidates=[element.getAttribute("aria-label")||"",element.getAttribute("title")||"",element.innerText||element.textContent||""];
-    return candidates.some((value)=>MUTATING_CONTROL_LABEL.test(String(value).replace(/\s+/g," ").replace(/\s*\([^)]*\)\s*$/,"").trim()));
-  }
-  function enforceReadOnlyControls(root) {
-    if(!root) return;
-    const disable=(element)=>{
-      if(!isMutationControl(element)) return;
-      if("disabled" in element && element.disabled!==true) element.disabled=true;
-      if(element.getAttribute("aria-disabled")!=="true") element.setAttribute("aria-disabled","true");
-      if(element.getAttribute("data-iea-readonly-control")!=="true") element.setAttribute("data-iea-readonly-control","true");
-      if(!element.getAttribute("title")) element.setAttribute("title","Disabled in the read-only web dashboard. Use the desktop application for trading actions.");
-    };
-    if(root.matches) disable(root);
-    if(root.querySelectorAll) root.querySelectorAll("button, [role='button']").forEach(disable);
-  }
-  function installReadOnlyControls() {
-    if(!document.body || document.body.getAttribute("data-iea-readonly-installed")==="true") return;
-    document.body.setAttribute("data-iea-readonly-installed","true");
-    document.body.classList.add("iea-web-read-only");
-    enforceReadOnlyControls(document.body);
-    const observer=new MutationObserver((records)=>{
-      for(const record of records) {
-        const node=record.target;
-        const element=node && node.nodeType===1 ? node : node && node.parentElement;
-        const button=element && element.closest ? element.closest("button, [role='button']") : null;
-        enforceReadOnlyControls(button || element || document.body);
-      }
-    });
-    observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["disabled","aria-disabled","title"]});
-    document.addEventListener("click",(event)=>{
-      const target=event.target && event.target.closest ? event.target.closest("button, [role='button']") : null;
-      if(isMutationControl(target)){event.preventDefault();event.stopImmediatePropagation();}
-    },true);
-  }
-  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",installReadOnlyControls,{once:true});
-  else installReadOnlyControls();
-
   // -- Wrap window.fetch so requests to 127.0.0.1:8765 are rewritten to same-origin Vercel API --
   // Save the original fetch
   const originalFetch = window.fetch;
@@ -928,8 +849,8 @@
     if (localPattern.test(url)) {
       const parsed = new URL(url);
       const method = String(init.method || "GET").toUpperCase();
-      if (method !== "GET") {
-        return new Response(JSON.stringify({ error: "READ_ONLY_ENFORCED" }), {
+      if (!["GET", "POST"].includes(method)) {
+        return new Response(JSON.stringify({ error: "METHOD_NOT_ALLOWED" }), {
           status: 405,
           headers: { "Content-Type": "application/json" },
         });
@@ -939,12 +860,12 @@
       const headers = new Headers(init.headers || {});
       headers.set("Accept", "application/json");
       headers.set("Authorization", "Bearer " + token);
-      return originalFetch.call(window, finalUrl, {
-        method: "GET",
-        headers,
-        credentials: "same-origin",
-        cache: "no-store",
-      });
+      const fetchOptions = {method, headers, credentials:"omit", cache:"no-store"};
+      if (method === "POST" && init.body !== undefined) {
+        fetchOptions.body = typeof init.body === "string" ? init.body : JSON.stringify(init.body);
+        headers.set("Content-Type", "application/json");
+      }
+      return originalFetch.call(window, finalUrl, fetchOptions);
     }
     return originalFetch.call(window, input, init);
   };
