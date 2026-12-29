@@ -722,9 +722,9 @@
       return result.error ? {ok:false,message:result.error.message} : {ok:true};
     },
     cloudRefresh: async () => window.electronAPI.cloudGetState(),
-    cloudGetPayments: async () => ({ok:false,payments:null,error:"Payment history is unavailable through the read-only dashboard adapter."}),
+    cloudGetPayments: async () => ({ok:false,payments:null,error:"Payment history is unavailable through the web adapter."}),
     cloudSubmitPayment: async () => ({ok:false,message:"Payment operations are unavailable in web dashboard mode."}),
-    cloudGetDevices: async () => ({ok:false,devices:null,error:"Device management is unavailable through the read-only dashboard adapter."}),
+    cloudGetDevices: async () => ({ok:false,devices:null,error:"Device management is unavailable through the web adapter."}),
     cloudRevokeDevice: async () => ({ok:false,message:"Device management is unavailable in web dashboard mode."}),
     cloudOpenExternalPortal: async (routePath) => {
       const path=String(routePath || "/").startsWith("/") ? String(routePath || "/") : "/"+String(routePath);
