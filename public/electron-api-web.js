@@ -85,7 +85,7 @@
 
   // Same-origin authenticated fetch. Browser never receives the VPS gateway secret.
   async function gatewayFetch(endpoint, init = {}) {
-    const url = buildUrl(endpoint);
+    let url = buildUrl(endpoint);
     const method = String(init.method || "GET").toUpperCase();
     if (method !== "GET") {
       const response = new Response(JSON.stringify({error:"READ_ONLY_ENFORCED",message:"Trading and service mutations are disabled in the web dashboard."}), {
@@ -105,6 +105,9 @@
       return { response, text: await response.clone().text(), data: await response.json(), url };
     }
 
+    // Rebuild after session validation: getAccessToken may have cleared an
+    // account selection that belonged to a different Supabase user.
+    url = buildUrl(endpoint);
     const headers = new Headers(init.headers || {});
     headers.set("Accept", "application/json");
     headers.set("Authorization", "Bearer " + token);
