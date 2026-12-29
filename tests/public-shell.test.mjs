@@ -167,9 +167,10 @@ test("wallet payment panel and sign-out error messages are completely removed fr
 });
 
 test("How It Works removes the animated workstation visual and preserves all three steps", () => {
-  assert.match(html, /<h2>How It Works<\\/h2>/);
-  assert.match(html, /Create an account, connect MT5 and monitor a practice session\\./);
-  assert.doesNotMatch(html, /iea-workstation-visual|how-it-works-workstation\\.svg/);
+  assert.ok(html.includes("<h2>How It Works</h2>"));
+  assert.ok(html.includes("Create an account, connect MT5 and monitor a practice session."));
+  assert.ok(!html.includes("iea-workstation-visual"));
+  assert.ok(!html.includes("how-it-works-workstation.svg"));
   for (const step of ["Create Your Account", "Connect MetaTrader 5", "Monitor & Stay in Control"]) {
     assert.ok(html.includes(step), "missing How It Works step: " + step);
   }
