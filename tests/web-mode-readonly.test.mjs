@@ -63,5 +63,7 @@ test("account routing URL is rebuilt after Supabase identity validation",()=>{
   const fetchStart=adapter.indexOf("async function gatewayFetch");
   const fetchEnd=adapter.indexOf("// Poll the authenticated read-only API",fetchStart);
   const fetchSource=adapter.slice(fetchStart,fetchEnd);
-  assert.ok(fetchSource.indexOf("await getAccessToken()") < fetchSource.indexOf("url = buildUrl(endpoint)"));
+  const tokenValidationIndex=fetchSource.indexOf("await getAccessToken()");
+  assert.ok(tokenValidationIndex >= 0);
+  assert.ok(fetchSource.indexOf("url = buildUrl(endpoint)",tokenValidationIndex) > tokenValidationIndex);
 });
