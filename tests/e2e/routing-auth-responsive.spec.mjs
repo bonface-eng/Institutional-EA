@@ -970,7 +970,7 @@ test("public tablet and phone header stays aligned and moves account actions int
   }
 });
 
-test("signed-in web dashboard exposes no enabled trading mutation controls", async ({ page }) => {
+test("signed-in web dashboard is no longer globally forced into read-only mode", async ({ page }) => {
   await installMockSupabase(page);
   await page.goto("/sign-in");
   await page.fill("#iea-signin-email", "trader@example.com");
@@ -979,14 +979,8 @@ test("signed-in web dashboard exposes no enabled trading mutation controls", asy
   await expect(page).toHaveURL(/dashboard$/);
   await expect(page.locator("body")).toHaveClass(/iea-mode-dashboard/);
   await expect(page.locator('[data-testid="kpi-card-account"]')).toBeVisible();
-  const controls = page.locator('[data-iea-readonly-control="true"]');
-  await expect.poll(async () => controls.count()).toBeGreaterThan(0);
-  const states = await controls.evaluateAll((items) => items.map((item) => ({
-    disabled: item instanceof HTMLButtonElement ? item.disabled : item.getAttribute("aria-disabled") === "true",
-    ariaDisabled: item.getAttribute("aria-disabled"),
-  })));
-  expect(states.length).toBeGreaterThan(0);
-  expect(states.every((item) => item.disabled && item.ariaDisabled === "true")).toBe(true);
+  await expect(page.locator('[data-iea-readonly-control="true"]')).toHaveCount(0);
+  await expect(page.locator("button:visible:not([disabled])").first()).toBeVisible();
 });
 
 
