@@ -498,6 +498,11 @@
       return data || {status: "OFFLINE", lastError: "Reconnect failed"};
     },
 
+    deployExpertAdvisor: async (compile = true) => {
+      const {data} = await gatewayFetch("/api/mt5/deploy-ea", {method:"POST", body:{compile:compile === true}});
+      return data || {success:false,message:"EA deployment request failed"};
+    },
+
     // Event subscription (SSE) - returns EventSource
     // Callers: onControlServiceStatus, onLogReceived, onStateChanged, onMetricsChanged, onPositionsChanged, onPendingOrdersChanged
     onControlServiceStatus: (callback) => {
