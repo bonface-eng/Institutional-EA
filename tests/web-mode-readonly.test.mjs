@@ -65,7 +65,8 @@ test("bundled dashboard API requests use the authenticated Vercel proxy in web m
   assert.ok(adapter.includes("controlRequest: async (method, apiPath, body)"));
   assert.ok(adapter.includes("gatewayFetch(String(apiPath || \"\"), init)"));
   assert.ok(adapter.includes("error.code = data?.error || \"VPS_API_REQUEST_FAILED\""));
-  assert.ok(!adapter.includes("127.0.0.1:8765"));
+  assert.ok(adapter.includes("const localPattern = /^http:\\/\\/(127\\.0\\.0\\.1|localhost):8765/"));
+  assert.ok(adapter.includes("const finalUrl = new URL(parsed.pathname + parsed.search, apiOrigin).href"));
   assert.ok(bundle.includes("window.electronAPI)!=null&&c.controlRequest"));
 });
 
