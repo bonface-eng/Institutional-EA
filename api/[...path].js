@@ -220,12 +220,14 @@ function configFromEnv(requireVps = true) {
     || "";
   const vpsBase = String(process.env.VPS_ENGINE_BASE_URL || "").replace(/\/+$/, "");
   const vpsKey = process.env.VPS_ENGINE_API_KEY || "";
+  let vpsOrigin = "";
+  try { vpsOrigin = new URL(vpsBase).origin; } catch {}
   if (!supabaseUrl || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)) {
     throw new Error("SUPABASE_URL is missing or invalid");
   }
   if (!supabaseKey) throw new Error("SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEY is required");
-  if (requireVps && (!vpsBase || !/^https:\/\//i.test(vpsBase) || !vpsKey || vpsKey.length < 32)) {
-    throw new Error("VPS_ENGINE_BASE_URL and a 32+ character VPS_ENGINE_API_KEY are required");
+  if (requireVps && (vpsOrigin !== "https://mt5-api.institutionalea.com" || !vpsKey || vpsKey.length < 32)) {
+    throw new Error("VPS_ENGINE_BASE_URL must be https://mt5-api.institutionalea.com and VPS_ENGINE_API_KEY must contain at least 32 characters");
   }
   return { supabaseUrl, supabaseKey, vpsBase, vpsKey };
 }
@@ -667,6 +669,7 @@ export const __testables = {
   transformBundle,
   normalizeTradingAccount,
   filterOwnedActiveAccounts,
+  configFromEnv,
   ACCOUNT_SELECT,
 };
 

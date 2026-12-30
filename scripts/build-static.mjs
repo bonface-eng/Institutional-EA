@@ -58,6 +58,21 @@ if (process.env.VERCEL === "1" && (!supabaseUrl || !supabaseAnonKey)) {
   );
 }
 
+if (process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production") {
+  const serverSupabaseUrl = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const serverSupabaseKey = String(process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "").trim();
+  const vpsBase = String(process.env.VPS_ENGINE_BASE_URL || "").trim().replace(/\/+$/, "");
+  const vpsKey = String(process.env.VPS_ENGINE_API_KEY || "");
+  let vpsOrigin = "";
+  try { vpsOrigin = new URL(vpsBase).origin; } catch {}
+  if (!serverSupabaseUrl || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(serverSupabaseUrl) || !serverSupabaseKey) {
+    throw new Error("Production API deployment requires server-only SUPABASE_URL and SUPABASE_ANON_KEY (or SUPABASE_PUBLISHABLE_KEY) in Vercel.");
+  }
+  if (vpsOrigin !== "https://mt5-api.institutionalea.com" || vpsKey.length < 32) {
+    throw new Error("Production API deployment requires VPS_ENGINE_BASE_URL=https://mt5-api.institutionalea.com and a 32+ character server-only VPS_ENGINE_API_KEY in Vercel.");
+  }
+}
+
 if (
   (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)) ||
   (supabaseAnonKey && !(supabaseAnonKey.startsWith("eyJ") || supabaseAnonKey.startsWith("sb_publishable_")))

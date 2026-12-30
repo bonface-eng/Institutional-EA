@@ -128,3 +128,25 @@ test("every VPS service-control route is rejected before authentication or netwo
     assert.equal(JSON.parse(res.body).error, "VPS_SERVICE_CONTROLS_DISABLED", path);
   }
 });
+
+test("production VPS proxy configuration accepts only the dedicated MT5 gateway origin", () => {
+  const names = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "VPS_ENGINE_BASE_URL", "VPS_ENGINE_API_KEY"];
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  try {
+    process.env.SUPABASE_URL = "https://example-project.supabase.co";
+    process.env.SUPABASE_ANON_KEY = "sb_publishable_test";
+    process.env.VPS_ENGINE_API_KEY = "x".repeat(40);
+    process.env.VPS_ENGINE_BASE_URL = "https://mt5-api.institutionalea.com";
+    assert.equal(__testables.configFromEnv(true).vpsBase, "https://mt5-api.institutionalea.com");
+
+    process.env.VPS_ENGINE_BASE_URL = "https://api.institutionalea.com";
+    assert.throws(() => __testables.configFromEnv(true), /VPS_ENGINE_BASE_URL must be/);
+    process.env.VPS_ENGINE_BASE_URL = "http://mt5-api.institutionalea.com";
+    assert.throws(() => __testables.configFromEnv(true), /VPS_ENGINE_BASE_URL must be/);
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+  }
+});
