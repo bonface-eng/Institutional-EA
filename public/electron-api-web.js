@@ -273,6 +273,26 @@
   // as preload.cjs. Each method forwards to the gateway.
 
   window.electronAPI = {
+    // Shared dashboard transport. The bundled dashboard's API client calls
+    // electronAPI.controlRequest(method, path, body); without this bridge it
+    // falls back to browser localhost:8765, which is never reachable in web mode.
+    // Route every request through the authenticated Vercel proxy instead.
+    controlRequest: async (method, apiPath, body) => {
+      const verb = String(method || "GET").toUpperCase();
+      const init = { method: verb };
+      if (verb === "POST" && body !== undefined) init.body = body;
+      const { response, data } = await gatewayFetch(String(apiPath || ""), init);
+      if (!response || !response.ok) {
+        const error = new Error(
+          data?.message || data?.error || `Institutional EA API request failed (HTTP ${response?.status || 503}).`
+        );
+        error.status = response?.status || 503;
+        error.code = data?.error || "VPS_API_REQUEST_FAILED";
+        throw error;
+      }
+      return data;
+    },
+
     // Account discovery and explicit multi-account selection.
     getTradingAccounts: async () => {
       const {response,data} = await gatewayFetch("/accounts");
