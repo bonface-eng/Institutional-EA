@@ -61,6 +61,14 @@ test("web adapter exposes RLS-authorized account discovery and explicit account 
   assert.ok(adapter.includes('sessionStorage.setItem(ACCOUNT_SELECTION_KEY'));
 });
 
+test("bundled dashboard API requests use the authenticated Vercel proxy in web mode",()=>{
+  assert.ok(adapter.includes("controlRequest: async (method, apiPath, body)"));
+  assert.ok(adapter.includes("gatewayFetch(String(apiPath || \"\"), init)"));
+  assert.ok(adapter.includes("error.code = data?.error || \"VPS_API_REQUEST_FAILED\""));
+  assert.ok(!adapter.includes("127.0.0.1:8765"));
+  assert.ok(bundle.includes("window.electronAPI)!=null&&c.controlRequest"));
+});
+
 test("account routing URL is rebuilt after Supabase identity validation",()=>{
   const fetchStart=adapter.indexOf("async function gatewayFetch");
   const fetchEnd=adapter.indexOf("// Poll the authenticated read-only API",fetchStart);
