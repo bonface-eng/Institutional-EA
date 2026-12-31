@@ -29,7 +29,7 @@ test("mobile primary navigation uses the requested five-section order", () => {
     assert.ok(next > previous, "mobile navigation order is incorrect at " + entry);
     previous = next;
   }
-  assert.match(script, /button\\.dataset\\.navKey = item\\.key/);
+  assert.match(script, /button\.dataset\.navKey = item\.key/);
   assert.match(script, /MT5<\/span><span>Terminal/);
   assert.doesNotMatch(script, /iea-global-mobile-nav-more|<span>More<\/span>/);
 });
