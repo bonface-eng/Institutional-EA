@@ -26,6 +26,7 @@ test("Positions page displays MT5 account metrics and connection-aware empty sta
 
 test("Positions page retains ticket details and existing modify, close and cancel controls", () => {
   assert.match(bundle, /Modify SL/);
+  assert.match(bundle, /Apply the updated stop loss and take profit to position/);
   assert.match(bundle, /Close/);
   assert.match(bundle, /Cancel order/);
   assert.match(bundle, /BUY_STOP_LIMIT/);
