@@ -10,7 +10,7 @@ test("dashboard mobile shell loads shared responsive navigation without replacin
   assert.match(shell, /dashboard-mobile-shell\.css/);
   assert.match(shell, /dashboard-mobile-shell\.js/);
   assert.match(script, /terminal-hover-sidebar/);
-  assert.match(script, /item\.button\.click/);
+  assert.match(script, /button\.__ieaRouteButton\?\.click/);
   assert.match(script, /iea-dashboard-menu-toggle/);
   assert.match(script, /aria-current/);
 });
@@ -42,5 +42,10 @@ test("mobile shell includes safe-area-aware fixed navigation and terminal label 
   assert.match(css, /data-nav-key="terminal"/);
   assert.match(css, /flex-direction:\s*column/);
   assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /backdrop-filter:\\s*blur\\(22px\\)/);
+  assert.match(css, /border-radius:\\s*23px/);
+  assert.match(css, /cubic-bezier\\(\\.2,\\.8,\\.2,1\\)/);
+  assert.match(script, /sameDestinations/);
+  assert.match(script, /button\\.__ieaRouteButton/);
   assert.match(css, /@media \(min-width: 1024px\)/);
 });
