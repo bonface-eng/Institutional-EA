@@ -329,7 +329,7 @@ test("hero edge gradients are isolated from pricing styles and theme toggle shar
 });
 
 test("dashboard and every authenticated route inherit the landing page dark and light theme", () => {
-  assert.match(html, /href="\/dashboard-theme\.css\?v=20261231-2"/);
+  assert.match(html, /href="\/dashboard-theme\.css\?v=20261231-3"/);
   assert.match(html, /institutional_ea_theme/);
   assert.match(js, /const x1=T\.createContext/);
   assert.match(js, /pr="institutional_ea_theme"/);

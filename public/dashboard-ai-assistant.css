@@ -16,7 +16,7 @@
 .iea-ai-launcher svg, .iea-ai-mark svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .iea-ai-panel {
   position: fixed;
-  z-index: 2147483000;
+  z-index: 1300;
   right: max(22px, env(safe-area-inset-right));
   bottom: max(22px, env(safe-area-inset-bottom));
   width: min(520px, calc(100vw - 28px));
@@ -60,7 +60,7 @@
 .iea-ai-send:hover:not(:disabled) { background:#1d4ed8; }
 @keyframes iea-ai-enter { from { opacity:0; transform:translateY(9px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
 @media (max-width:600px) {
-  .iea-ai-panel { right:0; bottom:0; width:100vw; height: min(88dvh, 760px); border-radius:20px 20px 0 0; }
+  .iea-ai-panel { right:0; bottom:0; width:100%; max-width:100%; height:min(88dvh, 760px); border-radius:20px 20px 0 0; }
   .iea-ai-suggestions { grid-template-columns:1fr; max-height:190px; overflow:auto; }
   .iea-ai-bubble { max-width:94%; }
 }

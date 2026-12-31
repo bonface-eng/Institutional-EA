@@ -19,5 +19,5 @@ test("dashboard palette does not add global or public-page overrides", () => {
   const dashboardBlock = theme.slice(theme.lastIndexOf("/* Dashboard-only dark palette"));
   assert.doesNotMatch(dashboardBlock, /(^|\n)\s*:root\s*,/);
   assert.doesNotMatch(dashboardBlock, /body\.iea-mode-public|body\.iea-mode-auth|#iea-public-landing/);
-  assert.match(shell, /dashboard-theme\.css\?v=20261231-2/);
+  assert.match(shell, /dashboard-theme\.css\?v=20261231-3/);
 });

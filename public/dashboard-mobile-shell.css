@@ -13,8 +13,8 @@
     min-height: calc(66px + env(safe-area-inset-top, 0px));
     padding: calc(7px + env(safe-area-inset-top, 0px)) 12px 7px 66px;
     border-bottom: 1px solid var(--iea-border-subtle);
-    background: linear-gradient(110deg, #155bd6 0%, #2879ed 52%, #668be9 100%);
-    color: #fff; box-shadow: 0 8px 22px rgba(15, 45, 100, .18);
+    background: var(--iea-shell-header-bg, #101215);
+    color: #fff; box-shadow: 0 8px 22px rgba(0, 0, 0, .24);
   }
   body.iea-mode-dashboard .iea-global-mobile-header[hidden] { display: none !important; }
   body.iea-mode-dashboard .iea-global-mobile-brand {

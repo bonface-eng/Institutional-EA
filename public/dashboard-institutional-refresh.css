@@ -1,14 +1,18 @@
 /* Institutional dashboard refinement layer.
    Visual-only overrides: all actions, route handlers, data sources and permissions
    remain owned by the existing application components. */
-:root {
+body.iea-mode-dashboard,
+body[data-iea-route="dashboard"] {
   --iea-ui-radius-sm: 10px;
   --iea-ui-radius-md: 14px;
   --iea-ui-radius-lg: 18px;
   --iea-ui-shadow-card: 0 8px 24px rgba(15, 35, 75, .07);
   --iea-ui-shadow-float: 0 12px 30px rgba(15, 35, 75, .12);
 }
-html.dark, html[data-theme="dark"] {
+html.dark body.iea-mode-dashboard,
+html[data-theme="dark"] body.iea-mode-dashboard,
+html.dark body[data-iea-route="dashboard"],
+html[data-theme="dark"] body[data-iea-route="dashboard"] {
   --iea-ui-shadow-card: 0 8px 24px rgba(0, 0, 0, .22);
   --iea-ui-shadow-float: 0 12px 30px rgba(0, 0, 0, .34);
 }
