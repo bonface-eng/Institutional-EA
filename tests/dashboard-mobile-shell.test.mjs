@@ -42,10 +42,10 @@ test("mobile shell includes safe-area-aware fixed navigation and terminal label 
   assert.match(css, /data-nav-key="terminal"/);
   assert.match(css, /flex-direction:\s*column/);
   assert.match(css, /prefers-reduced-motion/);
-  assert.match(css, /backdrop-filter:\\s*blur\\(22px\\)/);
-  assert.match(css, /border-radius:\\s*23px/);
-  assert.match(css, /cubic-bezier\\(\\.2,\\.8,\\.2,1\\)/);
+  assert.ok(css.includes("backdrop-filter: blur(22px)"));
+  assert.ok(css.includes("border-radius: 23px"));
+  assert.ok(css.includes("cubic-bezier(.2,.8,.2,1)"));
   assert.match(script, /sameDestinations/);
-  assert.match(script, /button\\.__ieaRouteButton/);
+  assert.ok(script.includes("button.__ieaRouteButton"));
   assert.match(css, /@media \(min-width: 1024px\)/);
 });
