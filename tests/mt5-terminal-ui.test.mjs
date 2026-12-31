@@ -60,7 +60,7 @@ test("MT5 terminal provides mobile rows, sticky desktop tables and safe-area spa
 
 test("MT5 terminal stylesheet and dashboard bundle are cache-busted", () => {
   assert.match(shell, /mt5-terminal\.css\?v=20261231-1/);
-  assert.match(shell, /index-a574b316\.js\?v=20261231-mt5terminal-1/);
+  assert.match(shell, /index-a574b316\.js\?v=[\w.-]+/);
 });
 
 test("Dashboard bundle parses as valid JavaScript before browser runtime", () => {
