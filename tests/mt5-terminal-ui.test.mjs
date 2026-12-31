@@ -43,6 +43,8 @@ test("History page filters and sorts real MT5 deal fields", () => {
 test("MT5 terminal provides mobile rows, sticky desktop tables and safe-area spacing", () => {
   assert.match(terminal, /@media\(max-width:767px\)/);
   assert.match(terminal, /@media\(min-width:768px\)/);
+  assert.match(terminal, /@media\(max-width:900px\)/);
+  assert.match(terminal, /@media\(min-width:901px\)/);
   assert.match(terminal, /position:sticky/);
   assert.match(terminal, /safe-area-inset-bottom/);
   assert.match(terminal, /overflow:auto/);
