@@ -11,10 +11,10 @@
   const icon = (name) => {
     const paths = {
       dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-      terminal: '<path d="M4 5h16v14H4z"/><path d="m7 9 3 3-3 3M12 15h4"/>',
-      accounts: '<circle cx="9" cy="8" r="3"/><path d="M3 20c.4-3.2 2.4-5 6-5s5.6 1.8 6 5M16 5.5a3 3 0 0 1 0 5.8M18 15c1.8.7 2.8 2.2 3 5"/>',
-      settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/>',
-      more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+      signals: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+      positions: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h3"/>',
+      history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+      terminal: '<path d="M4 5h16v14H4z"/><path d="m7 9 3 3-3 3M12 15h4"/>'
     };
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.dashboard) + "</svg>";
   };
@@ -30,25 +30,19 @@
 
   function chooseItems(sidebar) {
     const buttons = routeButtons(sidebar);
-    const pick = (pattern) => buttons.find((button) => pattern.test(button.getAttribute("aria-label") || ""));
     const preferred = [
       { key: "dashboard", label: "Dashboard", pattern: /^dashboard$/i },
-      { key: "terminal", label: "MT5 Terminal", pattern: /(mt5|terminal)/i },
-      { key: "accounts", label: "Accounts", pattern: /accounts?/i },
-      { key: "settings", label: "Settings", pattern: /settings?/i }
+      { key: "signals", label: "Signals", pattern: /signals?/i },
+      { key: "positions", label: "Positions", pattern: /positions?/i },
+      { key: "history", label: "History", pattern: /history/i },
+      { key: "terminal", label: "MT5 Terminal", pattern: /(mt5|meta\s*trader\s*5|terminal)/i }
     ];
-    const selected = [];
-    preferred.forEach((entry) => {
-      const button = pick(entry.pattern);
-      if (button && !selected.some((item) => item.button === button)) {
-        selected.push({ ...entry, label: button.getAttribute("aria-label") || entry.label, button });
-      }
+    return preferred.flatMap((entry) => {
+      const button = buttons.find((candidate) =>
+        entry.pattern.test(candidate.getAttribute("aria-label") || "")
+      );
+      return button ? [{ ...entry, button }] : [];
     });
-    buttons.forEach((button) => {
-      if (selected.length >= 4 || selected.some((item) => item.button === button)) return;
-      selected.push({ key: "route-" + selected.length, label: button.getAttribute("aria-label") || "", button });
-    });
-    return selected.slice(0, 4);
   }
 
   function createShell() {
@@ -77,8 +71,9 @@
     const help = document.createElement("span");
     help.id = "iea-global-mobile-nav-help";
     help.className = "iea-visually-hidden";
-    help.textContent = "Select a workspace section. More opens the full authorized navigation.";
+    help.textContent = "Primary sections: Dashboard, Signals, Positions, History and MT5 Terminal. Open the menu in the header for other authorized sections.";
     dock.appendChild(help);
+    dock.setAttribute("aria-describedby", help.id);
     document.body.appendChild(dock);
   }
 
@@ -135,24 +130,18 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "iea-global-mobile-nav-item";
+      button.dataset.navKey = item.key;
       button.setAttribute("aria-label", item.label);
       if (item.button.getAttribute("aria-current") === "page") button.setAttribute("aria-current", "page");
-      button.innerHTML = icon(item.key) + "<span></span>";
-      button.querySelector("span").textContent = item.label;
+      if (item.key === "terminal") {
+        button.innerHTML = icon(item.key) + '<span class="iea-mobile-nav-terminal-label"><span>MT5</span><span>Terminal</span></span>';
+      } else {
+        button.innerHTML = icon(item.key) + "<span></span>";
+        button.querySelector("span").textContent = item.label;
+      }
       button.addEventListener("click", () => item.button.click());
       liveDock.appendChild(button);
     });
-
-    const more = document.createElement("button");
-    more.type = "button";
-    more.className = "iea-global-mobile-nav-item iea-global-mobile-nav-more";
-    more.setAttribute("aria-label", "More navigation");
-    more.innerHTML = icon("more") + "<span>More</span>";
-    more.addEventListener("click", () => {
-      const menu = document.getElementById("iea-dashboard-menu-toggle");
-      if (menu) menu.click();
-    });
-    liveDock.appendChild(more);
   }
 
   function observeSidebar() {

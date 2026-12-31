@@ -67,15 +67,24 @@
   body.iea-mode-dashboard .iea-global-mobile-nav-item {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 3px; min-width: 0; min-height: 48px; padding: 5px 2px;
-    border: 1px solid transparent; border-radius: 13px;
+    overflow: hidden; border: 1px solid transparent; border-radius: 13px;
     color: var(--iea-text-secondary); background: transparent;
     font: inherit; cursor: pointer; touch-action: manipulation;
     transition: color .18s ease, background .18s ease, border-color .18s ease;
   }
   body.iea-mode-dashboard .iea-global-mobile-nav-item svg { width: 20px; height: 20px; flex: 0 0 auto; }
-  body.iea-mode-dashboard .iea-global-mobile-nav-item span {
+  body.iea-mode-dashboard .iea-global-mobile-nav-item > span {
     display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     white-space: nowrap; font-size: 10px; line-height: 1.15; font-weight: 700;
+  }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item[data-nav-key="terminal"] > span {
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    overflow: visible; font-size: 9px; line-height: 1.05; white-space: normal;
+    letter-spacing: -.015em;
+  }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item[data-nav-key="terminal"] > span > span {
+    display: block; max-width: 100%; overflow: visible; text-overflow: clip;
+    white-space: nowrap; font-size: inherit; line-height: inherit;
   }
   body.iea-mode-dashboard .iea-global-mobile-nav-item[aria-current="page"] {
     color: var(--iea-accent-primary); background: var(--iea-sidebar-active);
@@ -89,7 +98,8 @@
   body.iea-mode-dashboard .iea-global-mobile-header { padding-right: 8px; }
   body.iea-mode-dashboard .iea-global-mobile-status-chip { padding: 6px 8px; font-size: 10px; }
   body.iea-mode-dashboard .iea-global-mobile-nav { gap: 1px; padding-inline: 4px; }
-  body.iea-mode-dashboard .iea-global-mobile-nav-item span { font-size: 9px; }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item > span { font-size: 9px; }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item[data-nav-key="terminal"] > span { font-size: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   body.iea-mode-dashboard .iea-global-mobile-nav-item { transition: none; }
