@@ -162,7 +162,13 @@ export default async function handler(req, res) {
     return json(res, status, { error: access.error });
   }
 
-  const body = req.body && typeof req.body === "object" ? req.body : {};
+  let body = req.body;
+  try {
+    if (typeof body === "string") body = JSON.parse(body);
+    if (Buffer.isBuffer(body)) body = JSON.parse(body.toString("utf8"));
+  } catch { return json(res, 400, { error: "INVALID_JSON_BODY" }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
+  if (Buffer.byteLength(JSON.stringify(body), "utf8") > 16_384) return json(res, 413, { error: "REQUEST_TOO_LARGE" });
   const question = typeof body.question === "string" ? body.question.trim() : "";
   if (!question) return json(res, 400, { error: "QUESTION_REQUIRED" });
   if (question.length > 4000) return json(res, 413, { error: "QUESTION_TOO_LONG" });
