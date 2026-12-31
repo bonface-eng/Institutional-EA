@@ -119,10 +119,11 @@
     ui.messages.append(pending);
     ui.messages.scrollTop = ui.messages.scrollHeight;
     try {
-      const accessToken = window.__IEA_SUPABASE_SESSION?.access_token ||
-        window.__IEA_SUPABASE_CLIENT?.auth?.getSession
-          ? (window.__IEA_SUPABASE_SESSION?.access_token || (await window.__IEA_SUPABASE_CLIENT.auth.getSession())?.data?.session?.access_token || "")
-          : "";
+      let accessToken = window.__IEA_SUPABASE_SESSION?.access_token || "";
+      if (!accessToken && window.__IEA_SUPABASE_CLIENT?.auth?.getSession) {
+        const session = await window.__IEA_SUPABASE_CLIENT.auth.getSession();
+        accessToken = session?.data?.session?.access_token || "";
+      }
       if (!accessToken) throw new Error("Please sign in to use Institutional EA AI.");
       const response = await fetch("https://api.institutionalea.com/api/ai-chat", {
         method: "POST",
