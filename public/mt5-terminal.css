@@ -1,0 +1,116 @@
+/* MT5-inspired Positions & Orders and Trade History terminal. */
+.iea-mt5-terminal{display:grid;gap:12px;min-width:0;width:100%;color:var(--iea-shell-text,#fafafa)}
+.iea-mt5-account-summary,.iea-mt5-section,.iea-mt5-history-summary,.iea-mt5-history-controls,.iea-mt5-history-group{min-width:0;background:var(--iea-shell-card,#0a0a0a);border:1px solid var(--iea-shell-border,#222);border-radius:10px;overflow:hidden}
+.iea-mt5-account-summary,.iea-mt5-history-summary{padding:12px 16px}
+.iea-mt5-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:8px 14px;background:var(--iea-shell-card-alt,#121212);border-bottom:1px solid var(--iea-shell-border,#222)}
+.iea-mt5-section-heading h2{margin:0;font-size:13px;font-weight:800;color:var(--iea-shell-text,#fafafa)}
+.iea-mt5-section-heading h2 span{margin-left:5px;color:var(--iea-shell-muted,#a1a1aa);font:600 11px ui-monospace,monospace}
+.iea-mt5-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;font-size:11px}
+.iea-mt5-status-connected{color:var(--iea-shell-success,#22c55e);font:700 10px ui-monospace,monospace}
+.iea-mt5-status-syncing{color:var(--iea-shell-accent-text,#60a5fa);font:700 10px ui-monospace,monospace}
+.iea-mt5-status-offline{color:var(--iea-shell-danger,#ef4444);font:700 10px ui-monospace,monospace}
+.iea-mt5-muted{color:var(--iea-shell-muted,#a1a1aa);font-size:11px}
+.iea-mt5-account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px}
+.iea-mt5-metric{display:flex;align-items:baseline;gap:9px;min-width:0;padding:7px 0;border-bottom:1px dotted var(--iea-shell-border-strong,#333);font-size:12px}
+.iea-mt5-metric>span{color:var(--iea-shell-muted,#a1a1aa);white-space:nowrap}
+.iea-mt5-metric>span:after{content:"";display:inline-block;width:clamp(10px,4vw,44px);margin:0 0 3px 8px;border-bottom:1px dotted var(--iea-shell-border-strong,#333)}
+.iea-mt5-metric>strong{margin-left:auto;overflow-wrap:anywhere;text-align:right;color:var(--iea-shell-text,#fafafa);font:700 12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.iea-mt5-account-foot{display:flex;justify-content:space-between;gap:12px;padding-top:9px;color:var(--iea-shell-muted,#a1a1aa);font-size:10px}
+.iea-mt5-profit{color:var(--iea-shell-success,#22c55e)!important;font-variant-numeric:tabular-nums}
+.iea-mt5-loss{color:var(--iea-shell-danger,#ef4444)!important;font-variant-numeric:tabular-nums}
+.iea-mt5-neutral{color:var(--iea-shell-muted,#a1a1aa)!important;font-variant-numeric:tabular-nums}
+.iea-mt5-buy{color:var(--iea-shell-accent-text,#60a5fa)!important;font-weight:800}
+.iea-mt5-sell{color:var(--iea-shell-danger,#ef4444)!important;font-weight:800}
+.iea-mt5-empty{padding:15px 14px;color:var(--iea-shell-muted,#a1a1aa);font-size:12px}
+.iea-mt5-empty-warning{color:var(--iea-shell-warning-text,#fde68a);background:var(--iea-shell-warning-bg,#261a05)}
+.iea-mt5-desktop-table-wrap{width:100%;overflow:auto;max-height:min(64vh,720px)}
+.iea-mt5-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums}
+.iea-mt5-table thead{position:sticky;top:0;z-index:2;background:var(--iea-shell-card-alt,#121212)}
+.iea-mt5-table th{padding:10px 11px;text-align:left;color:var(--iea-shell-muted,#a1a1aa);font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid var(--iea-shell-border-strong,#333)}
+.iea-mt5-table td{padding:9px 11px;border-bottom:1px solid var(--iea-shell-border,#222);color:var(--iea-shell-text,#fafafa)}
+.iea-mt5-table tbody tr:hover{background:var(--iea-shell-card-alt,#121212)}
+.iea-mt5-table .iea-mt5-number{text-align:right;font-family:ui-monospace,monospace}
+.iea-mt5-table .iea-mt5-symbol{font-weight:800}
+.iea-mt5-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.iea-mt5-row-actions button,.iea-mt5-history-controls button{min-height:30px;padding:5px 10px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px;background:var(--iea-shell-card-alt,#121212);color:var(--iea-shell-text,#fafafa);font-size:10px;font-weight:700;cursor:pointer}
+.iea-mt5-row-actions button:hover,.iea-mt5-history-controls button:hover{border-color:var(--iea-shell-accent,#2563eb)}
+.iea-mt5-row-actions .iea-mt5-danger-button,.iea-mt5-danger-button{border-color:var(--iea-shell-danger-border,#7f1d1d);background:var(--iea-shell-danger-bg,#2a0a0a);color:var(--iea-shell-danger-text,#fca5a5)}
+.iea-mt5-mobile-list{display:none}
+.iea-mt5-mobile-row{border-bottom:1px solid var(--iea-shell-border,#222);background:var(--iea-shell-card,#0a0a0a)}
+.iea-mt5-mobile-row:last-child{border-bottom:0}
+.iea-mt5-mobile-row>summary{list-style:none;cursor:pointer}
+.iea-mt5-mobile-row>summary::-webkit-details-marker{display:none}
+.iea-mt5-mobile-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:9px 13px}
+.iea-mt5-mobile-main{display:grid;gap:3px;min-width:0}
+.iea-mt5-mobile-main>strong{overflow:hidden;color:var(--iea-shell-text,#fafafa);font-size:13px;font-weight:800;text-overflow:ellipsis}
+.iea-mt5-mobile-main>span{font-size:11px}
+.iea-mt5-mobile-main>small{color:var(--iea-shell-muted,#a1a1aa);font:11px ui-monospace,monospace}
+.iea-mt5-mobile-summary>strong{flex:0 0 auto;font:800 12px ui-monospace,monospace;text-align:right}
+.iea-mt5-expanded-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;padding:11px 13px 13px;background:var(--iea-shell-card-alt,#121212);border-top:1px solid var(--iea-shell-border,#222);font-size:10px;color:var(--iea-shell-muted,#a1a1aa)}
+.iea-mt5-expanded-grid strong{display:block;margin-top:3px;color:var(--iea-shell-text,#fafafa);font:600 11px ui-monospace,monospace;overflow-wrap:anywhere}
+.iea-mt5-detail-wide,.iea-mt5-row-actions{grid-column:1/-1}
+.iea-mt5-order-type{color:var(--iea-shell-muted,#a1a1aa);font-weight:700}
+.iea-mt5-modal-backdrop{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72)}
+.iea-mt5-modal{width:min(100%,390px);padding:18px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:10px;background:var(--iea-shell-card,#0a0a0a);color:var(--iea-shell-text,#fafafa);display:grid;gap:12px}
+.iea-mt5-modal h3{margin:0;font-size:14px}
+.iea-mt5-modal label{display:grid;gap:5px;color:var(--iea-shell-muted,#a1a1aa);font-size:11px}
+.iea-mt5-modal input{width:100%;min-height:36px;padding:7px 9px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px;background:var(--iea-shell-input-bg,#050505);color:var(--iea-shell-text,#fafafa);font:12px ui-monospace,monospace}
+.iea-mt5-history-title{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px}
+.iea-mt5-history-title>div{font-size:15px;font-weight:800}
+.iea-mt5-history-title>strong{font:800 18px ui-monospace,monospace}
+.iea-mt5-history-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px}
+.iea-mt5-history-controls select,.iea-mt5-history-controls input{min-height:34px;max-width:100%;padding:6px 9px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px;background:var(--iea-shell-input-bg,#050505);color:var(--iea-shell-text,#fafafa);font-size:11px}
+.iea-mt5-history-controls input[type=search]{flex:1 1 190px;min-width:140px}
+.iea-mt5-date-range{display:flex;gap:6px;flex-wrap:wrap}
+.iea-mt5-history-groups{display:grid;gap:10px;min-width:0}
+.iea-mt5-history-group h3{margin:0;padding:8px 12px;background:var(--iea-shell-card-alt,#121212);border-bottom:1px solid var(--iea-shell-border,#222);color:var(--iea-shell-muted,#a1a1aa);font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+@media(max-width:767px){
+ .iea-mt5-terminal{gap:9px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ .iea-mt5-account-summary{padding:9px 11px}
+ .iea-mt5-section-heading{align-items:flex-start;flex-direction:column;gap:5px;padding:8px 11px}
+ .iea-mt5-heading-actions{width:100%;justify-content:space-between;flex-wrap:wrap}
+ .iea-mt5-account-grid{grid-template-columns:1fr;gap:0}
+ .iea-mt5-metric{padding:5px 0;font-size:11px}
+ .iea-mt5-metric>span:after{width:clamp(8px,14vw,68px)}
+ .iea-mt5-metric>strong{font-size:11px}
+ .iea-mt5-account-foot{align-items:flex-start;flex-direction:column;gap:4px}
+ .iea-mt5-desktop-table-wrap{display:none}
+ .iea-mt5-mobile-list{display:grid}
+ .iea-mt5-history-title>div{font-size:14px}
+ .iea-mt5-history-title>strong{font-size:15px}
+ .iea-mt5-history-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .iea-mt5-history-controls>*{min-width:0;width:100%}
+ .iea-mt5-history-controls input[type=search],.iea-mt5-date-range{grid-column:1/-1}
+ .iea-mt5-date-range input{flex:1 1 120px}
+}
+@media(min-width:768px){.iea-mt5-mobile-list{display:none!important}.iea-mt5-desktop-table-wrap{display:block}}
+@media(orientation:landscape) and (max-height:520px) and (max-width:900px){.iea-mt5-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.iea-mt5-terminal{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:reduce){.iea-mt5-terminal *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.iea-mt5-pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:9px 12px;color:var(--iea-shell-muted,#a1a1aa);font-size:10px}
+.iea-mt5-pagination span{margin-right:auto;font-variant-numeric:tabular-nums}
+.iea-mt5-pagination button{min-height:30px;padding:5px 10px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px;background:var(--iea-shell-card-alt,#121212);color:var(--iea-shell-text,#fafafa);font-size:10px;font-weight:700}
+.iea-mt5-pagination button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:767px){.iea-mt5-pagination{justify-content:space-between;flex-wrap:wrap}.iea-mt5-pagination span{flex:1 0 100%}}
+
+/* Portrait tablets retain the touch-first row treatment; wider tablet landscape and desktop use tables. */
+@media(max-width:900px){.iea-mt5-mobile-list{display:grid}.iea-mt5-desktop-table-wrap{display:none}}
+@media(min-width:901px){.iea-mt5-mobile-list{display:none!important}.iea-mt5-desktop-table-wrap{display:block}}
+
+.iea-mt5-desktop-details{position:relative;min-width:48px}
+.iea-mt5-desktop-details>summary{padding:5px 7px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:5px;color:var(--iea-shell-accent-text,#60a5fa);font-size:10px;font-weight:700;cursor:pointer;list-style:none}
+.iea-mt5-desktop-details>summary::-webkit-details-marker{display:none}
+.iea-mt5-desktop-details[open]>.iea-mt5-expanded-grid{min-width:240px;max-width:360px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px}
+
+.iea-mt5-history-title>div{display:grid;gap:3px}
+.iea-mt5-history-title small{font-size:9px;letter-spacing:.02em}
+
+.iea-mt5-section-menu{position:relative;flex:0 0 auto}
+.iea-mt5-section-menu>summary{padding:3px 8px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:5px;color:var(--iea-shell-muted,#a1a1aa);font-size:15px;line-height:1;letter-spacing:2px;cursor:pointer;list-style:none}
+.iea-mt5-section-menu>summary::-webkit-details-marker{display:none}
+.iea-mt5-section-menu>div{position:absolute;right:0;top:calc(100% + 5px);z-index:30;display:grid;min-width:145px;padding:5px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:7px;background:var(--iea-shell-card,#0a0a0a);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.iea-mt5-section-menu button{min-height:32px;padding:6px 9px;border:0;border-radius:4px;background:transparent;color:var(--iea-shell-text,#fafafa);text-align:left;font-size:11px;cursor:pointer}
+.iea-mt5-section-menu button:hover{background:var(--iea-shell-card-alt,#121212)}
+
+.iea-mt5-sort-button{padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.iea-mt5-sort-button:hover{color:var(--iea-shell-text,#fafafa)}

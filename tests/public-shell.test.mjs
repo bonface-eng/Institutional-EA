@@ -239,7 +239,7 @@ test("all asset references in index.html are root-relative for nested routes", (
   assert.match(html, /src="\/pricing-shared\.js"/);
   assert.match(html, /src="\/local-service-manager\.js"/);
   assert.match(html, /src="\/electron-api-web\.js(?:\?v=[\w.-]+)?"/);
-  assert.match(html, /src="\/assets\/index-a574b316\.js"/);
+  assert.match(html, /src="\/assets\/index-a574b316\.js(?:\?[^"]*)?"/);
   assert.match(html, /href="\/assets\/index-1dd25618\.css"/);
   assert.match(html, /src="\/institutional-ea-logo\.png"/);
 });
