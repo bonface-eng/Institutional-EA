@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const bundle=await readFile(new URL("../public/assets/index-a574b316.js",import.meta.url),"utf8");
+const shell=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
+const styles=await readFile(new URL("../public/dashboard-dropdowns.css",import.meta.url),"utf8");
+const behaviour=await readFile(new URL("../public/dashboard-dropdowns.js",import.meta.url),"utf8");
+test("pair and timeframe controls are accessible compact dropdowns",()=>{assert.ok(bundle.includes('aria-label":"Select chart symbol"'));assert.ok(bundle.includes('aria-label":"Select chart timeframe"'));for(const value of ["XAUUSD","USDJPY","BTCUSD","M1","M5","M15","H1","H4"])assert.ok(bundle.includes(value));assert.ok(bundle.includes('aria-pressed":J===t'));assert.ok(bundle.includes('aria-pressed":J===n'))});
+test("SMC overlay layers retain their individual visibility handlers",()=>{assert.ok(bundle.includes("iea-chart-layer-dropdown"));assert.ok(bundle.includes("layer-toggle-"));assert.ok(bundle.includes("layer-count-"));assert.ok(bundle.includes("onClick:()=>ze(J)"));assert.ok(bundle.includes('children:it?"Hide "+xe:"Show "+xe'))});
+test("dropdowns close on outside click and Escape",()=>{assert.ok(behaviour.includes('event.key==="Escape"'));assert.ok(behaviour.includes("closeAll(item)"));assert.ok(behaviour.includes("pointerdown"));assert.ok(behaviour.includes("details.open=false"))});
+test("dropdown styles support themes, mobile and reduced motion",()=>{assert.ok(styles.includes("var(--iea-surface-card"));assert.ok(styles.includes("@media(max-width:640px)"));assert.ok(styles.includes("@media(prefers-reduced-motion:reduce)"));assert.ok(shell.includes("/dashboard-dropdowns.css?v=20261231-1"));assert.ok(shell.includes("/dashboard-dropdowns.js?v=20261231-1"))});
