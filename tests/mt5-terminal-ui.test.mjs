@@ -23,6 +23,7 @@ test("Positions page retains ticket details and existing modify, close and cance
   assert.match(bundle, /Cancel order/);
   assert.match(bundle, /Stop loss/);
   assert.match(bundle, /Take profit/);
+  assert.match(bundle, /iea-mt5-desktop-details/);
 });
 
 test("History page filters and sorts real MT5 deal fields", () => {
