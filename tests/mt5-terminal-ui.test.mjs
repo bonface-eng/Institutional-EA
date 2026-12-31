@@ -12,6 +12,8 @@ const bundlePath = fileURLToPath(new URL("../public/assets/index-a574b316.js", i
 test("Positions page displays MT5 account metrics and connection-aware empty states", () => {
   assert.match(bundle, /iea-mt5-account-summary/);
   assert.match(bundle, /sectionMenu/);
+  assert.match(bundle, /sortPosition/);
+  assert.match(bundle, /sortedPositions/);
   assert.match(bundle, /•••/);
   assert.match(bundle, /Free margin/);
   assert.match(bundle, /Margin level/);
