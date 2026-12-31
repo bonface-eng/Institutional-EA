@@ -86,3 +86,9 @@
 @media(min-width:768px){.iea-mt5-mobile-list{display:none!important}.iea-mt5-desktop-table-wrap{display:block}}
 @media(orientation:landscape) and (max-height:520px) and (max-width:900px){.iea-mt5-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.iea-mt5-terminal{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:reduce){.iea-mt5-terminal *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.iea-mt5-pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:9px 12px;color:var(--iea-shell-muted,#a1a1aa);font-size:10px}
+.iea-mt5-pagination span{margin-right:auto;font-variant-numeric:tabular-nums}
+.iea-mt5-pagination button{min-height:30px;padding:5px 10px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px;background:var(--iea-shell-card-alt,#121212);color:var(--iea-shell-text,#fafafa);font-size:10px;font-weight:700}
+.iea-mt5-pagination button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:767px){.iea-mt5-pagination{justify-content:space-between;flex-wrap:wrap}.iea-mt5-pagination span{flex:1 0 100%}}
