@@ -24,6 +24,8 @@ test("Positions page retains ticket details and existing modify, close and cance
   assert.match(bundle, /Modify SL/);
   assert.match(bundle, /Close/);
   assert.match(bundle, /Cancel order/);
+  assert.match(bundle, /BUY_STOP_LIMIT/);
+  assert.match(bundle, /SELL_STOP_LIMIT/);
   assert.match(bundle, /Stop loss/);
   assert.match(bundle, /Take profit/);
   assert.match(bundle, /iea-mt5-desktop-details/);
