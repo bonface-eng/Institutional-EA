@@ -1,4 +1,4 @@
-/* Responsive dashboard shell refinements inspired by the approved MT5 mobile reference. */
+/* Premium mobile navigation dock: restrained glass surface, clear active state, and reduced-motion support. */
 .iea-global-mobile-header,
 .iea-global-mobile-nav { display: none; }
 .iea-visually-hidden {
@@ -49,33 +49,54 @@
   }
   body.iea-mode-dashboard .iea-main-panel > main {
     padding-top: calc(78px + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(98px + env(safe-area-inset-bottom, 0px)) !important;
     scroll-padding-top: calc(78px + env(safe-area-inset-top, 0px));
-    scroll-padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(98px + env(safe-area-inset-bottom, 0px));
   }
+
+  /* Inset, softly elevated dock keeps the five destinations thumb-friendly. */
   body.iea-mode-dashboard .iea-global-mobile-nav {
-    position: fixed; z-index: 1170; inset-inline: 0; bottom: 0;
+    position: fixed; z-index: 1170; left: 10px; right: 10px;
+    bottom: calc(7px + env(safe-area-inset-bottom, 0px));
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: stretch; gap: 4px; width: 100%;
-    min-height: calc(66px + env(safe-area-inset-bottom, 0px));
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--iea-border-subtle);
-    background: var(--iea-surface-card, var(--iea-sidebar-bg));
-    box-shadow: 0 -8px 24px rgba(0,0,0,.12);
+    align-items: stretch; gap: 4px; width: auto;
+    min-height: 70px; padding: 7px;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 23px;
+    background: color-mix(in srgb, var(--iea-surface-card, #171b20) 88%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    backdrop-filter: blur(22px) saturate(145%);
+    box-shadow: 0 12px 34px rgba(0,0,0,.34), 0 2px 7px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.07);
+    isolation: isolate;
   }
   body.iea-mode-dashboard .iea-global-mobile-nav[hidden] { display: none !important; }
   body.iea-mode-dashboard .iea-global-mobile-nav-item {
+    position: relative; z-index: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; min-width: 0; min-height: 48px; padding: 5px 2px;
-    overflow: hidden; border: 1px solid transparent; border-radius: 13px;
+    gap: 4px; min-width: 0; min-height: 54px; padding: 6px 2px;
+    overflow: hidden; border: 0; border-radius: 16px;
     color: var(--iea-text-secondary); background: transparent;
     font: inherit; cursor: pointer; touch-action: manipulation;
-    transition: color .18s ease, background .18s ease, border-color .18s ease;
+    -webkit-tap-highlight-color: transparent;
+    transition: color .24s ease, transform .22s cubic-bezier(.2,.8,.2,1);
   }
-  body.iea-mode-dashboard .iea-global-mobile-nav-item svg { width: 20px; height: 20px; flex: 0 0 auto; }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item::before {
+    content: ""; position: absolute; z-index: -1; inset: 1px;
+    border: 1px solid transparent; border-radius: 15px;
+    background: linear-gradient(145deg, var(--iea-accent-primary-soft, rgba(57,132,255,.2)), rgba(57,132,255,.07));
+    opacity: 0; transform: scale(.84);
+    transition: opacity .28s ease, transform .34s cubic-bezier(.2,.8,.2,1), border-color .28s ease;
+  }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item svg {
+    width: 21px; height: 21px; flex: 0 0 auto;
+    transform: translateY(0) scale(1);
+    transition: transform .32s cubic-bezier(.2,.8,.2,1), filter .28s ease;
+  }
   body.iea-mode-dashboard .iea-global-mobile-nav-item > span {
     display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-    white-space: nowrap; font-size: 10px; line-height: 1.15; font-weight: 700;
+    white-space: nowrap; font-size: 10px; line-height: 1.15; font-weight: 650;
+    letter-spacing: .005em; opacity: .88;
+    transition: opacity .22s ease, transform .28s cubic-bezier(.2,.8,.2,1), font-weight .22s ease;
   }
   body.iea-mode-dashboard .iea-global-mobile-nav-item[data-nav-key="terminal"] > span {
     display: flex; flex-direction: column; align-items: center; gap: 0;
@@ -87,9 +108,20 @@
     white-space: nowrap; font-size: inherit; line-height: inherit;
   }
   body.iea-mode-dashboard .iea-global-mobile-nav-item[aria-current="page"] {
-    color: var(--iea-accent-primary); background: var(--iea-sidebar-active);
-    border-color: var(--iea-accent-primary-border);
+    color: var(--iea-accent-primary); transform: translateY(-1px);
   }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item[aria-current="page"]::before {
+    opacity: 1; transform: scale(1);
+    border-color: var(--iea-accent-primary-border, rgba(74,144,255,.24));
+  }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item[aria-current="page"] svg {
+    transform: translateY(-1px) scale(1.09);
+    filter: drop-shadow(0 2px 5px var(--iea-accent-primary-soft, rgba(57,132,255,.22)));
+  }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item[aria-current="page"] > span {
+    opacity: 1; font-weight: 800; transform: translateY(-.5px);
+  }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item:active { transform: scale(.94); }
   body.iea-mode-dashboard .iea-global-mobile-nav-item:focus-visible {
     outline: 2px solid var(--iea-accent-primary); outline-offset: 2px;
   }
@@ -97,12 +129,15 @@
 @media (max-width: 380px) {
   body.iea-mode-dashboard .iea-global-mobile-header { padding-right: 8px; }
   body.iea-mode-dashboard .iea-global-mobile-status-chip { padding: 6px 8px; font-size: 10px; }
-  body.iea-mode-dashboard .iea-global-mobile-nav { gap: 1px; padding-inline: 4px; }
+  body.iea-mode-dashboard .iea-global-mobile-nav { left: 6px; right: 6px; gap: 1px; padding: 6px; }
   body.iea-mode-dashboard .iea-global-mobile-nav-item > span { font-size: 9px; }
   body.iea-mode-dashboard .iea-global-mobile-nav-item[data-nav-key="terminal"] > span { font-size: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.iea-mode-dashboard .iea-global-mobile-nav-item { transition: none; }
+  body.iea-mode-dashboard .iea-global-mobile-nav-item,
+  body.iea-mode-dashboard .iea-global-mobile-nav-item::before,
+  body.iea-mode-dashboard .iea-global-mobile-nav-item svg,
+  body.iea-mode-dashboard .iea-global-mobile-nav-item > span { transition: none !important; }
 }
 @media (min-width: 1024px) {
   .iea-global-mobile-header, .iea-global-mobile-nav { display: none !important; }

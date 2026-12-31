@@ -125,22 +125,36 @@
     }
 
     const help = liveDock.querySelector("#iea-global-mobile-nav-help");
-    liveDock.replaceChildren(help);
-    items.forEach((item) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "iea-global-mobile-nav-item";
-      button.dataset.navKey = item.key;
-      button.setAttribute("aria-label", item.label);
-      if (item.button.getAttribute("aria-current") === "page") button.setAttribute("aria-current", "page");
-      if (item.key === "terminal") {
-        button.innerHTML = icon(item.key) + '<span class="iea-mobile-nav-terminal-label"><span>MT5</span><span>Terminal</span></span>';
+    const existing = Array.from(liveDock.querySelectorAll("button[data-nav-key]"));
+    const sameDestinations = existing.length === items.length &&
+      existing.every((button, index) => button.dataset.navKey === items[index].key);
+    if (!sameDestinations) {
+      liveDock.replaceChildren(help);
+      items.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "iea-global-mobile-nav-item";
+        button.dataset.navKey = item.key;
+        button.setAttribute("aria-label", item.label);
+        if (item.key === "terminal") {
+          button.innerHTML = icon(item.key) + '<span class="iea-mobile-nav-terminal-label"><span>MT5</span><span>Terminal</span></span>';
+        } else {
+          button.innerHTML = icon(item.key) + "<span></span>";
+          button.querySelector("span").textContent = item.label;
+        }
+        button.addEventListener("click", () => button.__ieaRouteButton?.click());
+        liveDock.appendChild(button);
+      });
+    }
+    const navButtons = Array.from(liveDock.querySelectorAll("button[data-nav-key]"));
+    navButtons.forEach((button, index) => {
+      const item = items[index];
+      button.__ieaRouteButton = item.button;
+      if (item.button.getAttribute("aria-current") === "page") {
+        button.setAttribute("aria-current", "page");
       } else {
-        button.innerHTML = icon(item.key) + "<span></span>";
-        button.querySelector("span").textContent = item.label;
+        button.removeAttribute("aria-current");
       }
-      button.addEventListener("click", () => item.button.click());
-      liveDock.appendChild(button);
     });
   }
 
