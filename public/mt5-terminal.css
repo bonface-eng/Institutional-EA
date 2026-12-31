@@ -111,3 +111,6 @@
 .iea-mt5-section-menu>div{position:absolute;right:0;top:calc(100% + 5px);z-index:30;display:grid;min-width:145px;padding:5px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:7px;background:var(--iea-shell-card,#0a0a0a);box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .iea-mt5-section-menu button{min-height:32px;padding:6px 9px;border:0;border-radius:4px;background:transparent;color:var(--iea-shell-text,#fafafa);text-align:left;font-size:11px;cursor:pointer}
 .iea-mt5-section-menu button:hover{background:var(--iea-shell-card-alt,#121212)}
+
+.iea-mt5-sort-button{padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.iea-mt5-sort-button:hover{color:var(--iea-shell-text,#fafafa)}
