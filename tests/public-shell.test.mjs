@@ -467,18 +467,20 @@ test("all public marketing and legal routes define real content and aliases", ()
 
 
 test("public, authentication and dashboard surfaces share the dashboard brand palette in both themes", () => {
-  assert.match(html, /href="\\/site-theme-tokens\\.css\\?v=20261231-1"/);
+  assert.ok(html.includes('href="/site-theme-tokens.css?v=20261231-1"'));
   for (const token of [
     "--iea-shell-bg", "--iea-shell-card", "--iea-shell-card-alt",
     "--iea-shell-header-bg", "--iea-shell-input-bg", "--iea-shell-text",
     "--iea-shell-accent", "--iea-shell-accent-soft", "--iea-shell-border",
   ]) assert.ok(sharedThemeCss.includes(token), "missing shared brand token " + token);
-  assert.match(sharedThemeCss, /html\\.dark,[\\s\\S]*?--iea-shell-bg:\\s*#0A0A0C/);
-  assert.match(sharedThemeCss, /html\\.light,[\\s\\S]*?--iea-shell-bg:\\s*#F4F7FB/);
-  assert.match(sharedThemeCss, /--iea-shell-accent:\\s*#2563EB/);
-  assert.match(dashboardThemeCss, /--iea-bg-canvas:\\s*var\\(--iea-shell-bg\\)/);
-  assert.match(sharedThemeCss, /body\\.iea-mode-public/);
-  assert.match(sharedThemeCss, /body\\.iea-mode-auth/);
+  assert.ok(sharedThemeCss.includes("html.dark,"));
+  assert.ok(sharedThemeCss.includes("--iea-shell-bg: #0A0A0C"));
+  assert.ok(sharedThemeCss.includes("html.light,"));
+  assert.ok(sharedThemeCss.includes("--iea-shell-bg: #F4F7FB"));
+  assert.ok(sharedThemeCss.includes("--iea-shell-accent: #2563EB"));
+  assert.ok(dashboardThemeCss.includes("--iea-bg-canvas: var(--iea-shell-bg)"));
+  assert.ok(sharedThemeCss.includes("body.iea-mode-public"));
+  assert.ok(sharedThemeCss.includes("body.iea-mode-auth"));
   assert.doesNotMatch(sharedThemeCss, /animation|transition|keyframes/i);
-  assert.match(html, /href="\\/premium-motion\\.css\\?v=20261227-3"/);
+  assert.ok(html.includes('href="/premium-motion.css?v=20261227-3"'));
 });
