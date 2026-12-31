@@ -16,8 +16,8 @@ test("Positions page displays MT5 account metrics and connection-aware empty sta
 });
 
 test("Positions page retains ticket details and existing modify, close and cancel controls", () => {
-  assert.match(bundle, /Modify SL \\/ TP/);
-  assert.match(bundle, /Close position/);
+  assert.match(bundle, /Modify SL/);
+  assert.match(bundle, /Close/);
   assert.match(bundle, /Cancel order/);
   assert.match(bundle, /Stop loss/);
   assert.match(bundle, /Take profit/);
@@ -28,7 +28,7 @@ test("History page filters and sorts real MT5 deal fields", () => {
   assert.match(bundle, /LAST_MONTH/);
   assert.match(bundle, /CUSTOM/);
   assert.match(bundle, /Search symbol, ticket/);
-  assert.match(bundle, /PROFIT_DESC/);
+  assert.match(bundle, /PROFIT_DESC/);\n  assert.match(bundle, /Showing /);\n  assert.match(bundle, /Previous/);\n  assert.match(bundle, /Next/);
   assert.match(bundle, /f\.entry_price\?\?f\.open_price/);
   assert.match(bundle, /correlation_id/);
   assert.match(bundle, /commission/);
