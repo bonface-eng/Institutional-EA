@@ -649,3 +649,48 @@ section[aria-label="Account and Risk Key Performance Indicators"] { grid-templat
     min-height:44px;
   }
 }
+
+/* Dashboard-only dark palette: deep black canvas with layered charcoal surfaces.
+   Scope is intentionally limited to the authenticated dashboard shell. Public
+   landing, pricing, and sign-in pages continue using their existing palette. */
+html.dark body.iea-mode-dashboard,
+html[data-theme="dark"] body.iea-mode-dashboard,
+html.dark body[data-iea-route="dashboard"],
+html[data-theme="dark"] body[data-iea-route="dashboard"] {
+  --iea-shell-bg: #08090b;
+  --iea-shell-surface: #101215;
+  --iea-shell-card: #121518;
+  --iea-shell-card-alt: #191d22;
+  --iea-shell-header-bg: #090b0e;
+  --iea-shell-footer-bg: #090b0e;
+  --iea-shell-input-bg: #0d1013;
+  --iea-shell-border: #252a30;
+  --iea-shell-border-strong: #343b43;
+  --iea-shell-text: #f3f4f6;
+  --iea-shell-muted: #a1a7af;
+  --iea-shell-subtle: #747d87;
+  --iea-shell-accent: #4b83e6;
+  --iea-shell-accent-hover: #6395ed;
+  --iea-shell-accent-text: #9bbcff;
+  --iea-shell-accent-soft: rgba(75, 131, 230, 0.14);
+  --iea-shell-success: #35c982;
+  --iea-shell-success-bg: rgba(53, 201, 130, 0.11);
+  --iea-shell-success-border: rgba(53, 201, 130, 0.28);
+  --iea-shell-success-text: #8de0b6;
+  --iea-shell-danger: #ef666b;
+  --iea-shell-danger-bg: rgba(239, 102, 107, 0.11);
+  --iea-shell-danger-border: rgba(239, 102, 107, 0.28);
+  --iea-shell-danger-text: #ffabad;
+  --iea-shell-warning-bg: rgba(226, 171, 75, 0.11);
+  --iea-shell-warning-border: rgba(226, 171, 75, 0.28);
+  --iea-shell-warning-text: #f0cf91;
+  color-scheme: dark;
+}
+
+html.dark body.iea-mode-dashboard #root,
+html[data-theme="dark"] body.iea-mode-dashboard #root,
+html.dark body[data-iea-route="dashboard"] #root,
+html[data-theme="dark"] body[data-iea-route="dashboard"] #root {
+  background: var(--iea-shell-bg);
+  color: var(--iea-shell-text);
+}
