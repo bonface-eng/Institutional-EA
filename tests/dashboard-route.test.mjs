@@ -48,3 +48,20 @@ test("sidebar features render as one flat, aligned navigation list without categ
   assert.ok(bundle.includes("Je.flatMap(W=>W.items).map(Ie=>"));
   assert.ok(bundle.includes('"data-testid":"sidebar-feature-link"'));
 });
+
+test("sidebar keeps all navigation and utility actions in one scrollable list with a clear footer", () => {
+  const navStart = bundle.indexOf('aria-label":"Screen Navigation"');
+  const navEnd = bundle.indexOf('),r.jsx("div",{style:{paddingLeft:', navStart);
+  const nav = bundle.slice(navStart, navEnd);
+  assert.ok(nav.includes("sidebar-feature-link"));
+  assert.ok(nav.includes("sidebar-sign-out-button"));
+  assert.ok(nav.includes("sidebar-help-button"));
+  assert.ok(nav.includes("Pe.icon"));
+  assert.ok(nav.includes("it.icon"));
+  assert.ok(!nav.includes("Protected connection"));
+  assert.ok(!nav.includes("? Glossary"));
+  assert.ok(!nav.includes("Refresh terminal telemetry"));
+  assert.ok(!nav.includes("children:\"Sync\""));
+  assert.ok(bundle.includes("min-h-0 px-3 py-2 overflow-y-auto overflow-x-hidden"));
+  assert.ok(!bundle.includes("px-3 py-3 border-t border-iea-borderSubtle space-y-1 shrink-0"));
+});
