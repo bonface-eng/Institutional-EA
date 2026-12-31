@@ -28,7 +28,10 @@ test("History page filters and sorts real MT5 deal fields", () => {
   assert.match(bundle, /LAST_MONTH/);
   assert.match(bundle, /CUSTOM/);
   assert.match(bundle, /Search symbol, ticket/);
-  assert.match(bundle, /PROFIT_DESC/);\n  assert.match(bundle, /Showing /);\n  assert.match(bundle, /Previous/);\n  assert.match(bundle, /Next/);
+  assert.match(bundle, /PROFIT_DESC/);
+  assert.match(bundle, /Showing /);
+  assert.match(bundle, /Previous/);
+  assert.match(bundle, /Next/);
   assert.match(bundle, /f\.entry_price\?\?f\.open_price/);
   assert.match(bundle, /correlation_id/);
   assert.match(bundle, /commission/);
