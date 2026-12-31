@@ -1,0 +1,97 @@
+/* Institutional EA shared brand palette.
+   The dashboard palette is the source of truth for marketing, auth and app
+   surfaces. Semantic shell tokens are consumed by dashboard-theme.css too. */
+:root,
+html.dark,
+html[data-theme="dark"] {
+  --iea-shell-bg: #0A0A0C;
+  --iea-shell-surface: #111318;
+  --iea-shell-card: #111318;
+  --iea-shell-card-alt: #171A21;
+  --iea-shell-header-bg: #0A0A0C;
+  --iea-shell-footer-bg: #0A0A0C;
+  --iea-shell-input-bg: #101319;
+  --iea-shell-border: rgba(255, 255, 255, 0.10);
+  --iea-shell-border-strong: rgba(255, 255, 255, 0.16);
+  --iea-shell-text: #E5E7EB;
+  --iea-shell-muted: #A1A1AA;
+  --iea-shell-subtle: #71717A;
+  --iea-shell-accent: #2563EB;
+  --iea-shell-accent-hover: #1D4ED8;
+  --iea-shell-accent-text: #93C5FD;
+  --iea-shell-accent-soft: rgba(37, 99, 235, 0.16);
+  --iea-shell-success: #22C55E;
+  --iea-shell-success-bg: rgba(34, 197, 94, 0.12);
+  --iea-shell-success-border: rgba(34, 197, 94, 0.32);
+  --iea-shell-success-text: #86EFAC;
+  --iea-shell-danger: #EF4444;
+  --iea-shell-danger-bg: rgba(239, 68, 68, 0.12);
+  --iea-shell-danger-border: rgba(239, 68, 68, 0.32);
+  --iea-shell-danger-text: #FCA5A5;
+  --iea-shell-warning-bg: rgba(245, 158, 11, 0.12);
+  --iea-shell-warning-border: rgba(245, 158, 11, 0.32);
+  --iea-shell-warning-text: #FDE68A;
+  color-scheme: dark;
+}
+
+html.light,
+html[data-theme="light"] {
+  --iea-shell-bg: #F4F7FB;
+  --iea-shell-surface: #FFFFFF;
+  --iea-shell-card: #FFFFFF;
+  --iea-shell-card-alt: #EEF3F9;
+  --iea-shell-header-bg: #F8FAFC;
+  --iea-shell-footer-bg: #F4F7FB;
+  --iea-shell-input-bg: #FFFFFF;
+  --iea-shell-border: #E2EAF4;
+  --iea-shell-border-strong: #CBD5E1;
+  --iea-shell-text: #0B1422;
+  --iea-shell-muted: #475569;
+  --iea-shell-subtle: #64748B;
+  --iea-shell-accent: #2563EB;
+  --iea-shell-accent-hover: #1D4ED8;
+  --iea-shell-accent-text: #1D4ED8;
+  --iea-shell-accent-soft: #EAF1FF;
+  --iea-shell-success: #15803D;
+  --iea-shell-success-bg: #F0FDF4;
+  --iea-shell-success-border: #BBF7D0;
+  --iea-shell-success-text: #166534;
+  --iea-shell-danger: #DC2626;
+  --iea-shell-danger-bg: #FEF2F2;
+  --iea-shell-danger-border: #FECACA;
+  --iea-shell-danger-text: #991B1B;
+  --iea-shell-warning-bg: #FFFBEB;
+  --iea-shell-warning-border: #FDE68A;
+  --iea-shell-warning-text: #92400E;
+  color-scheme: light;
+}
+
+/* Apply semantic tokens to public/auth surfaces without touching animation
+   classes, transitions, chart data, navigation or trading action handlers. */
+body.iea-mode-public,
+body.iea-mode-auth,
+#iea-public-landing,
+#iea-public-footer {
+  background-color: var(--iea-shell-bg);
+  color: var(--iea-shell-text);
+}
+#iea-header,
+#iea-mobile-menu,
+#iea-public-footer {
+  border-color: var(--iea-shell-border);
+}
+.iea-card,
+.iea-section-card,
+.iea-feature-card,
+.iea-pricing-card {
+  border-color: var(--iea-shell-border);
+}
+:where(body.iea-mode-public, body.iea-mode-auth) :is(input, select, textarea) {
+  color: var(--iea-shell-text);
+  background-color: var(--iea-shell-input-bg);
+  border-color: var(--iea-shell-border-strong);
+}
+:where(body.iea-mode-public, body.iea-mode-auth) :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--iea-shell-accent);
+  outline-offset: 2px;
+}
