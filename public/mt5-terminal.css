@@ -92,3 +92,7 @@
 .iea-mt5-pagination button{min-height:30px;padding:5px 10px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px;background:var(--iea-shell-card-alt,#121212);color:var(--iea-shell-text,#fafafa);font-size:10px;font-weight:700}
 .iea-mt5-pagination button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:767px){.iea-mt5-pagination{justify-content:space-between;flex-wrap:wrap}.iea-mt5-pagination span{flex:1 0 100%}}
+
+/* Portrait tablets retain the touch-first row treatment; wider tablet landscape and desktop use tables. */
+@media(max-width:900px){.iea-mt5-mobile-list{display:grid}.iea-mt5-desktop-table-wrap{display:none}}
+@media(min-width:901px){.iea-mt5-mobile-list{display:none!important}.iea-mt5-desktop-table-wrap{display:block}}
