@@ -51,6 +51,8 @@ test("History page filters and sorts real MT5 deal fields", () => {
   assert.ok(bundle.includes('f=>String(f.status||"").toUpperCase()==="CLOSED"'));
   assert.match(bundle, /f\.entry_price\?\?f\.open_price/);
   assert.match(bundle, /correlation_id/);
+  assert.match(bundle, /toDate=v=>/);
+  assert.match(bundle, /dateTime=v=>/);
   assert.match(bundle, /commission/);
   assert.match(bundle, /swap/);
 });
