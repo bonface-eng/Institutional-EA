@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/index-1dd25618.css", import.meta.url), "utf8");
 const dashboardThemeCss = await readFile(new URL("../public/dashboard-theme.css", import.meta.url), "utf8");
+const sharedThemeCss = await readFile(new URL("../public/site-theme-tokens.css", import.meta.url), "utf8");
 const pricingComparisonCss = await readFile(new URL("../public/pricing-comparison.css", import.meta.url), "utf8");
 const pwaManifest = JSON.parse(await readFile(new URL("../public/site.webmanifest", import.meta.url), "utf8"));
 const pwaWorker = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
@@ -462,4 +463,22 @@ test("all public marketing and legal routes define real content and aliases", ()
   for (const alias of ["/home", "/index.html", "/login", "/signin", "/signup", "/register", "/auth/sign-in", "/auth/sign-up", "/docs"]) {
     assert.ok(html.includes('"' + alias + '":'), "missing route alias " + alias);
   }
+});
+
+
+test("public, authentication and dashboard surfaces share the dashboard brand palette in both themes", () => {
+  assert.match(html, /href="\\/site-theme-tokens\\.css\\?v=20261231-1"/);
+  for (const token of [
+    "--iea-shell-bg", "--iea-shell-card", "--iea-shell-card-alt",
+    "--iea-shell-header-bg", "--iea-shell-input-bg", "--iea-shell-text",
+    "--iea-shell-accent", "--iea-shell-accent-soft", "--iea-shell-border",
+  ]) assert.ok(sharedThemeCss.includes(token), "missing shared brand token " + token);
+  assert.match(sharedThemeCss, /html\\.dark,[\\s\\S]*?--iea-shell-bg:\\s*#0A0A0C/);
+  assert.match(sharedThemeCss, /html\\.light,[\\s\\S]*?--iea-shell-bg:\\s*#F4F7FB/);
+  assert.match(sharedThemeCss, /--iea-shell-accent:\\s*#2563EB/);
+  assert.match(dashboardThemeCss, /--iea-bg-canvas:\\s*var\\(--iea-shell-bg\\)/);
+  assert.match(sharedThemeCss, /body\\.iea-mode-public/);
+  assert.match(sharedThemeCss, /body\\.iea-mode-auth/);
+  assert.doesNotMatch(sharedThemeCss, /animation|transition|keyframes/i);
+  assert.match(html, /href="\\/premium-motion\\.css\\?v=20261227-3"/);
 });
