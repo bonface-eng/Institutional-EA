@@ -96,3 +96,8 @@
 /* Portrait tablets retain the touch-first row treatment; wider tablet landscape and desktop use tables. */
 @media(max-width:900px){.iea-mt5-mobile-list{display:grid}.iea-mt5-desktop-table-wrap{display:none}}
 @media(min-width:901px){.iea-mt5-mobile-list{display:none!important}.iea-mt5-desktop-table-wrap{display:block}}
+
+.iea-mt5-desktop-details{position:relative;min-width:48px}
+.iea-mt5-desktop-details>summary{padding:5px 7px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:5px;color:var(--iea-shell-accent-text,#60a5fa);font-size:10px;font-weight:700;cursor:pointer;list-style:none}
+.iea-mt5-desktop-details>summary::-webkit-details-marker{display:none}
+.iea-mt5-desktop-details[open]>.iea-mt5-expanded-grid{min-width:240px;max-width:360px;border:1px solid var(--iea-shell-border-strong,#333);border-radius:6px}
