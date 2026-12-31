@@ -18,6 +18,8 @@ test("Positions page displays MT5 account metrics and connection-aware empty sta
   assert.match(bundle, /Position data unavailable/);
   assert.match(bundle, /Stale data/);
   assert.match(bundle, /Last sync:/);
+  assert.match(bundle, /History unavailable — MT5/);
+  assert.match(bundle, /historyStale/);
 });
 
 test("Positions page retains ticket details and existing modify, close and cancel controls", () => {
