@@ -38,7 +38,7 @@ test("assistant overlay stays below modal and install surfaces and fits mobile v
 
 test("cache versions refresh all corrected dashboard stylesheets", () => {
   assert.match(shell, /dashboard-theme\.css\?v=20261231-3/);
-  assert.match(shell, /dashboard-mobile-shell\.css\?v=20261231-2/);
+  assert.match(shell, /dashboard-mobile-shell\.css\?v=20261231-3/);
   assert.match(shell, /dashboard-institutional-refresh\.css\?v=20261231-2/);
   assert.match(shell, /dashboard-ai-assistant\.css\?v=20261231-2/);
 });
