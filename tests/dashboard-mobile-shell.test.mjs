@@ -49,3 +49,12 @@ test("mobile shell includes safe-area-aware fixed navigation and terminal label 
   assert.ok(script.includes("button.__ieaRouteButton"));
   assert.match(css, /@media \(min-width: 1024px\)/);
 });
+
+
+test("mobile header brand and current-page subtitle adapt to the active light and dark theme", () => {
+  assert.match(css, /\.iea-global-mobile-header\s*\{[\s\S]*?color:\s*var\(--iea-shell-text, #fff\)/);
+  assert.match(css, /\.iea-global-mobile-brand strong\s*\{[\s\S]*?color:\s*var\(--iea-shell-text, #fff\)/);
+  assert.match(css, /\.iea-global-mobile-brand small\s*\{[\s\S]*?color:\s*var\(--iea-shell-muted/);
+  assert.doesNotMatch(css, /\.iea-global-mobile-brand strong\s*\{[^}]*color:\s*#fff/i);
+  assert.doesNotMatch(css, /\.iea-global-mobile-brand small\s*\{[^}]*color:\s*#fff/i);
+});
