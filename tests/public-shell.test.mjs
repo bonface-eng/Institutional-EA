@@ -481,6 +481,7 @@ test("public, authentication and dashboard surfaces share the dashboard brand pa
   assert.ok(dashboardThemeCss.includes("--iea-bg-canvas: var(--iea-shell-bg)"));
   assert.ok(sharedThemeCss.includes("body.iea-mode-public"));
   assert.ok(sharedThemeCss.includes("body.iea-mode-auth"));
-  assert.doesNotMatch(sharedThemeCss, /(^|\\n)\\s*(animation|transition)\\s*:/i);\n  assert.doesNotMatch(sharedThemeCss, /@keyframes/i);
+  assert.doesNotMatch(sharedThemeCss, /(^|\\n)\\s*(animation|transition)\\s*:/i);
+  assert.doesNotMatch(sharedThemeCss, /@keyframes/i);
   assert.ok(html.includes('href="/premium-motion.css?v=20261227-3"'));
 });
