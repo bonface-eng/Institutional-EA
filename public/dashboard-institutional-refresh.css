@@ -172,6 +172,9 @@ body[data-iea-route="dashboard"] #root * {
   }
 }
 @media (max-width: 1023px) {
+  body.iea-mode-dashboard .iea-main-panel > main {
+    scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
   .iea-terminal-workspace,
   .iea-terminal-workspace > * {
     max-width: 100%;
