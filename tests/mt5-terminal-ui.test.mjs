@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const bundle = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const terminal = await readFile(new URL("../public/mt5-terminal.css", import.meta.url), "utf8");
 const shell = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const bundlePath = fileURLToPath(new URL("../public/assets/index-a574b316.js", import.meta.url));
 
 test("Positions page displays MT5 account metrics and connection-aware empty states", () => {
   assert.match(bundle, /iea-mt5-account-summary/);
@@ -56,4 +59,8 @@ test("MT5 terminal provides mobile rows, sticky desktop tables and safe-area spa
 test("MT5 terminal stylesheet and dashboard bundle are cache-busted", () => {
   assert.match(shell, /mt5-terminal\.css\?v=20261231-1/);
   assert.match(shell, /index-a574b316\.js\?v=20261231-mt5terminal-1/);
+});
+
+test("Dashboard bundle parses as valid JavaScript before browser runtime", () => {
+  assert.doesNotThrow(() => execFileSync(process.execPath, ["--check", bundlePath], { stdio: "pipe" }));
 });
