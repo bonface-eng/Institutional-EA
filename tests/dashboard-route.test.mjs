@@ -45,6 +45,6 @@ test("deferred dashboard mounting preserves the native Electron workspace", () =
 });
 
 test("sidebar features render as one flat, aligned navigation list without category headers", () => {
-  assert.match(bundle, /Je\\.flatMap\\(W=>W\\.items\\)\\.map\\(Ie=>/);
-  assert.match(bundle, /data-testid":"sidebar-feature-link"/);
+  assert.ok(bundle.includes("Je.flatMap(W=>W.items).map(Ie=>"));
+  assert.ok(bundle.includes('"data-testid":"sidebar-feature-link"'));
 });
