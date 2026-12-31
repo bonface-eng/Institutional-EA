@@ -43,3 +43,8 @@ test("deferred dashboard mounting preserves the native Electron workspace", () =
   assert.match(bundle, /return !window\.__IEA_WEB_MODE__\|\|\(active&&!!window\.__IEA_SUPABASE_SESSION\)/);
   assert.match(bundle, /setDashboardActive\(!window\.__IEA_WEB_MODE__\|\|\(active&&!!window\.__IEA_SUPABASE_SESSION\)\)/);
 });
+
+test("sidebar features render as one flat, aligned navigation list without category headers", () => {
+  assert.match(bundle, /Je\\.flatMap\\(W=>W\\.items\\)\\.map\\(Ie=>/);
+  assert.match(bundle, /data-testid":"sidebar-feature-link"/);
+});
