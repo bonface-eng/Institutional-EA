@@ -12,3 +12,15 @@
 .iea-chart-overlays-menu button:focus-visible .iea-chart-overlay-check{outline:2px solid var(--iea-accent-primary,var(--iea-shell-accent));outline-offset:2px}
 @media(max-width:640px){.iea-chart-overlays-menu{width:min(224px,calc(100vw - 24px));min-width:min(224px,calc(100vw - 24px))}}
 @media(prefers-reduced-motion:reduce){.iea-chart-overlay-check{transition:none}}
+
+/* Present the overlay selector as a focused, centered screen card. */
+.iea-chart-overlays-dropdown[open]::before{content:"";position:fixed;inset:0;z-index:1248;background:rgba(7,10,18,.48);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:iea-overlay-backdrop-in .18s ease both}
+.iea-chart-overlays-dropdown[open]>.iea-chart-overlays-menu{position:fixed;z-index:1249;top:50%;right:auto;bottom:auto;left:50%;display:grid;grid-template-columns:minmax(0,1fr);width:min(360px,calc(100vw - 32px));min-width:0;max-width:calc(100vw - 32px);max-height:min( min(560px, calc(100dvh - 48px)), 90vh);overflow-y:auto;overscroll-behavior:contain;padding:12px;border:1px solid var(--iea-border-strong,var(--iea-shell-border-strong));border-radius:18px;background:var(--iea-surface-card,var(--iea-shell-card));box-shadow:0 24px 80px rgba(0,0,0,.32),0 4px 18px rgba(0,0,0,.14);transform:translate(-50%,-50%);animation:iea-overlay-card-in .2s cubic-bezier(.2,.8,.2,1) both}
+.iea-chart-overlays-dropdown[open]>.iea-chart-overlays-menu::before{content:"Chart overlays";display:block;padding:4px 7px 11px;color:var(--iea-text-primary,var(--iea-shell-text));font-size:14px;font-weight:700;letter-spacing:-.01em}
+.iea-chart-overlays-dropdown[open]>.iea-chart-overlays-menu::after{content:"Select the indicators you want visible on your chart.";display:block;padding:10px 7px 2px;border-top:1px solid var(--iea-border-default,var(--iea-shell-border));color:var(--iea-text-muted,var(--iea-shell-muted));font-size:11px;line-height:1.45}
+.iea-chart-overlays-dropdown[open]>.iea-chart-overlays-menu button{min-height:44px;padding:9px 10px;border-radius:10px}
+.iea-chart-overlays-dropdown[open]>.iea-chart-overlays-menu button:hover{background:var(--iea-hover-bg,rgba(127,127,127,.08))}
+@keyframes iea-overlay-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes iea-overlay-card-in{from{opacity:0;transform:translate(-50%,-48%) scale(.975)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media(max-width:480px){.iea-chart-overlays-dropdown[open]>.iea-chart-overlays-menu{width:calc(100vw - 28px);max-width:calc(100vw - 28px);padding:10px;border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.iea-chart-overlays-dropdown[open]::before,.iea-chart-overlays-dropdown[open]>.iea-chart-overlays-menu{animation:none}}
