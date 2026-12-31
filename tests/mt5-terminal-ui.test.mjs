@@ -12,6 +12,8 @@ test("Positions page displays MT5 account metrics and connection-aware empty sta
   assert.match(bundle, /Margin level/);
   assert.match(bundle, /Disconnected — live positions are unavailable/);
   assert.match(bundle, /Connected — no open positions/);
+  assert.match(bundle, /Position data unavailable/);
+  assert.match(bundle, /Stale data/);
   assert.match(bundle, /Last sync:/);
 });
 
