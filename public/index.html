@@ -3271,10 +3271,11 @@
 
         function renderLandingPage() {
           document.title = "Institutional EA — Automated Trading Platform";
-          var primaryCta = currentSession
+          var primaryCta = (currentSession
             ? '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/dashboard" data-iea-nav>Go to Dashboard</a>'
             : '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav>Get Started</a>' +
-              '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav>Sign In</a>';
+              '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav>Sign In</a>') +
+              '<a class="iea-btn iea-btn-secondary iea-btn-lg iea-landing-download-cta" href="/downloads" data-iea-nav aria-label="View Institutional EA downloads">Download app <span aria-hidden="true">↓</span></a>';
 
           var prefersReducedMotion = false;
           try {
@@ -4281,6 +4282,10 @@
 
         // ── Event Wiring ─────────────────────────────────────────
         document.addEventListener("click", function (event) {
+          var downloadChoice = event.target && event.target.closest
+            ? event.target.closest(".iea-downloads-menu a, .iea-mobile-downloads-menu a")
+            : null;
+          if (downloadChoice) closeDownloadsDisclosures(null);
           var windowsGuideButton = event.target.closest("[data-iea-open-windows-guide]");
           if (windowsGuideButton) {
             event.preventDefault();
