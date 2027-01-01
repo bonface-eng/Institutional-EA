@@ -43,7 +43,8 @@ test("BE protection is derived from real break-even stop-loss levels, not generi
   assert.match(js, /p\.break_even_protected===true/);
   assert.match(js, /sl>=entry/);
   assert.match(js, /sl<=entry/);
-  assert.match(js, /function isBotPosition/);\n  assert.match(js, /t\.ownership/);
+  assert.match(js, /function isBotPosition/);
+  assert.match(js, /t\.ownership/);
   assert.doesNotMatch(js, /p\.protected===true/);
 });
 
