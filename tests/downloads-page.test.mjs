@@ -12,7 +12,7 @@ test("landing page exposes a responsive Download app CTA that routes to the prot
   assert.ok(start >= 0 && end > start, "landing renderer should be present");
   const landing = html.slice(start, end);
   assert.match(landing, /iea-landing-download-cta/);
-  assert.match(landing, /href="\\/downloads" data-iea-nav aria-label="View Institutional EA downloads"/);
+  assert.ok(landing.includes('href="/downloads" data-iea-nav aria-label="View Institutional EA downloads"'));
   assert.match(landing, /Download app/);
 });
 
