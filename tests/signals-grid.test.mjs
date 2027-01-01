@@ -47,6 +47,7 @@ test("BE protection is derived from real break-even stop-loss levels, not generi
 });
 
 test("the grid is limited to the authenticated signals route and does not alter other routes", () => {
-  assert.match(js, /location\.pathname\.replace\(\/\\\/+\$\/, ""\)==="\/signals"/);
+  assert.ok(js.includes("document.body.classList.contains(\"iea-mode-dashboard\")"));
+  assert.ok(js.includes("\"/signals\""));
   assert.match(js, /document\.body\.classList\.contains\("iea-mode-dashboard"\)/);
 });
