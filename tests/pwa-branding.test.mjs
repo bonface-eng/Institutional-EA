@@ -27,7 +27,7 @@ test("PWA install banner displays the same official logo", async () => {
 
 test("service worker precaches the official logo and rotates the static cache", async () => {
   const worker = await read("../public/service-worker.js");
-  assert.match(worker, /CACHE_NAME = CACHE_PREFIX \\+ "v3"/);
+  assert.match(worker, /CACHE_NAME = CACHE_PREFIX \+ "v3"/);
   assert.match(worker, /PRECACHE_URLS = \["\/site\.webmanifest", "\/institutional-ea-logo\.png"\]/);
   assert.doesNotMatch(worker, /pwa-icon-(?:192|512)\.svg/);
 });
