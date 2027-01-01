@@ -34,7 +34,7 @@ test("filters and sort controls cover the requested signal grid workflow", () =>
   for (const label of ["All Bot Setups", "Active Positions", "Scanning Only", "Buy Side", "Sell Side", "Gold (XAUUSD)", "Bitcoin (BTCUSD)", "Confidence", "Instrument"]) {
     assert.ok(js.includes(label), "missing UI control: " + label);
   }
-  assert.match(js, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css, /@media\(max-width:950px\)/);
   assert.match(css, /@media\(max-width:600px\)/);
 });
