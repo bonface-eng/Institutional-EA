@@ -1,7 +1,7 @@
 /* Cache only public static assets. Never cache navigations, authenticated data or API responses. */
 const CACHE_PREFIX = "institutional-ea-static-";
-const CACHE_NAME = CACHE_PREFIX + "v2";
-const PRECACHE_URLS = ["/site.webmanifest", "/pwa-icon-192.svg", "/pwa-icon-512.svg", "/institutional-ea-logo.png"];
+const CACHE_NAME = CACHE_PREFIX + "v3";
+const PRECACHE_URLS = ["/site.webmanifest", "/institutional-ea-logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting()));
