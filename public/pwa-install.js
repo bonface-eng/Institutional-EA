@@ -63,7 +63,7 @@
     banner.setAttribute("role", "region");
     banner.setAttribute("aria-label", "Install Institutional EA");
     banner.hidden = true;
-    banner.innerHTML = '<div class="iea-pwa-install-brand"><img src="/pwa-icon-192.svg" alt="" width="42" height="42" /><div><strong>Get the Institutional EA app</strong><span>Install for faster, app-style access.</span></div></div><p class="iea-pwa-install-message" id="iea-pwa-install-message"></p><div class="iea-pwa-install-actions"><button type="button" class="iea-pwa-install-primary" id="iea-pwa-install-action">Install app</button><button type="button" class="iea-pwa-install-dismiss" id="iea-pwa-install-dismiss">Not now</button></div>';
+    banner.innerHTML = '<div class="iea-pwa-install-brand"><img src="/institutional-ea-logo.png" alt="" width="42" height="42" /><div><strong>Get the Institutional EA app</strong><span>Install for faster, app-style access.</span></div></div><p class="iea-pwa-install-message" id="iea-pwa-install-message"></p><div class="iea-pwa-install-actions"><button type="button" class="iea-pwa-install-primary" id="iea-pwa-install-action">Install app</button><button type="button" class="iea-pwa-install-dismiss" id="iea-pwa-install-dismiss">Not now</button></div>';
     document.body.appendChild(banner);
     message = banner.querySelector("#iea-pwa-install-message");
     installButton = banner.querySelector("#iea-pwa-install-action");
