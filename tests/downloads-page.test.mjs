@@ -6,6 +6,29 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 const dashboardBundle = await readFile(new URL("../public/assets/index-a574b316.js", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 
+test("landing page exposes a responsive Download app CTA that routes to the protected downloads hub", () => {
+  const start = html.indexOf("function renderLandingPage()");
+  const end = html.indexOf("function renderMarketingPage(", start);
+  assert.ok(start >= 0 && end > start, "landing renderer should be present");
+  const landing = html.slice(start, end);
+  assert.match(landing, /iea-landing-download-cta/);
+  assert.ok(landing.includes('href="/downloads" data-iea-nav aria-label="View Institutional EA downloads"'));
+  assert.match(landing, /Download app/);
+});
+
+test("download menus animate open, respect reduced motion and stay click-persistent until selection", () => {
+  assert.match(html, /@keyframes iea-download-menu-enter/);
+  assert.match(html, /prefers-reduced-motion: reduce/);
+  assert.match(html, /iea-downloads-dropdown\[open\] \.iea-downloads-menu/);
+  assert.match(html, /iea-mobile-downloads\[open\] \.iea-mobile-downloads-menu/);
+  assert.match(html, /if \(downloadChoice\) closeDownloadsDisclosures\(null\)/);
+  const start = html.indexOf("// Downloads disclosures are click/tap toggles:");
+  const end = html.indexOf("// ── Event Wiring", start);
+  const handlers = html.slice(start, end);
+  assert.doesNotMatch(handlers, /addEventListener\("pointerout"/);
+  assert.doesNotMatch(handlers, /addEventListener\("focusout"/);
+});
+
 test("desktop and mobile headers expose all four download platforms", () => {
   for (const platform of ["windows", "macos", "android", "ios"]) {
     assert.ok(html.includes('href="/downloads#' + platform + '"'), "missing " + platform + " option");

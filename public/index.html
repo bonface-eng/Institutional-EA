@@ -322,7 +322,17 @@
         border: 1px solid var(--iea-shell-border-strong); border-radius: 0.7rem;
         background: var(--iea-shell-card); box-shadow: 0 14px 34px rgba(0,0,0,.28);
       }
-      .iea-downloads-dropdown[open] .iea-downloads-menu { display: grid; gap: 0.15rem; }
+      .iea-downloads-dropdown[open] .iea-downloads-menu {
+        display: grid; gap: 0.15rem;
+        animation: iea-download-menu-enter 180ms cubic-bezier(.2,.8,.2,1) both;
+        transform-origin: top right;
+      }
+      .iea-downloads-dropdown[open] > summary::after { transform: rotate(180deg); }
+      .iea-downloads-dropdown > summary::after { display: inline-block; transition: transform 180ms ease; }
+      @keyframes iea-download-menu-enter {
+        from { opacity: 0; transform: translateY(-6px) scale(.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
       .iea-downloads-menu a { display: block; padding: 0.65rem 0.75rem !important; border-radius: 0.45rem !important; }
       .iea-downloads-menu a span { display: block; margin-top: 0.12rem; color: var(--iea-shell-subtle); font-size: 0.72rem; font-weight: 500; }
       .iea-downloads-dropdown > summary,
@@ -379,7 +389,17 @@
         background: var(--iea-shell-card-alt); color: var(--iea-shell-accent-text);
       }
       .iea-mobile-downloads-menu { display: none; flex-direction: column; gap: 0.15rem; padding-left: 0.75rem; }
-      .iea-mobile-downloads[open] .iea-mobile-downloads-menu { display: flex; }
+      .iea-mobile-downloads[open] .iea-mobile-downloads-menu {
+        display: flex;
+        animation: iea-download-menu-enter 180ms cubic-bezier(.2,.8,.2,1) both;
+        transform-origin: top left;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .iea-downloads-dropdown[open] .iea-downloads-menu,
+        .iea-mobile-downloads[open] .iea-mobile-downloads-menu,
+        .iea-downloads-dropdown > summary::after,
+        .iea-mobile-downloads > summary::after { animation: none !important; transition: none !important; }
+      }
       .iea-download-platform { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; min-width: 0; }
       .iea-download-status {
         display: inline-flex; align-items: center; padding: 0.25rem 0.6rem;
@@ -3271,10 +3291,11 @@
 
         function renderLandingPage() {
           document.title = "Institutional EA — Automated Trading Platform";
-          var primaryCta = currentSession
+          var primaryCta = (currentSession
             ? '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/dashboard" data-iea-nav>Go to Dashboard</a>'
             : '<a class="iea-btn iea-btn-primary iea-btn-lg" href="/get-started" data-iea-nav>Get Started</a>' +
-              '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav>Sign In</a>';
+              '<a class="iea-btn iea-btn-secondary iea-btn-lg" href="/sign-in" data-iea-nav>Sign In</a>') +
+              '<a class="iea-btn iea-btn-secondary iea-btn-lg iea-landing-download-cta" href="/downloads" data-iea-nav aria-label="View Institutional EA downloads">Download app <span aria-hidden="true">↓</span></a>';
 
           var prefersReducedMotion = false;
           try {
@@ -4281,6 +4302,10 @@
 
         // ── Event Wiring ─────────────────────────────────────────
         document.addEventListener("click", function (event) {
+          var downloadChoice = event.target && event.target.closest
+            ? event.target.closest(".iea-downloads-menu a, .iea-mobile-downloads-menu a")
+            : null;
+          if (downloadChoice) closeDownloadsDisclosures(null);
           var windowsGuideButton = event.target.closest("[data-iea-open-windows-guide]");
           if (windowsGuideButton) {
             event.preventDefault();
