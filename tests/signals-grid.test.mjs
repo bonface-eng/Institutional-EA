@@ -11,6 +11,8 @@ test("Live Signal Grid script parses and is loaded by the website shell", () => 
   assert.doesNotThrow(() => new vm.Script(js));
   assert.match(html, /signals-grid\.css/);
   assert.match(html, /signals-grid\.js/);
+  assert.match(html, /signals-grid\.css\?v=20270101-2/);
+  assert.match(html, /signals-grid\.js\?v=20270101-2/);
 });
 
 test("signals are retrieved from authenticated engine-backed API routes", () => {
